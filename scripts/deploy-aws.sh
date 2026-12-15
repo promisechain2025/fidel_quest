@@ -69,11 +69,17 @@ echo "==> Uploading the website to s3://$EGEEZ_BUCKET/"
 #            fix still request /audio and /art. The marketing site does
 #            not ship these files, so without the exclude a website
 #            deploy deletes the only copy those clients can play.
+#   shepherd/*
+#            the Nolawi web app (shepherd/app) and its privacy page
+#            (shepherd/privacy). They are published from the nolawi
+#            repo, not from website/dist, so an unexcluded --delete
+#            removes them.
 # Canonical location after the fix is under app/. A duplicate at the
 # bucket root is not required for new builds.
 aws s3 sync website/dist "s3://$EGEEZ_BUCKET/" \
   --delete \
   --exclude 'app/*' --exclude 'audio/*' --exclude 'art/*' \
+  --exclude 'shepherd/*' \
   --exclude '*.html' --exclude 'sitemap.xml' --exclude 'robots.txt' \
   --cache-control "$IMMUTABLE"
 aws s3 sync website/dist "s3://$EGEEZ_BUCKET/" \
