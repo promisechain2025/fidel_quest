@@ -72,6 +72,7 @@ bucket that is not in `<dir>`**. The bucket holds more than one build:
 - `_tools/`, `about/` and other hand-uploaded folders
 - root `audio/` and `art/` copies still requested by older installed clients
 - the marketing website
+- `shepherd/` - the Nolawi web app (`shepherd/app`) and its privacy page (`shepherd/privacy`), published from the nolawi repo
 
 A single root sync with `--delete` from the wrong folder (or with a missing
 `--exclude`) wipes all of that, and S3 has no undo unless versioning is on.

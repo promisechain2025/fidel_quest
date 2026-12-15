@@ -171,7 +171,7 @@ Capacitor and local `vite` keep base `/` and request `/audio/...` and
 `/art/...`. A new web build does not need a second copy at the bucket root.
 
 The website upload syncs `website/dist` to the bucket root with `--delete`.
-That sync excludes `app/*`, `audio/*`, and `art/*`. `app/*` is the PWA.
+That sync excludes `app/*`, `audio/*`, `art/*`, and `shepherd/*`. `app/*` is the PWA. `shepherd/*` is the Nolawi web app and its privacy page, published from the nolawi repo.
 `audio/*` and `art/*` are the root copies that older web builds still
 request; the marketing site does not contain them, so an unexcluded
 `--delete` removes the only voice those builds can play.
