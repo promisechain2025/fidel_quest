@@ -120,7 +120,7 @@ export default defineConfig({
             urlPattern: /\/audio\/fidel\/.*\.mp3$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'fidel-audio-v7',
+              cacheName: 'fidel-audio-v8',
               // Hold the whole voice set (letters + words, ~400 clips) now that
               // it caches at runtime rather than via the atomic precache.
               expiration: { maxEntries: 700, maxAgeSeconds: 60 * 60 * 24 * 60 },
