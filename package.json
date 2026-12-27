@@ -11,6 +11,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "e2e": "playwright test -c e2e/playwright.config.js",
+    "e2e:classroom": "playwright test -c e2e/classroom.config.js",
     "build:artifact": "vite build --config vite.artifact.config.js && node scripts/make-artifact.mjs",
     "gen:audio-manifest": "node scripts/gen-audio-manifest.mjs",
     "sync:native": "vite build && cap sync"

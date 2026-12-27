@@ -152,3 +152,99 @@ npm test -- --run                  # app (Vitest)
 npm run lint
 npm run e2e                        # Playwright, see e2e/README.md
 ```
+
+## 5. Slice 1: parent accounts, kid profiles, today's class
+
+Everything below is off unless the build has `VITE_API_URL` **and** the server
+has `classroom.enabled`. With either missing, the app and the website look and
+behave exactly as before, and the new API routes answer 404.
+
+### One command: a demo API with fake data
+
+```bash
+cd api && npm install
+npm run dev:classroom        # in-memory, classroom ON, demo data seeded
+```
+
+It prints the demo sign-ins and a one-time device code. All of it is fake and
+marked `demo: true`:
+
+| Who | Sign in | Has |
+| --- | --- | --- |
+| Demo parent | `demoparent` or `parent1.demo@easygeez.com` | Demo Kid A (in the demo class), Demo Kid B (no class) |
+| Demo parent 2 | `demoparent2` | no children (empty state) |
+| Demo teacher | `teacher.demo@easygeez.com` | class "DEMO Saturday Beginners", a Saturday session, a made-up Meet link |
+
+Password for all three: `demo-password-2027` (override with `DEMO_PASSWORD`).
+`dev:classroom` refuses to start when `MONGO_URI` is set, and it clears the
+rate-limit counters every two seconds so the end-to-end suite can sign in
+repeatedly. To seed a dev database instead: `npm run seed:classroom`
+(refuses when `NODE_ENV=production` unless `ALLOW_DEMO_SEED=1`).
+
+Then run the app and the website against it (section 2) and open:
+
+- Website: `http://localhost:5173/parent` - sign in, add / edit / remove a
+  child, open a child for progress, classes, schedule and the class link.
+- App: Backpack > Grown-Ups > Practice report > "Set up by a parent on
+  easygeez.com?" - type the one-time code. The home screen then shows the
+  "today's class" card for that child profile.
+  The box is there whether or not the profile already shares with a class
+  from a teacher's class code; typing the parent code moves the profile to
+  the parent's seat, with no need to stop sharing first.
+
+### What the API adds
+
+Parent (Bearer token, own children only; another parent's child is a 404):
+
+| Route | Use |
+| --- | --- |
+| `POST /api/auth/login` `{login, password}` | `login` is a username or an email. `{email, password}` still works. |
+| `POST /api/auth/register` | optional `username`; `PUT /api/auth/username` sets one later. |
+| `POST/PATCH/DELETE /api/children[/:id]` | kid profile: `name` (up to 40 characters, the same limit as the website form; class rosters show the first 16), `avatar`, `ageBand`. Nothing else is stored about a child. |
+| `GET /api/classroom/parents/kids[/:id]` | list; one child with classes, next class, class link, this week, progress. |
+| `POST /api/classroom/parents/kids/:id/classes` `{code}` | take a seat in a teacher's class; returns a one-time device code. |
+| `POST .../classes/:code/link-code` | new one-time device code (the old one stops working). |
+| `DELETE .../classes/:code` | leave the class. |
+
+Child device (no account; the student token from the one-time code):
+
+| Route | Use |
+| --- | --- |
+| `POST /api/classroom/link` `{code}` | trade the one-time code for a student token. Single use, 7 days. |
+| `GET /api/classroom/me/today` | next class. The class link is only in the answer while Join is open. |
+
+`GET /api/classroom/config` also returns `meetingHosts` (host names only). The
+app and the website refuse to open a class link on any other host, on top of
+the server's own check when a teacher saves the link.
+
+Teacher (Bearer token, own classes only). There is no teacher screen for these
+yet; they are set through the API:
+
+| Route | Use |
+| --- | --- |
+| `GET /api/classroom/classes/:code` | schedule + link |
+| `POST/DELETE /api/classroom/classes/:code/sessions[/:id]` | one-off or weekly sessions, with an IANA time zone |
+| `PUT/DELETE /api/classroom/classes/:code/meeting` `{provider, joinUrl}` | `https` only, host must be in `meetings.allowedHosts` |
+
+Join opens `join.opensMinutesBefore` minutes before the start and closes at the
+end (`join.closesAtEnd`), on the server's clock.
+
+### Privacy
+
+- A child profile is a first name or nickname, an avatar and an optional age
+  band. No child email, phone, birthday, photo, audio, location or face data.
+- Parent actions on kid data go to the `auditlog` collection
+  (`api/auditStore.js`): who, what, which child, when, and field *names* only,
+  never values. The caller's address is stored as a keyed hash.
+
+### Tests
+
+```bash
+cd api && npm test                    # API (add TEST_MONGO_URI for the Mongo smoke)
+npm test -- --run                     # app + website screens (vitest)
+npm run e2e:classroom                 # browser: parent site + kid card, classroom ON
+E2E_SHOTS=docs/pr-classroom-m1-screenshots npm run e2e:classroom   # also write screenshots
+```
+
+`e2e:classroom` starts the demo API, the app and the website itself
+(`e2e/classroom.config.js`); it needs `npm ci` in `api/` and `website/` too.

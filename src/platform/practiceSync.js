@@ -102,6 +102,19 @@ export async function joinClassSync(code, name, { fetchImpl = globalThis.fetch, 
   }
 }
 
+/** Store a seat that a parent set up on the website and linked with a
+    one-time code (classroomApi.linkKidDevice). Same record a class-code join
+    writes, so practice sync works unchanged. Returns false on a bad shape. */
+export function saveLinkedSync({ code, name, token, className, goalMin }) {
+  const c = sanitizeClassCode(code)
+  const n = sanitizeName(name)
+  if (!/^[A-Z0-9]{4,12}$/.test(c) || !n || typeof token !== 'string' || !token) return false
+  const days = Object.keys(loadPractice().days).sort().slice(-14)
+  saveSync({ code: c, name: n, token, pending: days, lastSyncAt: null, className: sanitizeName(className || '') })
+  if (clampGoal(goalMin)) setPracticeGoal(goalMin)
+  return true
+}
+
 let flushing = null
 /** Push queued days. Resolves {sent, kept}. Safe to call any time. */
 export function flushSync({ fetchImpl = globalThis.fetch, base = apiBase(), days = null } = {}) {

@@ -13,6 +13,7 @@ import { lastDays, activeMinutes, prayerMinutes, practiceStreak, loadPractice, s
 import { currentPracticeDays, subscribePractice } from '../platform/practiceTracker'
 import { reportPayload, reportUrl, checkCode } from '../platform/practiceReport'
 import { loadSync, joinClassSync, leaveSync, flushSync, apiBase } from '../platform/practiceSync'
+import { academyConnected, disconnectAcademy, linkKidDevice } from '../platform/classroomApi'
 import { appLinkUrl } from '../platform/appLink'
 import { dayStamp } from '../platform/streak'
 import { RingSvg } from './PracticeRing'
@@ -81,6 +82,64 @@ function ClassJoin() {
   )
 }
 
+/* Optional link to eGeez Academy. The app works fully without it. A grown-up
+   types the one-time code from the parent dashboard on the website; only
+   then does this child see today's class on the home screen. Nothing here
+   asks the network until the grown-up presses Connect. Shown only when the
+   build has an API, and only on this Grown-ups screen (behind the gate). */
+function AcademyConnect({ onChange }) {
+  const [connected, setConnected] = useState(academyConnected())
+  const [sync, setSync] = useState(loadSync())
+  const [open, setOpen] = useState(false)
+  const [linkCode, setLinkCode] = useState('')
+  const [linkMsg, setLinkMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!apiBase()) return null
+  const link = async () => {
+    setBusy(true); setLinkMsg('')
+    const r = await linkKidDevice(linkCode)
+    setBusy(false)
+    if (r.ok) {
+      setConnected(academyConnected()); setSync(loadSync()); setLinkCode(''); setOpen(false); flushSync(); onChange?.()
+    } else setLinkMsg(
+      r.error === 'invalid' ? t('prLinkInvalid', 'Type the 10-character code from the parent dashboard.')
+        : r.error === 'bad-code' ? t('prLinkBad', 'That code did not work. Codes work once and for 7 days. Make a new one on the parent dashboard.')
+          : r.error === 'slow-down' ? t('prLinkSlow', 'Too many tries. Wait a few minutes and try again.')
+            : r.error === 'offline' ? t('prOffline', 'No connection. Try again when online.')
+              : t('prLinkFail', 'Could not connect. Try again in a moment.'))
+  }
+  const disconnect = () => {
+    disconnectAcademy()
+    setConnected(false); setSync(loadSync()); setLinkMsg(''); setOpen(false); onChange?.()
+  }
+  return (
+    <section className="rounded-3xl border-2 p-4" style={card} data-testid="academy-connect">
+      <H2>{t('acTitle', 'Connect to eGeez Academy (optional)')}</H2>
+      <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('acOptional', 'The app works fully without this. Connect only if this child takes classes with eGeez Academy.')}</p>
+      {connected ? (
+        <div className="mt-2 flex flex-col gap-2" data-testid="academy-connected">
+          <p className="text-sm font-bold">{t('acConnected', 'Connected to eGeez Academy.')}</p>
+          <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('acConnectedHint', 'This child sees today\'s class on the home screen. A grown-up opens the class with the Join button.')}</p>
+          <button type="button" onClick={disconnect} className={`chunk min-h-[44px] self-start rounded-2xl px-4 font-black ${FOCUS}`} style={{ background: 'var(--paper)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', color: 'var(--bad-ink)', outlineColor: 'var(--sky)' }}>{t('acDisconnect', 'Disconnect from eGeez Academy')}</button>
+        </div>
+      ) : !open ? (
+        <button type="button" onClick={() => setOpen(true)} className={`chunk mt-3 min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('acConnect', 'Connect to eGeez Academy')}</button>
+      ) : (
+        <div className="mt-3 flex flex-col gap-2" data-testid="kid-link">
+          <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('prLinkHint', 'Type the one-time code from the parent dashboard on the eGeez Academy website.')}</p>
+          {sync && <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }} data-testid="kid-link-switch">{t('prLinkSwitch', 'This profile already shares with class {code}. Connecting moves it to the seat the parent set up. Disconnecting later puts that sharing back.', { code: sync.code })}</p>}
+          <input value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" aria-label={t('prLinkCode', 'Code from the parent dashboard')} placeholder={t('prLinkCode', 'Code from the parent dashboard')} className="min-h-[44px] rounded-xl border-2 px-3 font-black tracking-widest" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
+          {linkMsg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{linkMsg}</p>}
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={link} className={`chunk min-h-[44px] flex-1 rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('acConnectGo', 'Connect')}</button>
+            <button type="button" disabled={busy} onClick={() => { setOpen(false); setLinkMsg(''); setLinkCode('') }} className={`min-h-[44px] rounded-2xl px-4 text-sm font-bold ${FOCUS}`} style={{ color: 'var(--muted)', outlineColor: 'var(--sky)' }}>{t('cancel', 'Cancel')}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function PracticeReport({ onBack, today: todayProp }) {
   const today = todayProp || dayStamp()
   const [, setRev] = useState(0)
@@ -88,6 +147,7 @@ export default function PracticeReport({ onBack, today: todayProp }) {
   const [goal, setGoal] = useState(loadPractice().goal)
   const [share, setShare] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [syncRev, setSyncRev] = useState(0) // re-read the class sharing after an academy connect/disconnect
   const days = currentPracticeDays()
   const rows = lastDays(days, today, 7)
   const todayRow = rows[6]
@@ -148,7 +208,8 @@ export default function PracticeReport({ onBack, today: todayProp }) {
             </div>
           )}
         </section>
-        <ClassJoin />
+        <ClassJoin key={syncRev} />
+        <AcademyConnect onChange={() => setSyncRev((n) => n + 1)} />
       </div>
     </div>
   )

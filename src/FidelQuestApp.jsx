@@ -94,6 +94,7 @@ import { noteDone, noteRound, trackScreen } from './platform/appProgress'
 import { applyExampleProgressSeed } from './platform/progressModel'
 import { setPracticeGoal } from './platform/practice'
 import { joinClassSync, flushSync, queueHomeworkSync } from './platform/practiceSync'
+import TodayClassCard from './components/classroom/TodayClassCard'
 import { readReportFromHash } from './platform/practiceReport'
 import StudyTimer from './components/StudyTimer'
 import { AppProgressChip, AppProgressSheet } from './components/AppProgress'
@@ -2783,6 +2784,12 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Only a child whose profile a grown-up connected to eGeez Academy
+         (optional, with the parent's one-time code in Grown-ups), on a build
+         with an API while the server has the classroom on: today's class and
+         its gated Join button. Renders nothing, and asks nothing, otherwise. */}
+      <TodayClassCard />
 
       {/* The living Ethiopian calendar shows itself only when it matters: on
          a holiday the celebration banner appears with the traditional

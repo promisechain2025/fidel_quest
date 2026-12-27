@@ -8,6 +8,9 @@
 import { Router } from 'express'
 import { store } from '../store.js'
 import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { cleanKidProfile, MAX_KIDS } from '../kidProfile.js'
+import { audit } from '../auditStore.js'
+import { removeChildFromClasses, renameChildInClasses } from '../classroomService.js'
 
 const router = Router()
 const limit = rateLimit({ max: 120, key: 'children' })
@@ -22,17 +25,39 @@ router.get('/children', requireAuth, limit, async (req, res, next) => {
 
 router.post('/children', requireAuth, limit, async (req, res, next) => {
   try {
-    const name = str(req.body?.name, 40)
-    if (!name) return res.status(400).json({ error: 'A name is required' })
-    if ((await store.listChildren(req.user.id)).length >= 12) return res.status(400).json({ error: 'Profile limit reached' })
-    res.status(201).json({ child: await store.createChild(req.user.id, name) })
+    const { value, error } = cleanKidProfile(req.body)
+    if (error) return res.status(400).json({ error })
+    if ((await store.listChildren(req.user.id)).length >= MAX_KIDS) return res.status(400).json({ error: 'Profile limit reached' })
+    const child = await store.createChild(req.user.id, value)
+    await audit(req, 'kid.create', 'kid', child.id, { fields: Object.keys(value) })
+    res.status(201).json({ child })
+  } catch (err) { next(err) }
+})
+
+/** Edit the parent-controlled profile fields: name, avatar, age band. */
+router.patch('/children/:id', requireAuth, limit, async (req, res, next) => {
+  try {
+    const { value, error } = cleanKidProfile(req.body, { partial: true })
+    if (error) return res.status(400).json({ error })
+    if (!Object.keys(value).length) return res.status(400).json({ error: 'Nothing to change' })
+    const child = await store.updateChild(req.user.id, req.params.id, value)
+    if (!child) return res.status(404).json({ error: 'Child not found' })
+    // The class roster shows the same first name the parent chose.
+    if (value.name) await renameChildInClasses(child.id, value.name)
+    await audit(req, 'kid.update', 'kid', child.id, { fields: Object.keys(value) })
+    res.json({ child })
   } catch (err) { next(err) }
 })
 
 router.delete('/children/:id', requireAuth, limit, async (req, res, next) => {
   try {
-    const ok = await store.deleteChild(req.user.id, req.params.id)
-    if (!ok) return res.status(404).json({ error: 'Child not found' })
+    const owned = await store.findChild(req.user.id, req.params.id)
+    if (!owned) return res.status(404).json({ error: 'Child not found' })
+    // Class seats, the class roster rows and their practice data go first,
+    // so removing a child leaves nothing of theirs behind.
+    await removeChildFromClasses(owned.id)
+    await store.deleteChild(req.user.id, owned.id)
+    await audit(req, 'kid.delete', 'kid', owned.id)
     res.json({ ok: true })
   } catch (err) { next(err) }
 })

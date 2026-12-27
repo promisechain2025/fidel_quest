@@ -36,7 +36,11 @@ function buildModels() {
     role: { type: String, enum: ['parent', 'teacher'], default: 'parent' },
     emailVerified: { type: Boolean, default: false },
     verifyToken: { type: String, default: '', index: true },
+    // Optional sign-in name (classroom parents). Unique when set.
+    username: { type: String, lowercase: true, trim: true, maxlength: 24 },
+    demo: { type: Boolean, default: false }, // seeded fake data (scripts/seedClassroom.js)
   }, { timestamps: true })
+  user.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: 'string' } } })
   const teacherApplication = new mongoose.Schema({
     name: String, email: String, languages: [String],
     // `subjectTags`: structured taxonomy ids (filterable board facet).
@@ -58,6 +62,11 @@ function buildModels() {
     name: { type: String, required: true, trim: true, maxlength: 40 },
     teacherId: { type: String, default: '' }, // approved teacher this child learns with
     teacherSince: { type: String, default: '' }, // YYYY-MM-DD of the link
+    // Classroom profile fields, set by the parent. Deliberately minimal: an
+    // avatar id and an age band - never a birthday, photo, email or phone.
+    avatar: { type: String, default: '' },
+    ageBand: { type: String, default: '' },
+    demo: { type: Boolean, default: false },
   }, { timestamps: true })
   const snapshot = new mongoose.Schema({
     childId: { type: String, required: true, index: true },
@@ -105,6 +114,7 @@ function buildModels() {
 /* ---- in-memory backend ---- */
 const mem = { users: [], teacherApplications: [], waitlistEntries: [], contactMessages: [], orders: [], children: [], snapshots: [], reviews: [], intros: [], seq: 0 }
 const clone = (o) => JSON.parse(JSON.stringify(o))
+const pickChild = (c) => ({ id: String(c._id), name: c.name, teacherId: c.teacherId || '', teacherSince: c.teacherSince || '', avatar: c.avatar || '', ageBand: c.ageBand || '' })
 const memDoc = (data) => ({ ...data, _id: String(++mem.seq), createdAt: new Date().toISOString() })
 
 export async function connect() {
@@ -130,9 +140,32 @@ export const store = {
     if (useMongo) return M.User.findById(id).lean().catch(() => null)
     return clone(mem.users.find((u) => u._id === String(id)) || null)
   },
-  async createUser({ name, email, passwordHash, role, verifyToken }) {
+  async findUserByUsername(username) {
+    const u = String(username || '').toLowerCase().trim()
+    if (!u) return null
+    if (useMongo) return M.User.findOne({ username: u }).lean()
+    return clone(mem.users.find((x) => x.username === u) || null)
+  },
+  /** Set (or clear with '') the account's sign-in name. Returns false when
+      another account already has it. */
+  async setUsername(id, username) {
+    const u = String(username || '').toLowerCase().trim()
+    if (useMongo) {
+      try {
+        await M.User.findByIdAndUpdate(id, u ? { $set: { username: u } } : { $unset: { username: 1 } })
+        return true
+      } catch (err) { if (err?.code === 11000) return false; throw err }
+    }
+    if (u && mem.users.some((x) => x.username === u && x._id !== String(id))) return false
+    const me = mem.users.find((x) => x._id === String(id))
+    if (me) { if (u) me.username = u; else delete me.username }
+    return true
+  },
+  async createUser({ name, email, passwordHash, role, verifyToken, username, demo }) {
     const e = String(email).toLowerCase().trim()
     const fields = { name, email: e, passwordHash, role, emailVerified: false, verifyToken }
+    if (username) fields.username = String(username).toLowerCase().trim()
+    if (demo) fields.demo = true
     if (useMongo) return (await M.User.create(fields)).toObject()
     const doc = memDoc(fields)
     mem.users.push(doc)
@@ -376,21 +409,40 @@ export const store = {
 
   /* ---- child profiles + progress snapshots (parent-owned) ------------- */
   async listChildren(parentId) {
-    const pick = (c) => ({ id: String(c._id), name: c.name, teacherId: c.teacherId || '', teacherSince: c.teacherSince || '' })
-    if (useMongo) return (await M.Child.find({ parentId }).sort({ createdAt: 1 }).lean()).map(pick)
-    return mem.children.filter((c) => c.parentId === parentId).map(pick)
+    if (useMongo) return (await M.Child.find({ parentId }).sort({ createdAt: 1 }).lean()).map(pickChild)
+    return mem.children.filter((c) => c.parentId === parentId).map(pickChild)
   },
-  async createChild(parentId, name) {
-    if (useMongo) { const c = await M.Child.create({ parentId, name }); return { id: String(c._id), name: c.name } }
-    const doc = memDoc({ parentId, name }); mem.children.push(doc); return { id: doc._id, name: doc.name }
+  /** `profile` is the child's name (the original signature) or
+      { name, avatar, ageBand, demo }. */
+  async createChild(parentId, profile) {
+    const p = typeof profile === 'string' ? { name: profile } : profile
+    const fields = { parentId, name: p.name, avatar: p.avatar || '', ageBand: p.ageBand || '' }
+    if (p.demo) fields.demo = true
+    const out = (c) => ({ id: String(c._id), name: c.name, avatar: c.avatar || '', ageBand: c.ageBand || '' })
+    if (useMongo) return out(await M.Child.create(fields))
+    const doc = memDoc(fields); mem.children.push(doc); return out(doc)
+  },
+  /** Update the parent-editable profile fields. Null when the child is not
+      this parent's. */
+  async updateChild(parentId, childId, patch) {
+    const set = {}
+    for (const k of ['name', 'avatar', 'ageBand']) if (patch[k] !== undefined) set[k] = patch[k]
+    if (useMongo) {
+      const c = await M.Child.findOneAndUpdate({ _id: childId, parentId }, { $set: set }, { new: true }).lean().catch(() => null)
+      return c ? pickChild(c) : null
+    }
+    const c = mem.children.find((x) => x._id === String(childId) && x.parentId === parentId)
+    if (!c) return null
+    Object.assign(c, set)
+    return pickChild(c)
   },
   async findChild(parentId, childId) {
     if (useMongo) {
       const c = await M.Child.findById(childId).lean().catch(() => null)
-      return c && c.parentId === parentId ? { id: String(c._id), name: c.name, teacherId: c.teacherId || '', teacherSince: c.teacherSince || '' } : null
+      return c && c.parentId === parentId ? pickChild(c) : null
     }
     const c = mem.children.find((x) => x._id === String(childId) && x.parentId === parentId)
-    return c ? { id: c._id, name: c.name, teacherId: c.teacherId || '', teacherSince: c.teacherSince || '' } : null
+    return c ? pickChild(c) : null
   },
   async deleteChild(parentId, childId) {
     const owned = await this.findChild(parentId, childId)

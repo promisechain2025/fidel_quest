@@ -28,6 +28,7 @@ import { Router } from 'express'
 import crypto from 'node:crypto'
 import { practiceStore, sha256 } from '../practiceStore.js'
 import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { classroomStore } from '../classroomStore.js'
 
 const router = Router()
 const teacherLimit = rateLimit({ max: 300, key: 'practice-teacher' })
@@ -82,6 +83,7 @@ router.delete('/classes/:code', ...teacher, async (req, res, next) => {
   try {
     const c = await ownClass(req, res); if (!c) return
     await practiceStore.deleteClass(c.code)
+    await classroomStore.deleteClassData(c.code) // seats, schedule, meeting link
     res.json({ ok: true })
   } catch (err) { next(err) }
 })
@@ -90,6 +92,7 @@ router.delete('/classes/:code/students/:id', ...teacher, async (req, res, next) 
   try {
     const c = await ownClass(req, res); if (!c) return
     if (!(await practiceStore.removeStudent(c.code, req.params.id))) return res.status(404).json({ error: 'Student not found' })
+    await classroomStore.deleteEnrollmentsForStudent(req.params.id) // a parent-enrolled child loses the seat too
     res.json({ ok: true })
   } catch (err) { next(err) }
 })

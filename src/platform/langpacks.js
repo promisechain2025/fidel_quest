@@ -62,6 +62,8 @@ export const REINFORCE = {
    fills every gap, so this is the frequently-seen surface, not every key. */
 export const LANGPACKS = {
   de: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "Meine Klasse", tcLoading: "Deine Klasse wird gesucht...", tcToday: "Klasse heute", tcNext: "Nächste Klasse", tcJoin: "Zur Klasse", tcGrownUp: "Ein Erwachsener öffnet die Klasse mit dir.", tcSoon: "Beitreten ab {time}.", tcNoLink: "Dein Lehrer hat den Klassenlink noch nicht eingetragen.", tcNone: "Noch keine Klasse geplant.", tcEnded: "Die Klasse ist für heute vorbei. Gut gemacht!", tcOffline: "Keine Verbindung. Geh online, um beizutreten.", tcOfflineEmpty: "Keine Verbindung. Deine Klasse erscheint, sobald du online bist.", tcError: "Deine Klasse konnte nicht geladen werden.", tcStaleError: "Deine Klasse konnte nicht aktualisiert werden.", tcUpdatedLabel: "Zuletzt aktualisiert:", tcRetry: "Nochmal versuchen", tcGateTitle: "Erwachsenen-Check", tcGateIntro: "Der Klassenbeitritt öffnet einen Videoanruf. Das macht ein Erwachsener.",
     towerShort: 'Buchstaben-Turm',
     sectionN: 'Abschnitt {n}',
         backpack: 'Rucksack', home: 'Start', continue: 'Weiter', gotIt: 'Verstanden',
@@ -282,6 +284,8 @@ export const LANGPACKS = {
     wtWebUnlocked: "Dieser Browser ist freigeschaltet.",
   },
   it: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "La mia classe", tcLoading: "Cerco la tua classe...", tcToday: "Lezione di oggi", tcNext: "Prossima lezione", tcJoin: "Entra in classe", tcGrownUp: "Un adulto apre la lezione con te.", tcSoon: "Si entra dalle {time}.", tcNoLink: "Il tuo insegnante non ha ancora aggiunto il link della lezione.", tcNone: "Nessuna lezione in programma.", tcEnded: "La lezione di oggi è finita. Bravo!", tcOffline: "Nessuna connessione. Vai online per entrare.", tcOfflineEmpty: "Nessuna connessione. La tua classe apparirà quando sarai online.", tcError: "Impossibile caricare la tua classe.", tcStaleError: "Impossibile aggiornare la tua classe.", tcUpdatedLabel: "Ultimo aggiornamento:", tcRetry: "Riprova", tcGateTitle: "Controllo adulto", tcGateIntro: "Entrare in classe apre una videochiamata. Questa parte la fa un adulto.",
     towerShort: 'Torre delle lettere',
     sectionN: 'Sezione {n}',
         backpack: 'Zaino', home: 'Home', continue: 'Continua', gotIt: 'Capito',
@@ -502,6 +506,8 @@ export const LANGPACKS = {
     wtWebUnlocked: "Questo browser è sbloccato.",
   },
   sv: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "Min klass", tcLoading: "Letar efter din klass...", tcToday: "Dagens lektion", tcNext: "Nästa lektion", tcJoin: "Gå med i klassen", tcGrownUp: "En vuxen öppnar lektionen med dig.", tcSoon: "Du kan gå med från {time}.", tcNoLink: "Din lärare har inte lagt in klasslänken än.", tcNone: "Ingen lektion är planerad än.", tcEnded: "Lektionen är slut för idag. Bra jobbat!", tcOffline: "Ingen anslutning. Gå online för att gå med.", tcOfflineEmpty: "Ingen anslutning. Din klass visas när du är online.", tcError: "Det gick inte att hämta din klass.", tcStaleError: "Det gick inte att uppdatera din klass.", tcUpdatedLabel: "Senast uppdaterad:", tcRetry: "Försök igen", tcGateTitle: "Vuxenkontroll", tcGateIntro: "Att gå med i klassen öppnar ett videosamtal. Det gör en vuxen.",
     towerShort: 'Bokstavstornet',
     sectionN: 'Avsnitt {n}',
         backpack: 'Ryggsäck', home: 'Hem', continue: 'Fortsätt', gotIt: 'Klart',
@@ -722,6 +728,8 @@ export const LANGPACKS = {
     wtWebUnlocked: "Den här webbläsaren är upplåst.",
   },
   nl: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "Mijn klas", tcLoading: "Je klas wordt opgezocht...", tcToday: "Les van vandaag", tcNext: "Volgende les", tcJoin: "Naar de les", tcGrownUp: "Een volwassene opent de les met jou.", tcSoon: "Meedoen kan vanaf {time}.", tcNoLink: "Je leraar heeft de leslink nog niet toegevoegd.", tcNone: "Er is nog geen les gepland.", tcEnded: "De les is voorbij voor vandaag. Goed gedaan!", tcOffline: "Geen verbinding. Ga online om mee te doen.", tcOfflineEmpty: "Geen verbinding. Je klas verschijnt als je online bent.", tcError: "Je klas kon niet worden geladen.", tcStaleError: "Je klas kon niet worden bijgewerkt.", tcUpdatedLabel: "Laatst bijgewerkt:", tcRetry: "Opnieuw proberen", tcGateTitle: "Controle voor volwassenen", tcGateIntro: "Meedoen met de les opent een videogesprek. Dat doet een volwassene.",
     towerShort: 'Lettertoren',
     sectionN: 'Sectie {n}',
         backpack: 'Rugzak', home: 'Home', continue: 'Verder', gotIt: 'Begrepen',
@@ -942,6 +950,8 @@ export const LANGPACKS = {
     wtWebUnlocked: "Deze browser is ontgrendeld.",
   },
   no: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "Klassen min", tcLoading: "Leter etter klassen din...", tcToday: "Dagens time", tcNext: "Neste time", tcJoin: "Bli med i timen", tcGrownUp: "En voksen åpner timen sammen med deg.", tcSoon: "Du kan bli med fra {time}.", tcNoLink: "Læreren din har ikke lagt inn klasselenken ennå.", tcNone: "Ingen time er planlagt ennå.", tcEnded: "Timen er over for i dag. Bra jobbet!", tcOffline: "Ingen tilkobling. Gå på nett for å bli med.", tcOfflineEmpty: "Ingen tilkobling. Klassen din vises når du er på nett.", tcError: "Kunne ikke hente klassen din.", tcStaleError: "Kunne ikke oppdatere klassen din.", tcUpdatedLabel: "Sist oppdatert:", tcRetry: "Prøv igjen", tcGateTitle: "Voksensjekk", tcGateIntro: "Å bli med i timen åpner en videosamtale. Det gjør en voksen.",
     towerShort: 'Bokstavtårnet',
     sectionN: 'Del {n}',
         backpack: 'Ryggsekk', home: 'Hjem', continue: 'Fortsett', gotIt: 'Skjønner',
@@ -1162,6 +1172,8 @@ export const LANGPACKS = {
     wtWebUnlocked: "Denne nettleseren er låst opp.",
   },
   fr: {
+    // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
+    tcRegion: "Ma classe", tcLoading: "Recherche de ta classe...", tcToday: "Cours d'aujourd'hui", tcNext: "Prochain cours", tcJoin: "Rejoindre le cours", tcGrownUp: "Un adulte ouvre le cours avec toi.", tcSoon: "Tu pourras rejoindre à partir de {time}.", tcNoLink: "Ton professeur n'a pas encore ajouté le lien du cours.", tcNone: "Aucun cours n'est prévu pour le moment.", tcEnded: "Le cours est terminé pour aujourd'hui. Bravo !", tcOffline: "Pas de connexion. Connecte-toi pour rejoindre.", tcOfflineEmpty: "Pas de connexion. Ta classe apparaîtra quand tu seras en ligne.", tcError: "Impossible de charger ta classe.", tcStaleError: "Impossible d'actualiser ta classe.", tcUpdatedLabel: "Dernière mise à jour :", tcRetry: "Réessayer", tcGateTitle: "Vérification adulte", tcGateIntro: "Rejoindre le cours ouvre un appel vidéo. Un adulte s'en occupe.",
     towerShort: 'Tour des lettres',
     sectionN: 'Section {n}',
         backpack: 'Sac à dos', home: 'Accueil', continue: 'Continuer', gotIt: 'Compris',
