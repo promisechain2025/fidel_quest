@@ -65,8 +65,8 @@ Environment variables (all optional, placeholders in `api/.env.example`):
 
 | Variable | Use |
 | --- | --- |
-| `CLASSROOM_ENABLED` | `1`/`true` or `0`/`false`. Unset: the stored app config decides, and that defaults to off. Any other word stops the server at boot. |
-| `APP_CONFIG_DEFAULTS` | JSON object of app-config keys (below). Malformed JSON stops the server at boot. |
+| `CLASSROOM_ENABLED` | `1`/`true` or `0`/`false`. Unset: the stored app config decides, and that defaults to off. Any other word stops `index.js` at boot; on Lambda (`lambda.js`) it fails the invocation instead. |
+| `APP_CONFIG_DEFAULTS` | JSON object of app-config keys (below). Malformed JSON stops `index.js` at boot; on Lambda (`lambda.js`) it fails the invocation instead. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_CLIENT_ID` | Stripe, test mode only. Read into `config.js`; no code uses them before Milestone 7. |
 | `SES_FROM` | Sender for classroom emails. Unset: emails log to the console. |
 | `REFRESH_COOKIE_DOMAIN` | Cookie domain for the refresh token (Milestone 1). |
@@ -151,4 +151,12 @@ cd api && npm test                 # API
 npm test -- --run                  # app (Vitest)
 npm run lint
 npm run e2e                        # Playwright, see e2e/README.md
+
+# Optional: include the Mongo smoke test, which also covers the
+# mongoose branch of appConfigStore.js (throwaway database):
+cd api && TEST_MONGO_URI="mongodb://localhost:27017/egeez_smoke" npm test
 ```
+
+CI runs all of these on every pull request: root lint, Vitest and build, the
+Playwright smoke test, and the API suite twice (in-memory, then with the Mongo
+smoke test against a MongoDB 7 service).
