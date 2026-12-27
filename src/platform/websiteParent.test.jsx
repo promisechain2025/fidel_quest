@@ -361,7 +361,7 @@ describe('KidDetails', () => {
     expect(card.textContent).toContain('Minutes practiced92')
     expect(card.textContent).toContain('Accuracy85%')
     expect(card.textContent).toContain('Homework done1 of 2') // done of ALL homework set, never "1 of 0"
-    expect(within(card).getByTestId('homework-missing').textContent).toBe('1 homework is past its due date.')
+    expect(within(card).getByTestId('homework-missing').textContent).toBe('1 homework assignment is past its due date.')
     const link = within(card).getByTestId('class-link')
     expect(link.getAttribute('href')).toBe('https://meet.google.com/demo-fake-link')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
@@ -391,7 +391,7 @@ describe('KidDetails', () => {
     expect(within(await screen.findByTestId('class-card')).queryByTestId('class-link')).toBe(null)
     third.unmount()
     // Homework: everything turned in reads "1 of 1"; none set says so; an older server without `total` still adds up.
-    for (const [homework, text] of [[{ total: 1, done: 1, due: 0, missing: 0 }, 'Homework done1 of 1'], [{ total: 0, done: 0, due: 0, missing: 0 }, 'Homework doneNone set yet'], [{ done: 1, due: 2, missing: 1 }, 'Homework done1 of 4']]) {
+    for (const [homework, text] of [[{ total: 1, done: 1, due: 0, missing: 0 }, 'Homework done1 of 1'], [{ total: 0, done: 0, due: 0, missing: 0 }, 'Homework doneNone set yet'], [{ done: 1, due: 2, missing: 1 }, 'Homework done1 of 4'], [{ total: 3, done: 1, due: 0, missing: 2 }, '2 homework assignments are past their due date.']]) {
       routes['GET /api/classroom/parents/kids/k1'] = json(200, { ...DETAIL_A, classes: [{ ...CLASS, homework }] })
       const m = mount()
       expect((await screen.findByTestId('class-card')).textContent).toContain(text)

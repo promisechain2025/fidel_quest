@@ -299,7 +299,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
         <Stat label="Accuracy" value={w.accuracy == null ? 'No answers yet' : `${w.accuracy}%`} />
         <Stat label="Homework done" value={hwTotal ? `${hw.done ?? 0} of ${hwTotal}` : 'None set yet'} />
       </dl>
-      {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework is past its due date.' : `${hw.missing} homework are past their due date.`}</p>}
+      {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework assignment is past its due date.' : `${hw.missing} homework assignments are past their due date.`}</p>}
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
 
       <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">

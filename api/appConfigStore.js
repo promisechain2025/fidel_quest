@@ -118,8 +118,10 @@ export const appConfigStore = {
   },
 
   /* The only shape an anonymous caller may see: flags the app needs before
-     anyone signs in. The host allow-list, billing settings and every other
-     key stay server-side. "Online class" is always offered so an academy on
+     anyone signs in. The allowed meeting host NAMES are public
+     (meetingHosts), so the app and the website can refuse a class link on any
+     other host; billing settings, the internal key names and every other key
+     stay server-side. "Online class" is always offered so an academy on
      another provider still has a label. */
   async publicConfig(now = new Date()) {
     const cfg = await this.getAll()
