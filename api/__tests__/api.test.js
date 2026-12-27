@@ -93,3 +93,22 @@ test('unknown routes 404 as JSON', async () => {
   assert.equal(res.status, 404)
   assert.equal(res.body.error, 'Not found')
 })
+
+test('mail fallback: the address and body are logged only on the in-memory dev store', async () => {
+  const { sendTo } = await import('../mailer.js')
+  const { default: config } = await import('../config.js')
+  const lines = []
+  const real = console.log
+  const before = config.mongoURI
+  console.log = (...a) => lines.push(a.join(' '))
+  try {
+    config.mongoURI = ''
+    await sendTo('demo.parent@easygeez.com', 'Confirm your email - eGeez', ['https://easygeez.com/verify?token=abc123'])
+    assert.match(lines[0], /demo\.parent@easygeez\.com/)
+    assert.match(lines[0], /token=abc123/)
+    config.mongoURI = 'mongodb://example.invalid/db'
+    await sendTo('demo.parent@easygeez.com', 'Confirm your email - eGeez', ['https://easygeez.com/verify?token=abc123'])
+    assert.doesNotMatch(lines[1], /easygeez\.com|abc123/)
+    assert.match(lines[1], /Confirm your email/)
+  } finally { console.log = real; config.mongoURI = before }
+})

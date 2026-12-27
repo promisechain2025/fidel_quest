@@ -26,7 +26,8 @@ router.post('/teachers/:id/intros', requireAuth, requireVerified, limit, async (
     const message = str(req.body?.message, 1000)
     if (!message) return res.status(400).json({ error: 'Tell the teacher a little about what you are looking for' })
     const intro = await store.createIntro({ teacherId: app_.id, parentId: req.user.id, childName, message })
-    sendTo(app_.email, 'A family wants an introduction - eGeez', [
+    // Awaited so the mail leaves before a Lambda invocation is frozen.
+    await sendTo(app_.email, 'A family wants an introduction - eGeez', [
       `A family on eGeez asked to be introduced to you${childName ? ` for their child ${childName}` : ''}.`,
       '',
       `"${message}"`,
@@ -34,7 +35,7 @@ router.post('/teachers/:id/intros', requireAuth, requireVerified, limit, async (
       `Respond in your teacher dashboard: ${siteUrl()}/teach`,
       'Their contact is shared with you only if you accept.',
     ])
-    notifyOwner('Introduction requested - eGeez', [`Teacher: ${app_.name}`, `Child: ${childName || '-'}`, `Message: ${message}`])
+    await notifyOwner('Introduction requested - eGeez', [`Teacher: ${app_.name}`, `Child: ${childName || '-'}`, `Message: ${message}`])
     res.status(201).json({ ok: true, id: intro.id })
   } catch (err) { next(err) }
 })
@@ -74,7 +75,7 @@ router.post('/teacher/intros/:id', requireAuth, requireVerified, limit, async (r
     if (action === 'accepted') {
       const parent = await store.findUserById(intro.parentId)
       if (parent) {
-        sendTo(parent.email, `${app_.name} accepted your introduction - eGeez`, [
+        await sendTo(parent.email, `${app_.name} accepted your introduction - eGeez`, [
           `Good news - ${app_.name} would love to hear from you${intro.childName ? ` about ${intro.childName}` : ''}.`,
           '',
           `You can reach them at: ${app_.email}`,
@@ -82,7 +83,7 @@ router.post('/teacher/intros/:id', requireAuth, requireVerified, limit, async (r
           'Tip: agree on a first session, and keep saving progress reports -',
           'they build the teacher\'s verified record and your child\'s history.',
         ])
-        sendTo(app_.email, 'Introduction accepted - here is the family - eGeez', [
+        await sendTo(app_.email, 'Introduction accepted - here is the family - eGeez', [
           `You accepted the introduction${intro.childName ? ` for ${intro.childName}` : ''}.`,
           '',
           `The family can be reached at: ${parent.email}`,
