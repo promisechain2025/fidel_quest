@@ -86,7 +86,7 @@ export default function Privacy() {
       <P>
         To run the service: sign you in, save the profiles and progress you
         choose to keep, introduce families and teachers, and send you
-        transactional email (email confirmation and introduction notifications). That is all. We do not use your data for
+        transactional email (email confirmation, password reset and introduction notifications). That is all. We do not use your data for
         advertising and we do not sell or rent it.
       </P>
 
@@ -109,8 +109,13 @@ export default function Privacy() {
       <H2>Your choices and rights</H2>
       <P>
         You can view and edit your profiles in your dashboard, delete a child
-        profile and its snapshots yourself, and request access to or deletion of
-        your account and data by emailing us. Depending on where you live, you
+        profile and its snapshots yourself, and, from the parent dashboard,
+        download a copy of your account data or delete your account. Deleting
+        your account removes your children&apos;s profiles, class seats, photos,
+        saved progress and the activity-log entries about your account and
+        children. You can also reset a forgotten password from the sign-in
+        page, or request access to or deletion of your account and data by
+        emailing us. Depending on where you live, you
         may have additional rights (access, correction, deletion, portability,
         objection); we honor these requests.
       </P>

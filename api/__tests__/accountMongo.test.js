@@ -76,11 +76,12 @@ test('Mongo: forgot, reset, export and delete work end to end', { skip: !RUN && 
   await request(app).post('/api/auth/verify').send({ token: (await mongoose.connection.db.collection('users').findOne({ email: 'mongo-parent@example.com' })).verifyToken })
   const kid = await request(app).post('/api/children').set(h).send({ name: 'Mongo Kid' })
   assert.equal(kid.status, 201)
-  const lines = []
-  const orig = console.log
-  console.log = (...a) => lines.push(a.join(' '))
-  try { await request(app).post('/api/auth/forgot').send({ email: 'mongo-parent@example.com' }) } finally { console.log = orig }
-  const token = lines.join('\n').match(/#reset=([a-f0-9]{64})/)[1]
+  // With a database the console never prints the link, so read it from the
+  // test outbox (filled only under the Node test runner).
+  const { testOutbox } = await import('../mailer.js')
+  const before = testOutbox.length
+  await request(app).post('/api/auth/forgot').send({ email: 'mongo-parent@example.com' })
+  const token = testOutbox.slice(before).map((m) => m.text).join('\n').match(/#reset=([a-f0-9]{64})/)[1]
   assert.equal((await request(app).post('/api/auth/reset').send({ token, password: 'mongonewpass1' })).status, 200)
   assert.equal((await request(app).post('/api/auth/reset').send({ token, password: 'mongonewpass2' })).status, 400)
   const login = await request(app).post('/api/auth/login').send({ email: 'mongo-parent@example.com', password: 'mongonewpass1' })

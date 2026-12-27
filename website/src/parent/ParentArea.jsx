@@ -134,7 +134,7 @@ export function ParentSignIn({ onDone }) {
         {signup ? (
           <>
             <Field label="Your name"><input required maxLength={80} autoComplete="name" className={inputCls} style={inputStyle} value={f.name} onChange={set('name')} /></Field>
-            <Field label="Email" hint="We send a confirmation link to this address. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
+            <Field label="Email" hint="We send a confirmation link to this address, and a reset link if you forget your password. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
             <Field label="Username (optional)" hint="3 to 24 letters, numbers or underscores. You can sign in with it instead of your email."><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} className={inputCls} style={inputStyle} value={f.username} onChange={set('username')} /></Field>
           </>
         ) : (
@@ -270,7 +270,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
     try { await fn() } catch (x) { setErr({ text: humanError(x, 'That did not work. Try again.'), offline: api.isOffline(x) }) } finally { setBusy('') }
   }
   const s = cls.next?.session
-  const joinUrl = safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
+  // Older servers send no seat state: treat that as approved.
+  const waiting = cls.seat === 'pending'
+  const declined = cls.seat === 'declined'
+  const joinUrl = waiting || declined ? '' : safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
   const hw = cls.homework || {}
   // Older servers send no total: done + still due + missing is the same number.
   const hwTotal = hw.total ?? (hw.done || 0) + (hw.due || 0) + (hw.missing || 0)
@@ -278,6 +281,16 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   return (
     <Panel data-testid="class-card">
       <h3 className="text-lg font-black">{cls.name}</h3>
+      {waiting && (
+        <p className="mt-3 rounded-2xl p-3 text-sm font-bold" style={{ background: 'var(--paper)', border: '1px dashed var(--line)' }} data-testid="seat-pending" role="status">
+          Waiting for the teacher to approve {kid.name}&apos;s seat. The class link and the code to connect {kid.name}&apos;s app appear here after the teacher approves.
+        </p>
+      )}
+      {declined && (
+        <p className="mt-3 rounded-2xl p-3 text-sm font-bold" style={{ border: '2px solid var(--danger)' }} data-testid="seat-declined" role="status">
+          The teacher did not approve {kid.name}&apos;s seat in this class. You can ask again with the class code below, or leave the class.
+        </p>
+      )}
 
       <div className="mt-3 rounded-2xl p-3" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
@@ -291,7 +304,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                 <Video className="h-4 w-4" aria-hidden="true" /> Open the class link{cls.next.meeting.label ? ` (${cls.next.meeting.label})` : ''}
               </a>
             ) : (
-              <p className="mt-2 text-sm" style={muted}>The teacher has not added the class link yet.</p>
+              <p className="mt-2 text-sm" style={muted}>{waiting ? 'The class link appears after the teacher approves this seat.' : declined ? 'The class link is not shown because the teacher did not approve this seat.' : 'The teacher has not added the class link yet.'}</p>
             )}
             {joinUrl && <p className="mt-2 text-xs" style={muted}>In the app, {kid.name} sees a Join button {cls.next.meeting.joinOpensAt ? `from ${clockLabel(cls.next.meeting.joinOpensAt)}` : 'shortly before class'}. A grown-up check opens it.</p>}
           </>
@@ -311,6 +324,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework assignment is past its due date.' : `${hw.missing} homework assignments are past their due date.`}</p>}
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
 
+      {!waiting && !declined && (
       <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">
         <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Connect ${kid.name}'s app`}</p>
         {freshCode ? (
@@ -334,6 +348,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           </>
         )}
       </div>
+      )}
 
       {err && <div className="mt-3"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
 
@@ -434,7 +449,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
                 <p className="text-sm font-bold">Remove {kid.name}&apos;s profile from your account? Their class seats{kid.photo?.hasPhoto ? ', their photo' : ''} and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.</p>
                 {removeErr && <div className="mt-2"><ErrorNote offline={removeErr.offline}>{removeErr.text}</ErrorNote></div>}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing...' : `Yes, remove ${kid.name}`}</Btn>
+                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing…' : `Yes, remove ${kid.name}`}</Btn>
                   <Btn disabled={removing} onClick={() => setConfirmRemove(false)}>Keep profile</Btn>
                 </div>
               </div>

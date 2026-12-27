@@ -25,6 +25,9 @@ function models() {
     classCode: { type: String, required: true, index: true },
     studentId: { type: String, required: true, index: true },
     status: { type: String, default: 'active' },
+    // Parent consent to join this class: which notice version, and when.
+    consentVersion: { type: String, default: '' },
+    consentAt: { type: Date, default: null },
     linkCodeHash: { type: String, default: '' },
     linkCodeExpiresAt: { type: Date, default: null },
     linkedAt: { type: Date, default: null },
@@ -64,7 +67,7 @@ const iso = (d) => (d ? new Date(d).toISOString() : null)
 
 const pickEnrollment = (e) => ({
   id: String(e._id), childId: e.childId, parentId: e.parentId, classCode: e.classCode, studentId: e.studentId,
-  status: e.status || 'active', linkCodePending: Boolean(e.linkCodeHash), linkCodeExpiresAt: iso(e.linkCodeExpiresAt), linkedAt: iso(e.linkedAt),
+  status: e.status || 'active', consentVersion: e.consentVersion || '', consentAt: iso(e.consentAt), linkCodePending: Boolean(e.linkCodeHash), linkCodeExpiresAt: iso(e.linkCodeExpiresAt), linkedAt: iso(e.linkedAt),
 })
 const pickSession = (s) => {
   const rec = s.recurrence && s.recurrence.freq ? { freq: s.recurrence.freq, byWeekday: [...(s.recurrence.byWeekday || [])], ...(s.recurrence.until ? { until: s.recurrence.until } : {}) } : null
@@ -92,12 +95,25 @@ export const classroomStore = {
       : mem.enrollments.find((x) => x.studentId === String(studentId))
     return e ? pickEnrollment(e) : null
   },
-  async createEnrollment({ childId, parentId, classCode, studentId, demo = false }) {
-    const doc = { childId: String(childId), parentId: String(parentId), classCode, studentId: String(studentId), status: 'active', linkCodeHash: '', linkCodeExpiresAt: null, linkedAt: null, ...(demo ? { demo: true } : {}) }
+  async createEnrollment({ childId, parentId, classCode, studentId, demo = false, status = 'active', consentVersion = '', consentAt = null }) {
+    const doc = { childId: String(childId), parentId: String(parentId), classCode, studentId: String(studentId), status, consentVersion, consentAt, linkCodeHash: '', linkCodeExpiresAt: null, linkedAt: null, ...(demo ? { demo: true } : {}) }
     if (useMongo) return pickEnrollment(await models().Enrollment.create(doc))
     const row = { ...doc, _id: id() }
     mem.enrollments.push(row)
     return pickEnrollment(row)
+  },
+  async listEnrollmentsForClass(classCode) {
+    const rows = useMongo
+      ? await models().Enrollment.find({ classCode }).sort({ createdAt: 1 }).lean()
+      : mem.enrollments.filter((x) => x.classCode === classCode)
+    return rows.map(pickEnrollment)
+  },
+  /** Move a seat between pending, active and declined. Optionally record
+      the parent's consent again (a declined family asking once more). */
+  async setEnrollmentStatus(enrollmentId, status, consent = null) {
+    const set = { status, ...(consent ? { consentVersion: consent.consentVersion, consentAt: consent.consentAt } : {}) }
+    if (useMongo) { await models().Enrollment.updateOne({ _id: enrollmentId }, { $set: set }); return }
+    Object.assign(mem.enrollments.find((x) => x._id === String(enrollmentId)) || {}, set)
   },
   /** Replace the pending device link code (hash only). */
   async setLinkCode(enrollmentId, linkCodeHash, expiresAt) {

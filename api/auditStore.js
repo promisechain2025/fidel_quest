@@ -49,6 +49,20 @@ export const auditStore = {
     if (useMongo) return (await model().find({ targetId: String(targetId) }).sort({ at: 1, _id: 1 }).lean()).map(pick)
     return mem.rows.filter((r) => r.targetId === String(targetId)).map(pick)
   },
+  /** Account deletion: remove every row tied to the parent - rows they
+      acted on, rows about their account, and rows about their children
+      (whoever acted, e.g. a teacher opening the child's photo). */
+  async deleteForParent(parentId, childIds = []) {
+    const pid = String(parentId)
+    const targets = [pid, ...childIds.map(String)]
+    if (useMongo) {
+      const r = await model().deleteMany({ $or: [{ actorId: pid }, { targetId: { $in: targets } }] })
+      return r.deletedCount
+    }
+    const before = mem.rows.length
+    mem.rows = mem.rows.filter((r) => !(r.actorId === pid || targets.includes(r.targetId)))
+    return before - mem.rows.length
+  },
   _reset() { mem.rows = [] },
 }
 

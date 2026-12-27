@@ -22,6 +22,7 @@ import { FAMILY_IDS, familyChar } from '../familyIds.js'
 import Seo from '../Seo.jsx'
 import { RosterPhoto } from '../parent/RosterPhoto.jsx'
 import ClassSchedule from './ClassSchedule.jsx'
+import SeatApprovals from './SeatApprovals.jsx'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
@@ -141,6 +142,8 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
       </Card>
 
       <ClassSchedule code={cls.code} />
+
+      <SeatApprovals code={cls.code} onChanged={load} />
 
       <Card>
         <h3 className="font-black">Live roster · {plural(data?.students.length ?? 0, 'student', 'students')}</h3>

@@ -31,7 +31,7 @@ router.post('/teachers/apply', formLimit, async (req, res, next) => {
     if (!app_.name) return res.status(400).json({ error: 'Name is required' })
     if (!isEmail(app_.email)) return res.status(400).json({ error: 'A valid email is required' })
     const saved = await store.addTeacherApplication(app_)
-    notifyOwner('New teacher application - eGeez', [
+    await notifyOwner('New teacher application - eGeez', [
       `Name: ${app_.name}`, `Email: ${app_.email}`, `Languages: ${app_.languages.join(', ') || '-'}`,
       `Subjects: ${app_.subjectTags.join(', ') || '-'}`, `Focus: ${app_.subjects || '-'}`, `Location: ${app_.location || '-'}`,
       app_.experience && `Experience: ${app_.experience}`, app_.message && `Message: ${app_.message}`,
@@ -50,7 +50,7 @@ router.post('/waitlist', formLimit, async (req, res, next) => {
     }
     if (!isEmail(entry.email)) return res.status(400).json({ error: 'A valid email is required' })
     const saved = await store.addWaitlistEntry(entry)
-    notifyOwner('New waitlist signup - eGeez', [`Language: ${entry.language}`, `Email: ${entry.email}`, entry.name && `Name: ${entry.name}`])
+    await notifyOwner('New waitlist signup - eGeez', [`Language: ${entry.language}`, `Email: ${entry.email}`, entry.name && `Name: ${entry.name}`])
     res.status(201).json({ ok: true, id: String(saved._id) })
   } catch (err) { next(err) }
 })
@@ -62,7 +62,7 @@ router.post('/contact', formLimit, async (req, res, next) => {
     if (!isEmail(msg.email)) return res.status(400).json({ error: 'A valid email is required' })
     if (!msg.message) return res.status(400).json({ error: 'A message is required' })
     const saved = await store.addContactMessage(msg)
-    notifyOwner('New contact message - eGeez', [`From: ${msg.name} <${msg.email}>`, '', msg.message])
+    await notifyOwner('New contact message - eGeez', [`From: ${msg.name} <${msg.email}>`, '', msg.message])
     res.status(201).json({ ok: true, id: String(saved._id) })
   } catch (err) { next(err) }
 })

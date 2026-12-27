@@ -41,6 +41,21 @@ async function newKid(parent, body = { name: 'Demo Kid A', avatar: 'anbessa', ag
   return res.body.child
 }
 const enroll = (parent, kidId, code) => request(app).post(`/api/classroom/parents/kids/${kidId}/classes`).set(auth(parent)).send({ code })
+/** Enrol and, as the teacher would, approve the new seat, then hand back the
+    device code the parent gets once the seat is approved. Tests of the
+    approval step itself call `enroll` directly. */
+async function enrollApproved(parent, kidId, code) {
+  const res = await enroll(parent, kidId, code)
+  if (res.status !== 201 && res.status !== 200) return res
+  const e = await classroomStore.findEnrollment(kidId, res.body.class.code)
+  if (e && e.status !== 'active') await classroomStore.setEnrollmentStatus(e.id, 'active')
+  if (!res.body.linkCode) {
+    const again = await enroll(parent, kidId, code)
+    again.status = res.status
+    return again
+  }
+  return res
+}
 /** A session whose Join window is open right now. */
 const liveSession = (teacher, code, { startInMin = -5, minutes = 60 } = {}) => request(app).post(`/api/classroom/classes/${code}/sessions`).set(auth(teacher))
   .send({ title: 'Saturday fidel class', startsAt: iso(Date.now() + startInMin * 60000), endsAt: iso(Date.now() + (startInMin + minutes) * 60000), timeZone: 'America/Chicago' })
@@ -178,7 +193,7 @@ test('a parent can never see, edit, enrol or remove another family\'s child', as
   const teacher = await account('teacher.demo@easygeez.com', 'teacher')
   const code = await newClass(teacher)
   const kid = await newKid(mine)
-  await enroll(mine, kid.id, code)
+  await enrollApproved(mine, kid.id, code)
 
   assert.deepEqual((await request(app).get('/api/classroom/parents/kids').set(auth(other))).body.kids, [])
   const tries = [
@@ -206,9 +221,9 @@ test('parent enrols a kid with the class code and gets a one-time device code', 
   const code = await newClass(teacher)
   const kid = await newKid(parent)
 
-  assert.equal((await enroll(parent, kid.id, 'ZZZZZZ')).status, 404)
-  assert.equal((await enroll(parent, kid.id, '')).status, 404)
-  const res = await enroll(parent, kid.id, ` ${code.toLowerCase()} `)
+  assert.equal((await enrollApproved(parent, kid.id, 'ZZZZZZ')).status, 404)
+  assert.equal((await enrollApproved(parent, kid.id, '')).status, 404)
+  const res = await enrollApproved(parent, kid.id, ` ${code.toLowerCase()} `)
   assert.equal(res.status, 201)
   assert.deepEqual(res.body.class, { code, name: 'DEMO Saturday Beginners' })
   assert.match(res.body.linkCode, /^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/)
@@ -220,7 +235,7 @@ test('parent enrols a kid with the class code and gets a one-time device code', 
   assert.deepEqual(roster.body.students.map((s) => s.name), ['Demo Kid A'])
 
   // Enrolling again is not a second seat: same roster row, a fresh code.
-  const again = await enroll(parent, kid.id, code)
+  const again = await enrollApproved(parent, kid.id, code)
   assert.equal(again.status, 200)
   assert.notEqual(again.body.linkCode, res.body.linkCode)
   assert.equal((await practiceStore.listStudents(code)).length, 1)
@@ -241,7 +256,7 @@ test('parent dashboard: kid details, classes, schedule, join link, practice and 
   const empty = await request(app).get(`/api/classroom/parents/kids/${kid.id}`).set(auth(parent))
   assert.deepEqual([empty.body.kid, empty.body.classes, empty.body.progress], [{ id: kid.id, name: 'Demo Kid A', avatar: 'anbessa', ageBand: '6-7' }, [], null])
 
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
+  const { linkCode } = (await enrollApproved(parent, kid.id, code)).body
   let d = (await request(app).get(`/api/classroom/parents/kids/${kid.id}`).set(auth(parent))).body
   assert.equal(d.classes.length, 1)
   assert.deepEqual([d.classes[0].code, d.classes[0].name, d.classes[0].seat, d.classes[0].deviceLinked, d.classes[0].linkCodePending], [code, 'DEMO Saturday Beginners', 'active', false, true])
@@ -291,8 +306,8 @@ test('renaming a kid renames the roster row; leaving a class or removing the kid
   const code = await newClass(teacher)
   const second = await newClass(teacher, 'DEMO Sunday Readers')
   const kid = await newKid(parent)
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
-  await enroll(parent, kid.id, second)
+  const { linkCode } = (await enrollApproved(parent, kid.id, code)).body
+  await enrollApproved(parent, kid.id, second)
   const { token } = (await request(app).post('/api/classroom/link').send({ code: linkCode })).body
   await request(app).post('/api/practice/sync').set(kidAuth(token)).send({ days: [{ day: iso(Date.now()).slice(0, 10), activeMin: 20, sessions: 1, items: 1, answered: 1, correct: 1 }] })
 
@@ -318,8 +333,8 @@ test('when the teacher removes a student or deletes the class, the parent\'s sea
   const a = await newClass(teacher)
   const b = await newClass(teacher, 'DEMO Sunday Readers')
   const kid = await newKid(parent)
-  await enroll(parent, kid.id, a)
-  await enroll(parent, kid.id, b)
+  await enrollApproved(parent, kid.id, a)
+  await enrollApproved(parent, kid.id, b)
   await liveSession(teacher, b)
   await setMeeting(teacher, b)
   const [student] = await practiceStore.listStudents(a)
@@ -337,7 +352,7 @@ test('a full class turns a new seat away', async () => {
   const code = await newClass(teacher)
   for (let i = 0; i < 60; i++) await practiceStore.addStudent(code, `S${i}`, `hash-${i}`)
   const kid = await newKid(parent)
-  const res = await enroll(parent, kid.id, code)
+  const res = await enrollApproved(parent, kid.id, code)
   assert.deepEqual([res.status, res.body.error], [409, 'Class is full'])
   assert.deepEqual(await classroomStore.listEnrollmentsForChild(kid.id), [])
 })
@@ -349,7 +364,7 @@ test('device link code: single use, typed any way, replaces the old device', asy
   const teacher = await account('teacher.demo@easygeez.com', 'teacher')
   const code = await newClass(teacher)
   const kid = await newKid(parent)
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
+  const { linkCode } = (await enrollApproved(parent, kid.id, code)).body
 
   for (const bad of ['', 'ABCDE-FGHJK', linkCode.slice(0, 8), `${linkCode}X`, null, 12345]) assert.equal((await request(app).post('/api/classroom/link').send({ code: bad })).status, 404)
   const linked = await request(app).post('/api/classroom/link').send({ code: ` ${linkCode.toLowerCase().replace('-', ' ')} ` })
@@ -374,7 +389,7 @@ test('an expired device link code is refused', async () => {
   const teacher = await account('teacher.demo@easygeez.com', 'teacher')
   const code = await newClass(teacher)
   const kid = await newKid(parent)
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
+  const { linkCode } = (await enrollApproved(parent, kid.id, code)).body
   const e = await classroomStore.findEnrollment(kid.id, code)
   const { sha256 } = await import('../practiceStore.js')
   await classroomStore.setLinkCode(e.id, sha256(normalizeLinkCode(linkCode)), new Date(Date.now() - 1000))
@@ -392,7 +407,7 @@ test("kid's today view: the link appears only while Join is open, and nothing el
   const teacher = await account('teacher.demo@easygeez.com', 'teacher')
   const code = await newClass(teacher)
   const kid = await newKid(parent)
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
+  const { linkCode } = (await enrollApproved(parent, kid.id, code)).body
   const { token } = (await request(app).post('/api/classroom/link').send({ code: linkCode })).body
   const today = () => request(app).get('/api/classroom/me/today').set(kidAuth(token))
 
@@ -534,26 +549,31 @@ test('parent actions on kid data are written to the audit log, without the data 
   const parentId = (await request(app).get('/api/auth/me').set(auth(parent))).body.user.id
   const kid = await newKid(parent)
   await request(app).patch(`/api/children/${kid.id}`).set(auth(parent)).send({ name: 'Demo Kid Abel' })
-  const { linkCode } = (await enroll(parent, kid.id, code)).body
+  assert.equal((await enroll(parent, kid.id, code)).body.seat, 'pending')
+  const studentId = (await practiceStore.listStudents(code))[0].id
+  assert.equal((await request(app).post(`/api/classroom/classes/${code}/seats/${studentId}/approve`).set(auth(teacher))).status, 200)
+  const { linkCode } = (await request(app).post(`/api/classroom/parents/kids/${kid.id}/classes/${code}/link-code`).set(auth(parent))).body
   await request(app).post(`/api/classroom/parents/kids/${kid.id}/classes/${code}/link-code`).set(auth(parent))
-  const fresh = (await enroll(parent, kid.id, code)).body.linkCode
+  const fresh = (await enrollApproved(parent, kid.id, code)).body.linkCode
   const { token } = (await request(app).post('/api/classroom/link').send({ code: fresh })).body
   await request(app).delete(`/api/classroom/parents/kids/${kid.id}/classes/${code}`).set(auth(parent))
   await request(app).delete(`/api/children/${kid.id}`).set(auth(parent))
 
   const rows = await auditStore.listForTarget(kid.id)
-  assert.deepEqual(rows.map((r) => r.action), ['kid.create', 'kid.update', 'kid.class.join', 'kid.linkcode.create', 'kid.linkcode.create', 'kid.device.link', 'kid.class.leave', 'kid.delete'])
+  assert.deepEqual(rows.map((r) => r.action), ['kid.create', 'kid.update', 'kid.class.join', 'class.seat.approve', 'kid.linkcode.create', 'kid.linkcode.create', 'kid.linkcode.create', 'kid.device.link', 'kid.class.leave', 'kid.delete'])
   for (const r of rows) {
     assert.equal(r.targetType, 'kid')
     assert.match(r.at, /^\d{4}-\d{2}-\d{2}T/)
     assert.match(r.ipHash, /^[0-9a-f]{24}$/)
     assert.ok(!r.ipHash.includes('127.0.0.1'))
   }
-  assert.deepEqual(rows.filter((r) => r.action !== 'kid.device.link').map((r) => [r.actorId, r.actorRole]), Array(7).fill([parentId, 'parent']))
-  assert.deepEqual([rows[5].actorId, rows[5].actorRole], ['', 'device'])
+  const teacherId = (await request(app).get('/api/auth/me').set(auth(teacher))).body.user.id
+  assert.deepEqual(rows.filter((r) => !['kid.device.link', 'class.seat.approve'].includes(r.action)).map((r) => [r.actorId, r.actorRole]), Array(8).fill([parentId, 'parent']))
+  assert.deepEqual(rows.filter((r) => r.action === 'class.seat.approve').map((r) => [r.actorId, r.actorRole]), [[teacherId, 'teacher']])
+  assert.deepEqual(rows.filter((r) => r.action === 'kid.device.link').map((r) => [r.actorId, r.actorRole]), [['', 'device']])
+  assert.deepEqual(rows[2].detail, { classCode: code, consentVersion: '2026-12-class-1' })
   assert.deepEqual(rows[0].detail, { fields: ['name', 'avatar', 'ageBand'] })
   assert.deepEqual(rows[1].detail, { fields: ['name'] })
-  assert.deepEqual(rows[2].detail, { classCode: code })
   // Field names and ids only: no child name, no link code, no token.
   const dump = JSON.stringify(rows)
   for (const secret of ['Demo Kid', 'Abel', normalizeLinkCode(linkCode), normalizeLinkCode(fresh), token]) assert.ok(!dump.includes(secret), secret)

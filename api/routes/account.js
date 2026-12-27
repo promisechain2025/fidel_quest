@@ -28,7 +28,7 @@ import { deletePhoto, readPhoto } from '../photoService.js'
 import { removeChildFromClasses } from '../classroomService.js'
 import { sendTo } from '../mailer.js'
 import { requireAuth, rateLimit, isEmail, str } from '../middleware.js'
-import { audit } from '../auditStore.js'
+import { audit, auditStore } from '../auditStore.js'
 
 const router = Router()
 export const RESET_MINUTES = 30
@@ -62,7 +62,8 @@ router.post('/forgot', forgotLimit, async (req, res, next) => {
       await store.createPasswordReset(user._id ?? user.id, tokenHash, new Date(Date.now() + RESET_MINUTES * 60000))
       // The token rides in the URL fragment, so it is not sent to the web
       // server or in Referer headers when the page loads.
-      sendTo(user.email, 'Reset your password - eGeez', [
+      // Awaited: on Lambda nothing runs after the response is returned.
+      await sendTo(user.email, 'Reset your password - eGeez', [
         'Hello ' + (user.name || '') + ',',
         '',
         'Use this link to choose a new password for your eGeez account:',
@@ -89,6 +90,8 @@ router.post('/reset', resetLimit, async (req, res, next) => {
     const user = userId ? await store.findUserById(userId) : null
     if (!user) return res.status(400).json({ error: 'This reset link is invalid, already used or expired. Ask for a new one.', code: 'RESET_INVALID' })
     await store.updateUserPassword(user._id ?? user.id, await hashPassword(password))
+    // Sign out every session that was open before the reset.
+    await store.bumpSessionVersion(user._id ?? user.id)
     // Opening the emailed link proves the person controls the address.
     await store.markEmailVerified(user._id ?? user.id)
     await audit({ ...req, user: { id: String(user._id ?? user.id), role: user.role } }, 'account.password.reset', 'user', String(user._id ?? user.id))
@@ -152,13 +155,17 @@ router.delete('/account', requireAuth, accountLimit, async (req, res, next) => {
     // and pending link codes), then the photo object and its record, then
     // the profile and its progress. If a photo object cannot be deleted the
     // request fails and the account stays, so nothing is left orphaned.
-    for (const c of await store.listChildren(req.user.id)) {
+    const children = await store.listChildren(req.user.id)
+    for (const c of children) {
       await removeChildFromClasses(c.id)
       if (await photoStore.find(c.id)) await deletePhoto(c.id)
       await store.deleteChild(req.user.id, c.id)
     }
     await store.deleteParentAccount(req.user.id)
-    await audit(req, 'account.delete', 'user', req.user.id)
+    // The audit trail tied to this parent goes too (their actions, rows about
+    // their account and about their children). No deletion row is written
+    // afterwards, so nothing about the deleted account is left behind.
+    await auditStore.deleteForParent(req.user.id, children.map((c) => c.id))
     res.json({ ok: true })
   } catch (err) { next(err) }
 })
