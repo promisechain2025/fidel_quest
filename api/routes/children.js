@@ -11,6 +11,8 @@ import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
 import { cleanKidProfile, MAX_KIDS } from '../kidProfile.js'
 import { audit } from '../auditStore.js'
 import { removeChildFromClasses, renameChildInClasses } from '../classroomService.js'
+import { deletePhoto } from '../photoService.js'
+import { photoStore } from '../photoStore.js'
 
 const router = Router()
 const limit = rateLimit({ max: 120, key: 'children' })
@@ -56,6 +58,12 @@ router.delete('/children/:id', requireAuth, limit, async (req, res, next) => {
     // Class seats, the class roster rows and their practice data go first,
     // so removing a child leaves nothing of theirs behind.
     await removeChildFromClasses(owned.id)
+    // The photo goes too: the stored object and its record. If the object
+    // cannot be deleted the profile stays, so nothing is left orphaned.
+    if (await photoStore.find(owned.id)) {
+      await deletePhoto(owned.id)
+      await audit(req, 'kid.photo.remove', 'kid', owned.id, { reason: 'profile deleted' })
+    }
     await store.deleteChild(req.user.id, owned.id)
     await audit(req, 'kid.delete', 'kid', owned.id)
     res.json({ ok: true })

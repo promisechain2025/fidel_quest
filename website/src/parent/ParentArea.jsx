@@ -22,6 +22,7 @@ import { ArrowLeft, CalendarDays, Check, Copy, KeyRound, LogOut, Pencil, Plus, R
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
 import { ethiopicLabel, gregorianLabel, localStamp, clockLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
+import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
 
 const muted = { color: 'var(--muted)' }
 const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]' // 16px: no iOS zoom on focus
@@ -217,7 +218,7 @@ export function KidList({ kids, onOpen, onAdd }) {
         {kids.map((k) => (
           <li key={k.id}>
             <button type="button" onClick={() => onOpen(k.id)} className="flex w-full items-center gap-3 rounded-3xl p-4 text-left" style={cardStyle}>
-              <KidAvatar avatar={k.avatar} size={52} />
+              <KidPicture kid={k} size={52} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-lg font-black">{k.name}</span>
                 <span className="block text-sm" style={muted}>{ageBandLabel(k.ageBand)} · {k.classCount === 1 ? '1 class' : `${k.classCount || 0} classes`}</span>
@@ -374,6 +375,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [removeErr, setRemoveErr] = useState(null)
   const [codes, setCodes] = useState({}) // classCode -> one-time code just issued
   const [hosts, setHosts] = useState([]) // hosts a class link may point at
+  const [photoVersion, setPhotoVersion] = useState(0) // bumps after a photo change so the picture reloads
   useEffect(() => { let on = true; api.meetingHosts().then((h) => { if (on) setHosts(h) }); return () => { on = false } }, [])
   const alive = useRef(true)
   const load = useCallback(async (quiet) => {
@@ -407,12 +409,13 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
         ) : (
           <>
             <div className="flex items-center gap-3">
-              <KidAvatar avatar={kid.avatar} size={64} />
+              <KidPicture kid={kid} size={64} version={photoVersion} />
               <div className="min-w-0">
                 <h2 className="truncate text-2xl font-black">{kid.name}</h2>
                 <p className="text-sm" style={muted}>{ageBandLabel(kid.ageBand)} · {AVATAR_LABELS[kid.avatar] || 'No avatar chosen'}</p>
               </div>
             </div>
+            {kid.photo && <KidPhotoPanel kid={kid} onChanged={() => { setPhotoVersion((v) => v + 1); return load(true) }} />}
             <div className="mt-4 flex flex-wrap gap-2">
               <Btn onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile</Btn>
               <Btn tone="danger" onClick={() => { setRemoveErr(null); setConfirmRemove(true) }}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove profile</Btn>

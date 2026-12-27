@@ -49,6 +49,17 @@ export default {
     enabled: parseFlag(process.env.CLASSROOM_ENABLED),
     appConfigDefaults: parseJsonObject(process.env.APP_CONFIG_DEFAULTS, 'APP_CONFIG_DEFAULTS'),
   },
+  // Student photos (docs/classroom-dev.md). PHOTO_BUCKET (+ PHOTO_PREFIX)
+  // selects a private S3 bucket; PHOTO_DIR a local folder; otherwise GridFS
+  // when MONGO_URI is set, or memory. The on/off switch is the app-config
+  // flag classroom.studentPhotos (default off).
+  photos: {
+    bucket: (process.env.PHOTO_BUCKET || '').trim(),
+    prefix: (process.env.PHOTO_PREFIX || 'student-photos').trim(),
+    dir: (process.env.PHOTO_DIR || '').trim(),
+    region: (process.env.PHOTO_S3_REGION || process.env.AWS_REGION || 'us-east-1').trim(),
+    endpoint: (process.env.PHOTO_S3_ENDPOINT || '').trim(),
+  },
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY || '',
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',

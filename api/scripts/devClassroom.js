@@ -12,6 +12,8 @@ if (process.env.MONGO_URI) {
 }
 process.env.ALLOW_EPHEMERAL_JWT_SECRET ||= '1'
 process.env.CLASSROOM_ENABLED ||= '1'
+// Optional student photos, on for the local demo only (default off everywhere else).
+if (!process.env.APP_CONFIG_DEFAULTS) process.env.APP_CONFIG_DEFAULTS = JSON.stringify({ 'classroom.studentPhotos': true })
 
 const { default: config } = await import('../config.js')
 const { createApp } = await import('../app.js')

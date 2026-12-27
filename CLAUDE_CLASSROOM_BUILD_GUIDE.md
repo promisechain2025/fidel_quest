@@ -84,7 +84,7 @@ There is no end-to-end test framework in the repo today. Milestone 0 adds one.
 9. **Feature-flag everything.** New classroom behavior is off unless the build has `VITE_API_URL` and the server flag `classroom.enabled` in app config is on.
 10. **UI copy:** app text is English plus the existing diaspora packs (de, it, sv, nl, no, fr) through `t()` in `src/platform/i18n.js`. No Amharic or Tigrinya as app-chrome language. Kid screens show no Latin pronunciation hints next to fidel. Dates show the Ethiopian date first with a small Gregorian label (as Teacher Mode does).
 11. **Kids never see** prices, balances, payment screens, reviews, or outside links. Join and any grown-up area sit behind `src/components/ParentalGate.jsx`.
-12. **Privacy:** collect the minimum child data (display name, username, avatar, age band, language, learning data). No birthdays, photos, audio, location or face data. Biometrics stay on the device.
+12. **Privacy:** collect the minimum child data (display name, username, avatar, age band, language, learning data). No birthdays, audio, location or face data. Photos are allowed only as the optional, parent-uploaded, consented student photo visible to the parent and the child's class teacher, behind flag classroom.studentPhotos (default off); no other photos. Biometrics stay on the device.
 13. **Fix every review nit,** including copy and tone. Reply to each comment with what changed.
 14. **Screenshots:** attach screenshots of every new or changed screen, including empty, loading, offline and error states, to the PR.
 

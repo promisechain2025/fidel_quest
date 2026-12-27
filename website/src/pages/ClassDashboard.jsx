@@ -20,10 +20,12 @@ import { API_URL, APP_URL, CONTACT_EMAIL } from '../config.js'
 import { classInviteUrl, homeworkUrl } from '../classLinks.js'
 import { FAMILY_IDS, familyChar } from '../familyIds.js'
 import Seo from '../Seo.jsx'
+import { RosterPhoto } from '../parent/RosterPhoto.jsx'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
 const muted = { color: 'var(--muted)' }
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 function CopyButton({ text, label }) {
   const [done, setDone] = useState(false)
@@ -138,9 +140,37 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
       </Card>
 
       <Card>
-        <h3 className="font-black">Live roster · {data?.students.length ?? 0} students</h3>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        <h3 className="font-black">Live roster · {plural(data?.students.length ?? 0, 'student', 'students')}</h3>
+        {/* Phones: one card per student, so nothing is cut off at 375 px. */}
+        <ul className="mt-3 grid gap-3 md:hidden" data-testid="roster-cards">
+          {(data?.students || []).map((s) => (
+            <li key={s.id} className="rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="roster-card">
+              <div className="flex items-center gap-3">
+                {data?.studentPhotos && <RosterPhoto code={cls.code} student={s} />}
+                <span className="min-w-0 break-words font-black">{s.name}</span>
+                <button type="button" aria-label={`Remove ${s.name}`} onClick={() => removeStudent(s)} className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg" style={muted}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+              </div>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt style={muted}>Last active</dt>
+                <dd>{s.lastActive ? (s.lastActive === today() ? 'today' : s.lastActive) : <span style={muted}>not yet</span>}</dd>
+                <dt style={muted}>This week</dt>
+                <dd>{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<span className="block text-xs" style={muted}>{s.week.daysMetGoal}/7 days at goal</span></dd>
+                <dt style={muted}>Accuracy</dt>
+                <dd>{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</dd>
+                {s.homework.map((h, i) => [
+                  <dt key={`t${h.seed}`} className="min-w-0 break-words" style={muted}>{hw[i]?.title || 'Homework'}</dt>,
+                  <dd key={`s${h.seed}`}><StatusChip h={h} /></dd>,
+                ])}
+                <dt style={muted}>Trouble</dt>
+                <dd className="geez text-lg" lang="am">{s.trouble.map(familyChar).join(' ') || <span style={muted}>–</span>}</dd>
+              </dl>
+            </li>
+          ))}
+          {data && !data.students.length && <li className="py-2 text-sm" style={muted}>No students yet - share the invite link above.</li>}
+        </ul>
+        {/* Wider screens: the full table. */}
+        <div className="mt-3 hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[640px] text-left text-sm" data-testid="roster-table">
             <thead><tr style={muted}>
               <th className="py-2 pr-2">Student</th><th className="pr-2">Last active</th><th className="pr-2">This week</th><th className="pr-2">Accuracy</th>
               {hw.map((h) => <th key={h.seed} className="pr-2" title={h.title}>{h.title.slice(0, 14)}</th>)}
@@ -149,7 +179,7 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
             <tbody>
               {(data?.students || []).map((s) => (
                 <tr key={s.id} style={{ borderTop: '1px solid var(--line)' }}>
-                  <td className="py-2 pr-2 font-black">{s.name}</td>
+                  <td className="py-2 pr-2 font-black">{data?.studentPhotos ? <span className="flex items-center gap-2"><RosterPhoto code={cls.code} student={s} /><span>{s.name}</span></span> : s.name}</td>
                   <td className="pr-2">{s.lastActive ? (s.lastActive === today() ? 'today' : s.lastActive) : <span style={muted}>not yet</span>}</td>
                   <td className="pr-2">{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<div className="text-xs" style={muted}>{s.week.daysMetGoal}/7 days at goal</div></td>
                   <td className="pr-2">{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</td>
@@ -190,7 +220,7 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
             {(data?.trouble || []).map((x) => (
               <li key={x.id} className="rounded-xl p-2 text-center" style={{ border: '1px solid var(--line)' }}>
                 <div className="geez text-3xl font-black" lang="am">{familyChar(x.id)}</div>
-                <div className="text-xs" style={muted}>{x.misses} misses · {x.students} students</div>
+                <div className="text-xs" style={muted}>{plural(x.misses, 'miss', 'misses')} · {plural(x.students, 'student', 'students')}</div>
               </li>
             ))}
           </ul>
@@ -214,7 +244,7 @@ function ConsentNotice() {
           <li>daily learning counts: minutes practised (including prayer-book minutes), sessions, questions answered and correct;</li>
           <li>homework results: score and which letter families were missed.</li>
         </ul>
-        <p>We do <b>not</b> collect your child’s email, birthday, photo, voice, location or any free text, and there is no chat. You join only by choice, after the grown-up gate.</p>
+        <p>We do <b>not</b> collect your child’s email, birthday, voice, location or any free text, and there is no chat. A photo is never required: a parent may choose to add one photo of their child so the teacher can recognise them, and only that parent and the child’s class teacher can see it. You join only by choice, after the grown-up gate.</p>
         <p><b>Your choices:</b> you can leave the class at any time in the app’s grown-up area; the teacher can remove your child, which deletes their results. Deleting a class deletes all its data. Ask us to delete data any time at {CONTACT_EMAIL}.</p>
         <p><b>Privacy note [LEGAL REVIEW]:</b> data is stored by eGeez (PromiseChain [CONFIRM legal name]) on our server [CONFIRM host and region], used only to show this class dashboard, never sold or used for ads, and daily rows older than 62 days are not accepted. [LEGAL REVIEW: COPPA verifiable parental consent method, GDPR-K / UK AADC, retention period, school-official exception, data processing terms for parishes.]</p>
         <p>By joining, I confirm I am the child’s parent or guardian and agree to share the above with the teacher.</p>

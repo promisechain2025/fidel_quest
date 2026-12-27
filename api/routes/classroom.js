@@ -27,8 +27,9 @@
      DELETE /api/classroom/classes/:code/meeting
 
    Child data here is a first name or nickname, an avatar id and an age
-   band, plus learning numbers. No child email, phone, birthday, photo,
-   audio or location. No prices or payment anywhere in this slice. */
+   band, plus learning numbers. No child email, phone, birthday,
+   audio or location. An optional photo can be added by the parent only
+   (classroomPhotos.js), behind classroom.studentPhotos. No prices or payment anywhere in this slice. */
 import { Router } from 'express'
 import crypto from 'node:crypto'
 import { store } from '../store.js'
@@ -40,6 +41,9 @@ import { audit } from '../auditStore.js'
 import { cleanMeeting, isTimeZone, DAY_RE, PROVIDER_LABELS } from '../schedule.js'
 import { issueLinkCode, normalizeLinkCode, removeEnrollment, nextClassView, rosterName } from '../classroomService.js'
 import { MAX_STUDENTS } from './practice.js'
+import photoRoutes from './classroomPhotos.js'
+import { photoStore, photoSummary } from '../photoStore.js'
+import { studentPhotosOn } from '../photoService.js'
 
 const router = Router()
 const parentLimit = rateLimit({ max: 240, key: 'classroom-parent' })
@@ -61,6 +65,7 @@ async function requireClassroom(_req, res, next) {
   } catch (err) { next(err) }
 }
 router.use(requireClassroom)
+router.use(photoRoutes) // optional student photos; 404 while classroom.studentPhotos is off
 
 const parent = [requireAuth, parentLimit]
 const kidCard = (c) => ({ id: c.id, name: c.name, avatar: c.avatar || '', ageBand: c.ageBand || '' })
@@ -87,7 +92,11 @@ async function seatsFor(kidId) {
 router.get('/parents/kids', ...parent, async (req, res, next) => {
   try {
     const children = await store.listChildren(req.user.id)
-    const kids = await Promise.all(children.map(async (c) => ({ ...kidCard(c), classCount: (await seatsFor(c.id)).length })))
+    const photos = await studentPhotosOn()
+    const kids = await Promise.all(children.map(async (c) => ({
+      ...kidCard(c), classCount: (await seatsFor(c.id)).length,
+      ...(photos ? { photo: photoSummary(await photoStore.find(c.id)) } : {}),
+    })))
     res.json({ kids })
   } catch (err) { next(err) }
 })
@@ -132,7 +141,7 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
     const snapshots = await store.listSnapshots(req.user.id, kid.id)
     const last = snapshots[snapshots.length - 1]
     res.json({
-      kid: kidCard(kid),
+      kid: { ...kidCard(kid), ...((await studentPhotosOn()) ? { photo: { ...photoSummary(await photoStore.find(kid.id)), consentAt: (await photoStore.find(kid.id))?.consentAt || null } } : {}) },
       classes,
       progress: last ? { day: last.day, letters: last.letters, streak: last.streak, nodesDone: last.nodesDone, nodesTotal: last.nodesTotal } : null,
       serverNow: isoNow(now),
