@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken'
 import config from '../config.js'
 import { store } from '../store.js'
 import { sendTo } from '../mailer.js'
-import { requireAuth, rateLimit, isEmail, str } from '../middleware.js'
+import { requireAuth, requireVerifiedParentWrite, rateLimit, isEmail, str } from '../middleware.js'
 
 const router = Router()
 
@@ -25,7 +25,7 @@ const publicUser = (u) => ({ id: String(u._id), name: u.name, email: u.email, ro
 // mistaken for (or collide with) an email at sign-in.
 export const USERNAME_RE = /^[a-z][a-z0-9_]{2,23}$/
 const cleanUsername = (s) => str(s, 64).toLowerCase()
-const signToken = (u) => jwt.sign({ sub: String(u._id), email: u.email, role: u.role }, config.jwtSecret, { expiresIn: config.jwtExpiresIn })
+const signToken = (u) => jwt.sign({ sub: String(u._id), email: u.email, role: u.role, sv: u.sessionVersion || 0 }, config.jwtSecret, { expiresIn: config.jwtExpiresIn })
 
 router.post('/register', authLimit, async (req, res, next) => {
   try {
@@ -120,7 +120,7 @@ router.post('/resend-verification', requireAuth, verifyLimit, async (req, res, n
 })
 
 /** Set or clear ('') the signed-in account's username. */
-router.put('/username', requireAuth, authLimit, async (req, res, next) => {
+router.put('/username', requireAuth, requireVerifiedParentWrite, authLimit, async (req, res, next) => {
   try {
     const username = cleanUsername(req.body?.username)
     if (username && !USERNAME_RE.test(username)) return res.status(400).json({ error: 'A username is 3 to 24 letters, digits or underscores, starting with a letter' })

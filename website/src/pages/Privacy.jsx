@@ -18,7 +18,7 @@ export default function Privacy() {
       <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: December 2026</p>
 
       <P>
-        eGeez ("we", "us") is a learning home for the Amharic and Tigrinya
+        eGeez (&quot;we&quot;, &quot;us&quot;) is a learning home for the Amharic and Tigrinya
         writing systems and, increasingly, other subjects. This policy explains
         what we collect, why, and the choices you have. We collect as little as
         possible, we never sell your data, and we run no advertising.
@@ -27,22 +27,22 @@ export default function Privacy() {
       <H2>The eGeez app collects nothing unless a grown-up joins a class</H2>
       <P>
         The eGeez learning game works fully offline and has no accounts. A
-        child's progress and settings live only in that device's local storage.
+        child&apos;s progress and settings live only in that device&apos;s local storage.
         Nothing leaves the device unless a grown-up deliberately shares
-        something - for example, tapping "Share progress report" or "Share
-        Anbessa," which creates a link or image that you, and only you, choose
+        something - for example, tapping &quot;Share progress report&quot; or &quot;Share
+        Anbessa,&quot; which creates a link or image that you, and only you, choose
         to send. We run no ads, analytics, or third-party trackers inside the
         app.
       </P>
       <P>
         There is one optional exception, and only a grown-up can switch it on,
-        behind the app's grown-up check. If a grown-up joins a teacher's class
-        with a class code, or connects the app to eGeez Academy with a parent's
-        one-time code, the app then sends that class's teacher the nickname the
+        behind the app&apos;s grown-up check. If a grown-up joins a teacher&apos;s class
+        with a class code, or connects the app to eGeez Academy with a parent&apos;s
+        one-time code, the app then sends that class&apos;s teacher the nickname the
         grown-up chose, daily practice counts (minutes, sessions, questions
         answered and correct) and homework results, and it checks for the
-        child's next class time. A grown-up can stop this at any time in the
-        app's grown-up area. An app that is not connected sends nothing.
+        child&apos;s next class time. A grown-up can stop this at any time in the
+        app&apos;s grown-up area. An app that is not connected sends nothing.
       </P>
 
       <H2>Purchases</H2>
@@ -64,21 +64,29 @@ export default function Privacy() {
         <LI><b>Waitlist and contact forms:</b> your email (and name/message where provided).</LI>
       </ul>
 
-      <H2>Children's data</H2>
+      <H2>Children&apos;s data</H2>
       <P>
         We deliberately minimize this. There are no child accounts. The only
         child information we hold is what a parent enters in their own dashboard
-        - a first name and learning counts - all under the parent's control. A
-        parent can delete a child profile and all of its saved snapshots at any
-        time from the family dashboard. We do not knowingly collect personal
-        information directly from children.
+        - a first name or nickname, an optional avatar, an optional age range,
+        and learning counts - all under the parent&apos;s control. If a parent joins
+        a child to a class, the class teacher sees that first name or nickname
+        and the child&apos;s class practice and homework results. A parent may also
+        choose to add one photo of their child so the teacher can recognise
+        them. The photo is optional, needs the parent&apos;s agreement, is stored
+        without location or camera details, and only that parent and the
+        child&apos;s class teacher can see it. It is never public and never shown in
+        the kids&apos; app. A parent can remove the photo, or delete a child profile
+        and all of its saved snapshots and photo, at any time from the parent
+        dashboard. We do not knowingly collect personal information directly
+        from children.
       </P>
 
       <H2>How we use it</H2>
       <P>
         To run the service: sign you in, save the profiles and progress you
         choose to keep, introduce families and teachers, and send you
-        transactional email (email confirmation and introduction notifications). That is all. We do not use your data for
+        transactional email (email confirmation, password reset and introduction notifications). That is all. We do not use your data for
         advertising and we do not sell or rent it.
       </P>
 
@@ -87,7 +95,7 @@ export default function Privacy() {
         Only the service providers needed to operate: our email delivery provider (transactional email), and our
         hosting provider [hosting region / provider]. They process data on our
         behalf under their own terms. We share your contact details with a
-        teacher (or a teacher's with you) only at the moment an introduction is
+        teacher (or a teacher&apos;s with you) only at the moment an introduction is
         accepted. We disclose data if required by law.
       </P>
 
@@ -101,8 +109,13 @@ export default function Privacy() {
       <H2>Your choices and rights</H2>
       <P>
         You can view and edit your profiles in your dashboard, delete a child
-        profile and its snapshots yourself, and request access to or deletion of
-        your account and data by emailing us. Depending on where you live, you
+        profile and its snapshots yourself, and, from the parent dashboard,
+        download a copy of your account data or delete your account. Deleting
+        your account removes your children&apos;s profiles, class seats, photos,
+        saved progress and the activity-log entries about your account and
+        children. You can also reset a forgotten password from the sign-in
+        page, or request access to or deletion of your account and data by
+        emailing us. Depending on where you live, you
         may have additional rights (access, correction, deletion, portability,
         objection); we honor these requests.
       </P>
@@ -111,7 +124,7 @@ export default function Privacy() {
       <P>We keep account data while your account is active and delete it on request. Form submissions are kept only as long as needed to respond.</P>
 
       <H2>Changes</H2>
-      <P>We will update this page and its "last updated" date when our practices change.</P>
+      <P>We will update this page and its &quot;last updated&quot; date when our practices change.</P>
 
       <H2>Contact</H2>
       <P>

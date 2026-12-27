@@ -36,7 +36,7 @@ import { store } from '../store.js'
 import { practiceStore, sha256 } from '../practiceStore.js'
 import { classroomStore, MAX_SESSIONS } from '../classroomStore.js'
 import { appConfigStore } from '../appConfigStore.js'
-import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { requireAuth, requireVerified, requireVerifiedParentWrite, rateLimit, str } from '../middleware.js'
 import { audit } from '../auditStore.js'
 import { cleanMeeting, isTimeZone, DAY_RE, PROVIDER_LABELS } from '../schedule.js'
 import { issueLinkCode, normalizeLinkCode, removeEnrollment, nextClassView, rosterName } from '../classroomService.js'
@@ -44,6 +44,10 @@ import { MAX_STUDENTS } from './practice.js'
 import photoRoutes from './classroomPhotos.js'
 import { photoStore, photoSummary } from '../photoStore.js'
 import { studentPhotosOn } from '../photoService.js'
+
+/** Version of the parent notice a family agrees to by joining a class.
+    Bump it whenever that notice's wording changes. */
+export const CLASS_CONSENT_VERSION = '2026-12-class-1'
 
 const router = Router()
 const parentLimit = rateLimit({ max: 240, key: 'classroom-parent' })
@@ -119,10 +123,13 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
       const mine = subs.filter((s) => s.studentId === e.studentId)
       const sum = (k) => week.reduce((n, d) => n + (d[k] || 0), 0)
       const answered = sum('answered')
+      // The class link is shown to a family only once the teacher approved the seat.
+      const approved = e.status === 'active'
+      const shown = approved || !view.meeting ? view : { ...view, meeting: (({ joinUrl, ...rest }) => rest)(view.meeting) }
       return {
-        code: cls.code, name: cls.name, seat: e.status,
+        code: cls.code, name: cls.name, seat: e.status, consentAt: e.consentAt, consentVersion: e.consentVersion,
         deviceLinked: Boolean(e.linkedAt), linkCodePending: e.linkCodePending, linkCodeExpiresAt: e.linkCodeExpiresAt,
-        next: view,
+        next: shown,
         week: {
           from, to, minutes: sum('activeMin'), goalMin: cls.goalMin, sessions: sum('sessions'),
           daysMetGoal: week.filter((d) => d.activeMin >= cls.goalMin).length,
@@ -150,7 +157,7 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
   } catch (err) { next(err) }
 })
 
-router.post('/parents/kids/:id/classes', requireAuth, enrollLimit, async (req, res, next) => {
+router.post('/parents/kids/:id/classes', requireAuth, requireVerifiedParentWrite, enrollLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const code = classCodeOf(req.body?.code)
@@ -158,31 +165,44 @@ router.post('/parents/kids/:id/classes', requireAuth, enrollLimit, async (req, r
     if (!cls) return res.status(404).json({ error: 'No class with that code. Check it with the teacher.' })
     let enrollment = await classroomStore.findEnrollment(kid.id, cls.code)
     const fresh = !enrollment
+    // Joining records the parent's consent: which notice version, and when.
+    const consent = { consentVersion: CLASS_CONSENT_VERSION, consentAt: new Date() }
     if (fresh) {
       if ((await practiceStore.countStudents(cls.code)) >= MAX_STUDENTS) return res.status(409).json({ error: 'Class is full' })
       // The roster row is created now; its device token is a random value
       // nobody holds until the parent's link code is used on the device.
+      // The seat waits for the teacher: no device code until it is approved.
       const student = await practiceStore.addStudent(cls.code, rosterName(kid.name), sha256(crypto.randomBytes(32).toString('hex')))
-      enrollment = await classroomStore.createEnrollment({ childId: kid.id, parentId: req.user.id, classCode: cls.code, studentId: student.id })
+      enrollment = await classroomStore.createEnrollment({ childId: kid.id, parentId: req.user.id, classCode: cls.code, studentId: student.id, status: 'pending', ...consent })
+      await audit(req, 'kid.class.join', 'kid', kid.id, { classCode: cls.code, consentVersion: consent.consentVersion })
+      return res.status(201).json({ class: { code: cls.code, name: cls.name }, seat: 'pending' })
     }
+    if (enrollment.status === 'declined') {
+      // The family asks again: back to waiting for the teacher.
+      await classroomStore.setEnrollmentStatus(enrollment.id, 'pending', consent)
+      await audit(req, 'kid.class.join', 'kid', kid.id, { classCode: cls.code, consentVersion: consent.consentVersion })
+      return res.status(200).json({ class: { code: cls.code, name: cls.name }, seat: 'pending' })
+    }
+    if (enrollment.status === 'pending') return res.status(200).json({ class: { code: cls.code, name: cls.name }, seat: 'pending' })
     const link = await issueLinkCode(enrollment)
-    await audit(req, fresh ? 'kid.class.join' : 'kid.linkcode.create', 'kid', kid.id, { classCode: cls.code })
-    res.status(fresh ? 201 : 200).json({ class: { code: cls.code, name: cls.name }, ...link })
+    await audit(req, 'kid.linkcode.create', 'kid', kid.id, { classCode: cls.code })
+    res.status(200).json({ class: { code: cls.code, name: cls.name }, seat: 'active', ...link })
   } catch (err) { next(err) }
 })
 
-router.post('/parents/kids/:id/classes/:code/link-code', requireAuth, enrollLimit, async (req, res, next) => {
+router.post('/parents/kids/:id/classes/:code/link-code', requireAuth, requireVerifiedParentWrite, enrollLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const enrollment = await classroomStore.findEnrollment(kid.id, classCodeOf(req.params.code))
     if (!enrollment) return res.status(404).json({ error: 'Class not found' })
+    if (enrollment.status !== 'active') return res.status(409).json({ error: 'The teacher has not approved this seat yet.', code: 'SEAT_NOT_APPROVED', seat: enrollment.status })
     const link = await issueLinkCode(enrollment)
     await audit(req, 'kid.linkcode.create', 'kid', kid.id, { classCode: enrollment.classCode })
     res.json(link)
   } catch (err) { next(err) }
 })
 
-router.delete('/parents/kids/:id/classes/:code', ...parent, async (req, res, next) => {
+router.delete('/parents/kids/:id/classes/:code', requireAuth, requireVerifiedParentWrite, parentLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const enrollment = await classroomStore.findEnrollment(kid.id, classCodeOf(req.params.code))
@@ -200,7 +220,7 @@ router.post('/link', linkLimit, async (req, res, next) => {
     const code = normalizeLinkCode(req.body?.code)
     const enrollment = code.length === 10 ? await classroomStore.consumeLinkCode(sha256(code)) : null
     // One answer for unknown, used and expired codes: nothing to probe.
-    if (!enrollment) return res.status(404).json({ error: 'That code is not valid. Ask for a new one on the parent dashboard.' })
+    if (!enrollment || enrollment.status !== 'active') return res.status(404).json({ error: 'That code is not valid. Ask for a new one on the parent dashboard.' })
     const [cls, student, kid] = await Promise.all([
       practiceStore.findClass(enrollment.classCode), practiceStore.findStudent(enrollment.studentId), store.findChild(enrollment.parentId, enrollment.childId),
     ])
@@ -223,7 +243,11 @@ router.get('/me/today', kidLimit, async (req, res, next) => {
     const now = new Date()
     const enrollment = await classroomStore.findEnrollmentByStudent(student.id)
     const kid = enrollment ? await store.findChild(enrollment.parentId, enrollment.childId) : null
-    const view = await nextClassView(cls.code, { now, forKid: true })
+    let view = await nextClassView(cls.code, { now, forKid: true })
+    if (enrollment && enrollment.status !== 'active' && view.meeting) {
+      const { joinUrl, ...rest } = view.meeting
+      view = { ...view, meeting: rest }
+    }
     res.set('Cache-Control', 'no-store')
     res.json({ kid: { name: student.name, avatar: kid?.avatar || '' }, class: { name: cls.name }, ...view, serverNow: isoNow(now) })
   } catch (err) { next(err) }
@@ -308,5 +332,42 @@ router.delete('/classes/:code/meeting', ...teacher, async (req, res, next) => {
     res.json({ ok: true })
   } catch (err) { next(err) }
 })
+
+/* ── teacher: approve or decline new seats ──
+   A parent who joins a child to a class creates a pending seat. Until the
+   teacher approves it, the family gets no class link and no device code.
+     GET  /api/classroom/classes/:code/seats                      -> {seats:[{studentId, name, seat, consentAt}]}
+     POST /api/classroom/classes/:code/seats/:studentId/approve   -> {ok, seat:'active'}
+     POST /api/classroom/classes/:code/seats/:studentId/decline   -> {ok, seat:'declined'} */
+
+router.get('/classes/:code/seats', ...teacher, async (req, res, next) => {
+  try {
+    const c = await ownClass(req, res); if (!c) return
+    const seats = []
+    for (const e of await classroomStore.listEnrollmentsForClass(c.code)) {
+      const student = await practiceStore.findStudent(e.studentId)
+      if (!student || student.classCode !== c.code) continue
+      seats.push({ studentId: e.studentId, name: student.name, seat: e.status, consentAt: e.consentAt })
+    }
+    res.set('Cache-Control', 'no-store')
+    res.json({ seats })
+  } catch (err) { next(err) }
+})
+
+async function decideSeat(req, res, next, status) {
+  try {
+    const c = await ownClass(req, res); if (!c) return
+    const studentId = str(req.params.studentId, 64)
+    const e = await classroomStore.findEnrollmentByStudent(studentId)
+    if (!e || e.classCode !== c.code) return res.status(404).json({ error: 'Seat not found' })
+    if (status === 'declined' && e.linkedAt) return res.status(409).json({ error: 'This seat is already connected to a device. Remove the student from the roster instead.' })
+    await classroomStore.setEnrollmentStatus(e.id, status)
+    if (status === 'declined') await classroomStore.setLinkCode(e.id, '', null)
+    await audit(req, status === 'active' ? 'class.seat.approve' : 'class.seat.decline', 'kid', e.childId, { classCode: c.code })
+    res.json({ ok: true, seat: status })
+  } catch (err) { next(err) }
+}
+router.post('/classes/:code/seats/:studentId/approve', ...teacher, (req, res, next) => decideSeat(req, res, next, 'active'))
+router.post('/classes/:code/seats/:studentId/decline', ...teacher, (req, res, next) => decideSeat(req, res, next, 'declined'))
 
 export default router

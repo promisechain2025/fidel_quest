@@ -64,7 +64,7 @@ model in `store.js` is kept only so historical order records stay readable.
 - `store.js` is the only file that knows about persistence: Mongo (mongoose)
   when `MONGO_URI` is set, in-memory otherwise — dev and CI need zero services.
 - Middleware (`middleware.js`) is trimmed from `PROMISECHAIN_BE`: Bearer-JWT
-  auth, shared-secret admin gate, in-memory sliding-window rate limits
+  auth, shared-secret admin gate, fixed-window rate limits (Mongo-backed and shared across Lambda containers when MONGO_URI is set)
   (auth 10 / forms 20 per 15 min per IP).
 - Email (`mailer.js`) follows the PROMISECHAIN_BE gmail-service transporter;
   failures never fail the request.

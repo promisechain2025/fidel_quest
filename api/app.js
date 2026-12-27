@@ -10,6 +10,7 @@ import introRoutes from './routes/intros.js'
 import practiceRoutes from './routes/practice.js'
 import repcodeRoutes from './routes/repcodes.js'
 import classroomRoutes from './routes/classroom.js'
+import accountRoutes from './routes/account.js'
 import { store } from './store.js'
 import { appConfigStore } from './appConfigStore.js'
 
@@ -55,6 +56,7 @@ export function createApp() {
   })
   app.use('/api/classroom', classroomRoutes) // 404 while classroom.enabled is off
   app.use('/api/auth', authRoutes)
+  app.use('/api/auth', accountRoutes) // forgot/reset/export/account; 404 while classroom.enabled is off
   app.use('/api', repcodeRoutes)
   app.use('/api', childrenRoutes)
   app.use('/api', introRoutes)
@@ -62,7 +64,7 @@ export function createApp() {
   app.use('/api', formRoutes)
 
   app.use((_req, res) => res.status(404).json({ error: 'Not found' }))
-  // eslint-disable-next-line no-unused-vars
+  // The 4-argument signature is what marks this as Express error middleware.
   app.use((err, _req, res, _next) => {
     // express.json rejects malformed/oversized bodies with err.status set.
     // Reporting those as 500 both misleads the client and buries real

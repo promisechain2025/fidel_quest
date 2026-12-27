@@ -23,6 +23,7 @@ import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS
 import { ethiopicLabel, gregorianLabel, localStamp, clockLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
 import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
+import { ForgotPassword, VerifyEmailNotice, AccountPanel } from './ParentAccount.jsx'
 
 const muted = { color: 'var(--muted)' }
 const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]' // 16px: no iOS zoom on focus
@@ -98,6 +99,7 @@ export function KidAvatar({ avatar, size = 48 }) {
     will slot in later: each method ends in api.startSession(token). */
 export function ParentSignIn({ onDone }) {
   const [mode, setMode] = useState('signin')
+  const [forgot, setForgot] = useState(false)
   const [f, setF] = useState({ name: '', email: '', username: '', login: '', password: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -121,6 +123,7 @@ export function ParentSignIn({ onDone }) {
     } finally { setBusy(false) }
   }
   const signup = mode === 'signup'
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
   return (
     <Panel className="mx-auto max-w-md" data-testid="parent-signin">
       <h2 className="text-xl font-black">{signup ? 'Create a parent account' : 'Sign in'}</h2>
@@ -131,7 +134,7 @@ export function ParentSignIn({ onDone }) {
         {signup ? (
           <>
             <Field label="Your name"><input required maxLength={80} autoComplete="name" className={inputCls} style={inputStyle} value={f.name} onChange={set('name')} /></Field>
-            <Field label="Email" hint="We send a confirmation link to this address. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
+            <Field label="Email" hint="We send a confirmation link to this address, and a reset link if you forget your password. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
             <Field label="Username (optional)" hint="3 to 24 letters, numbers or underscores. You can sign in with it instead of your email."><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} className={inputCls} style={inputStyle} value={f.username} onChange={set('username')} /></Field>
           </>
         ) : (
@@ -143,11 +146,16 @@ export function ParentSignIn({ onDone }) {
           <input required type="password" minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} className={inputCls} style={inputStyle} value={f.password} onChange={set('password')} />
         </Field>
         {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
-        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment...' : signup ? 'Create account' : 'Sign in'}</Btn>
+        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
       <button type="button" className="mt-4 min-h-[44px] text-sm font-bold underline" onClick={() => { setErr(null); setMode(signup ? 'signin' : 'signup') }}>
         {signup ? 'I already have an account' : 'New here? Create a parent account'}
       </button>
+      {!signup && (
+        <button type="button" className="block min-h-[44px] text-sm font-bold underline" onClick={() => { setErr(null); setForgot(true) }}>
+          Forgot your password?
+        </button>
+      )}
     </Panel>
   )
 }
@@ -177,7 +185,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
         <legend className="mb-1.5 text-sm font-bold">Avatar</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {AVATARS.map((a) => (
-            <label key={a} className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
+            <label key={a} className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
               <input type="radio" name="avatar" className="sr-only" checked={f.avatar === a} onChange={() => setF({ ...f, avatar: a })} />
               <KidAvatar avatar={a} size={28} />{AVATAR_LABELS[a]}
             </label>
@@ -192,7 +200,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
       </Field>
       {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
       <div className="flex flex-wrap gap-2">
-        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving...' : initial ? 'Save changes' : 'Add child'}</Btn>
+        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add child'}</Btn>
         {onCancel && <Btn onClick={onCancel} disabled={busy}>Cancel</Btn>}
       </div>
     </form>
@@ -262,7 +270,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
     try { await fn() } catch (x) { setErr({ text: humanError(x, 'That did not work. Try again.'), offline: api.isOffline(x) }) } finally { setBusy('') }
   }
   const s = cls.next?.session
-  const joinUrl = safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
+  // Older servers send no seat state: treat that as approved.
+  const waiting = cls.seat === 'pending'
+  const declined = cls.seat === 'declined'
+  const joinUrl = waiting || declined ? '' : safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
   const hw = cls.homework || {}
   // Older servers send no total: done + still due + missing is the same number.
   const hwTotal = hw.total ?? (hw.done || 0) + (hw.due || 0) + (hw.missing || 0)
@@ -270,6 +281,16 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   return (
     <Panel data-testid="class-card">
       <h3 className="text-lg font-black">{cls.name}</h3>
+      {waiting && (
+        <p className="mt-3 rounded-2xl p-3 text-sm font-bold" style={{ background: 'var(--paper)', border: '1px dashed var(--line)' }} data-testid="seat-pending" role="status">
+          Waiting for the teacher to approve {kid.name}&apos;s seat. The class link and the code to connect {kid.name}&apos;s app appear here after the teacher approves.
+        </p>
+      )}
+      {declined && (
+        <p className="mt-3 rounded-2xl p-3 text-sm font-bold" style={{ border: '2px solid var(--danger)' }} data-testid="seat-declined" role="status">
+          The teacher did not approve {kid.name}&apos;s seat in this class. You can ask again with the class code below, or leave the class.
+        </p>
+      )}
 
       <div className="mt-3 rounded-2xl p-3" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
@@ -283,7 +304,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                 <Video className="h-4 w-4" aria-hidden="true" /> Open the class link{cls.next.meeting.label ? ` (${cls.next.meeting.label})` : ''}
               </a>
             ) : (
-              <p className="mt-2 text-sm" style={muted}>The teacher has not added the class link yet.</p>
+              <p className="mt-2 text-sm" style={muted}>{waiting ? 'The class link appears after the teacher approves this seat.' : declined ? 'The class link is not shown because the teacher did not approve this seat.' : 'The teacher has not added the class link yet.'}</p>
             )}
             {joinUrl && <p className="mt-2 text-xs" style={muted}>In the app, {kid.name} sees a Join button {cls.next.meeting.joinOpensAt ? `from ${clockLabel(cls.next.meeting.joinOpensAt)}` : 'shortly before class'}. A grown-up check opens it.</p>}
           </>
@@ -303,6 +324,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework assignment is past its due date.' : `${hw.missing} homework assignments are past their due date.`}</p>}
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
 
+      {!waiting && !declined && (
       <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">
         <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Connect ${kid.name}'s app`}</p>
         {freshCode ? (
@@ -321,11 +343,12 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                   : 'Make a one-time code and type it into the eGeez app on your child\'s device.'}
             </p>
             <Btn className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
-              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code...' : 'Make a new code'}
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : 'Make a new code'}
             </Btn>
           </>
         )}
       </div>
+      )}
 
       {err && <div className="mt-3"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
 
@@ -334,7 +357,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           <div className="rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }}>
             <p className="text-sm font-bold">Take {kid.name} out of {cls.name}? Their class practice record is removed. Lesson progress in the app stays.</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Btn tone="danger" disabled={busy === 'leave'} onClick={() => run('leave', async () => { await api.leaveClass(kid.id, cls.code); onChanged() })}>{busy === 'leave' ? 'Leaving...' : 'Yes, leave class'}</Btn>
+              <Btn tone="danger" disabled={busy === 'leave'} onClick={() => run('leave', async () => { await api.leaveClass(kid.id, cls.code); onChanged() })}>{busy === 'leave' ? 'Leaving…' : 'Yes, leave class'}</Btn>
               <Btn onClick={() => setConfirmLeave(false)}>Keep the class</Btn>
             </div>
           </div>
@@ -362,7 +385,7 @@ function JoinClassForm({ kid, onJoined }) {
   return (
     <form onSubmit={submit} className="grid gap-3 sm:flex sm:items-end" data-testid="join-class">
       <div className="flex-1"><Field label="Class code from the teacher"><input maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} className={`${inputCls} font-black tracking-widest`} style={inputStyle} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field></div>
-      <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining...' : 'Join class'}</Btn>
+      <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining…' : 'Join class'}</Btn>
       {err && <div className="sm:basis-full"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
     </form>
   )
@@ -393,7 +416,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   useEffect(() => { alive.current = true; load(false); return () => { alive.current = false } }, [load])
 
   const back = <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> All children</button>
-  if (state.phase === 'loading') return <div>{back}<Loading>Loading this profile...</Loading></div>
+  if (state.phase === 'loading') return <div>{back}<Loading>Loading this profile…</Loading></div>
   if (state.phase === 'error') {
     return <div>{back}<div className="mt-3"><ErrorNote offline={state.offline} onRetry={state.notFound ? undefined : () => load(false)}>{state.notFound ? 'This child profile is no longer here.' : state.text}</ErrorNote></div></div>
   }
@@ -426,7 +449,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
                 <p className="text-sm font-bold">Remove {kid.name}&apos;s profile from your account? Their class seats{kid.photo?.hasPhoto ? ', their photo' : ''} and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.</p>
                 {removeErr && <div className="mt-2"><ErrorNote offline={removeErr.offline}>{removeErr.text}</ErrorNote></div>}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing...' : `Yes, remove ${kid.name}`}</Btn>
+                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing…' : `Yes, remove ${kid.name}`}</Btn>
                   <Btn disabled={removing} onClick={() => setConfirmRemove(false)}>Keep profile</Btn>
                 </div>
               </div>
@@ -478,20 +501,18 @@ export default function ParentDashboard({ onSignedOut }) {
     } catch (x) {
       if (!alive.current) return
       if (api.isSignedOut(x)) { onSignedOut(); return }
-      setState({ phase: 'error', offline: api.isOffline(x), forbidden: x?.status === 403, text: humanError(x, 'Could not load your children.') })
+      setState({ phase: 'error', offline: api.isOffline(x), text: humanError(x, 'Could not load your children.') })
     }
   }, [onSignedOut])
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false } }, [load])
   const signOut = () => { api.endSession(); onSignedOut() }
   const signOutBtn = <Btn onClick={signOut}><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out</Btn>
 
-  if (state.phase === 'loading') return <Loading>Loading your children...</Loading>
+  if (state.phase === 'loading') return <Loading>Loading your children…</Loading>
   if (state.phase === 'error') {
     return (
       <div className="grid gap-3" data-testid="dashboard-error">
-        <ErrorNote offline={state.offline} onRetry={state.forbidden ? undefined : load}>
-          {state.forbidden ? 'This page is for parent accounts. Teachers manage classes on the teacher dashboard.' : state.text}
-        </ErrorNote>
+        <ErrorNote offline={state.offline} onRetry={load}>{state.text}</ErrorNote>
         <div>{signOutBtn}</div>
       </div>
     )
@@ -502,6 +523,7 @@ export default function ParentDashboard({ onSignedOut }) {
         <p className="text-sm" style={muted}>Signed in as <strong style={{ color: 'var(--ink)' }}>{state.me?.username || state.me?.name || 'parent'}</strong></p>
         {signOutBtn}
       </div>
+      <VerifyEmailNotice me={state.me} onRefresh={load} />
       {view.name === 'list' && <KidList kids={state.kids} onOpen={(id) => setView({ name: 'kid', id })} onAdd={() => setView({ name: 'add' })} />}
       {view.name === 'add' && (
         <Panel>
@@ -510,6 +532,7 @@ export default function ParentDashboard({ onSignedOut }) {
         </Panel>
       )}
       {view.name === 'kid' && <KidDetails kidId={view.id} onBack={() => { setView({ name: 'list' }); load() }} onRemoved={() => { setView({ name: 'list' }); load() }} onSignedOut={onSignedOut} />}
+      {view.name === 'list' && <AccountPanel onDeleted={onSignedOut} />}
     </div>
   )
 }

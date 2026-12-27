@@ -189,7 +189,7 @@ function TeacherDashboard({ onSignOut }) {
           {open.map((i) => (
             <li key={i.id} className="rounded-2xl p-3.5" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
               {i.childName && <p className="text-sm font-black">{t('thForChild', 'For {c}').replace('{c}', i.childName)}</p>}
-              <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>"{i.message}"</p>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>&quot;{i.message}&quot;</p>
               <div className="mt-3 flex gap-2">
                 <CtaButton onClick={() => answer(i.id, 'accept')} tone="green" className="!px-4 !py-2 text-sm">
                   <Check className="h-4 w-4" aria-hidden="true" /> {t('thAccept', 'Accept - share contacts')}

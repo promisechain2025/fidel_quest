@@ -18,7 +18,7 @@ import express from 'express'
 import { store } from '../store.js'
 import { practiceStore } from '../practiceStore.js'
 import { classroomStore } from '../classroomStore.js'
-import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { requireAuth, requireVerified, requireVerifiedParentWrite, rateLimit, str } from '../middleware.js'
 import { audit } from '../auditStore.js'
 import { photoStore } from '../photoStore.js'
 import { processPhoto, MAX_PHOTO_BYTES, SIZE_MESSAGE, TYPE_MESSAGE } from '../photoImage.js'
@@ -89,7 +89,7 @@ function readBody(req, res, next) {
   })
 }
 
-router.put('/parents/kids/:id/photo', requireAuth, uploadLimit, readBody, async (req, res, next) => {
+router.put('/parents/kids/:id/photo', requireAuth, requireVerifiedParentWrite, uploadLimit, readBody, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     if (String(req.headers['x-photo-consent'] || '').toLowerCase() !== 'yes') {
@@ -104,7 +104,7 @@ router.put('/parents/kids/:id/photo', requireAuth, uploadLimit, readBody, async 
   } catch (err) { next(err) }
 })
 
-router.delete('/parents/kids/:id/photo', requireAuth, photoLimit, async (req, res, next) => {
+router.delete('/parents/kids/:id/photo', requireAuth, requireVerifiedParentWrite, photoLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const removed = await deletePhoto(kid.id)
@@ -122,7 +122,7 @@ router.get('/classes/:code/students/:studentId/photo', requireAuth, photoLimit, 
     const student = await practiceStore.findStudent(studentId)
     if (!student || student.classCode !== cls.code) return res.status(404).json({ error: 'Student not found' })
     const enrollment = await classroomStore.findEnrollmentByStudent(student.id)
-    const rec = enrollment ? await photoStore.find(enrollment.childId) : null
+    const rec = enrollment && enrollment.status === 'active' ? await photoStore.find(enrollment.childId) : null
     const buf = await readPhoto(rec)
     if (!buf) return res.status(404).json({ error: 'No photo' })
     sendPhoto(res, buf, rec.contentType)

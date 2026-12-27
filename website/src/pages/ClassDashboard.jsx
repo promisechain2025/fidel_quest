@@ -21,6 +21,8 @@ import { classInviteUrl, homeworkUrl } from '../classLinks.js'
 import { FAMILY_IDS, familyChar } from '../familyIds.js'
 import Seo from '../Seo.jsx'
 import { RosterPhoto } from '../parent/RosterPhoto.jsx'
+import ClassSchedule from './ClassSchedule.jsx'
+import SeatApprovals from './SeatApprovals.jsx'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
@@ -138,6 +140,10 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
         <p className="mt-2 break-all text-xs" style={muted}>{invite}</p>
         <p className="mt-2 text-sm" style={muted}>Post the link in your class WhatsApp or Telegram group. A grown-up opens it, types the child’s nickname, and taps Join - or types the code in the app. Daily goal: {cls.goalMin} min.</p>
       </Card>
+
+      <ClassSchedule code={cls.code} />
+
+      <SeatApprovals code={cls.code} onChanged={load} />
 
       <Card>
         <h3 className="font-black">Live roster · {plural(data?.students.length ?? 0, 'student', 'students')}</h3>
