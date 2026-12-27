@@ -45,7 +45,16 @@ router.post('/register', authLimit, async (req, res, next) => {
     // and raises the cost of throwaway accounts. Sensitive teacher actions
     // require it; basic browsing does not, so we still return a session.
     const verifyToken = crypto.randomBytes(24).toString('hex')
-    const user = await store.createUser({ name, email, passwordHash: await hashPassword(password), role, verifyToken, username })
+    let user
+    try {
+      user = await store.createUser({ name, email, passwordHash: await hashPassword(password), role, verifyToken, username })
+    } catch (err) {
+      // Two sign-ups can both pass the checks above; the unique index then
+      // refuses the second. That is a conflict, not a server error.
+      if (err?.code !== 11000) throw err
+      const onUsername = Boolean(err.keyPattern?.username) || /username/.test(String(err.message))
+      return res.status(409).json({ error: onUsername ? 'That username is taken' : 'An account with this email already exists' })
+    }
     sendTo(email, 'Confirm your email - eGeez', [
       `Welcome to eGeez, ${name}.`,
       '',

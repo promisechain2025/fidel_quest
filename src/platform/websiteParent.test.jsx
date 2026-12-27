@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toEthiopic as siteEthiopic, ethiopicLabel, gregorianLabel, localStamp } from '../../website/src/parent/ethioDate.js'
-import { AVATARS as SITE_AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, validateKid, validateUsername, formatLinkCode, safeHttpsUrl, USERNAME_RE } from '../../website/src/parent/kidForm.js'
+import { AVATARS as SITE_AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, validateKid, validateUsername, formatLinkCode, safeHttpsUrl, USERNAME_RE, MAX_KID_NAME } from '../../website/src/parent/kidForm.js'
 import * as api from '../../website/src/parent/parentApi.js'
 import ParentDashboard, { ParentSignIn, KidForm, KidList, KidDetails, DualDate } from '../../website/src/parent/ParentArea.jsx'
 import { toEthiopic, formatEthiopic } from './ethioCalendar'
@@ -44,14 +44,17 @@ const CLASS = {
     meeting: { provider: 'meet', label: 'Google Meet', joinUrl: 'https://meet.google.com/demo-fake-link', joinOpensAt: '2027-01-09T16:50:00Z', joinClosesAt: '2027-01-09T18:00:00Z', requiresGrownUp: true },
   },
   week: { from: '2027-01-04', to: '2027-01-10', minutes: 92, goalMin: 15, sessions: 9, daysMetGoal: 4, accuracy: 85 },
-  lastActive: '2027-01-08', homework: { done: 1, due: 2, missing: 1 },
+  lastActive: '2027-01-08', homework: { total: 2, done: 1, due: 0, missing: 1 },
 }
 const DETAIL_A = { kid: KID_A, classes: [CLASS], progress: { day: '2027-01-08', letters: 56, streak: 4, nodesDone: 9, nodesTotal: 80 }, serverNow: '2027-01-08T12:00:00Z' }
+const HOSTS = ['zoom.us', 'meet.google.com']
 const DETAIL_B = { kid: KID_B, classes: [], progress: null, serverNow: '2027-01-08T12:00:00Z' }
 
 beforeEach(() => {
   localStorage.clear()
   api._resetClassroomFlag()
+  // The class-link allow-list normally arrives with the classroom config.
+  vi.spyOn(api, 'meetingHosts').mockResolvedValue(HOSTS)
   routes = {}
   mockApi()
 })
@@ -94,7 +97,11 @@ describe('kid profile rules', () => {
   it('validates a profile and collects nothing beyond name, avatar and age band', () => {
     expect(validateKid({ name: '  Demo   Kid A ', avatar: 'kokeb', ageBand: '6-7', birthday: '2019-01-01', email: 'x@easygeez.com' })).toEqual({ value: { name: 'Demo Kid A', avatar: 'kokeb', ageBand: '6-7' } })
     expect(validateKid({ name: '' }).error).toMatch(/first name or a nickname/)
-    expect(validateKid({ name: 'x'.repeat(17) }).error).toMatch(/16 characters/)
+    // One limit on the website and the server: 40 characters.
+    expect(MAX_KID_NAME).toBe(40)
+    expect(read('api/kidProfile.js')).toContain('export const MAX_KID_NAME = 40')
+    expect(validateKid({ name: 'x'.repeat(40) }).value.name).toHaveLength(40)
+    expect(validateKid({ name: 'x'.repeat(41) }).error).toMatch(/40 characters/)
     expect(validateKid({ name: 'kid@easygeez.com' }).error).toMatch(/not an email/)
     expect(validateKid({ name: 'Demo', avatar: 'dragon', ageBand: '2' }).value).toEqual({ name: 'Demo', avatar: 'anbessa', ageBand: '' })
     expect(ageBandLabel('8-10')).toBe('Ages 8 to 10')
@@ -105,8 +112,13 @@ describe('kid profile rules', () => {
     expect(validateUsername(' DemoParent ')).toEqual({ value: 'demoparent' })
     for (const bad of ['ab', '1abc', 'has space', 'a@b', 'x'.repeat(25)]) expect(validateUsername(bad).error).toBeTruthy()
     expect(formatLinkCode('abcdefghjk')).toBe('ABCDE-FGHJK')
-    expect(safeHttpsUrl('https://meet.google.com/demo-fake-link')).toBe('https://meet.google.com/demo-fake-link')
-    for (const bad of ['http://zoom.us/j/1', 'javascript:alert(1)', 'https://u:p@zoom.us/j/1', '', null]) expect(safeHttpsUrl(bad)).toBe('')
+    expect(safeHttpsUrl('https://meet.google.com/demo-fake-link', HOSTS)).toBe('https://meet.google.com/demo-fake-link')
+    expect(safeHttpsUrl('https://us02web.zoom.us/j/1', HOSTS)).toBe('https://us02web.zoom.us/j/1') // a subdomain of an allowed host
+    for (const bad of ['http://zoom.us/j/1', 'javascript:alert(1)', 'https://u:p@zoom.us/j/1', '', null]) expect(safeHttpsUrl(bad, HOSTS)).toBe('')
+    // https alone is not enough: the host must be on the server's list.
+    for (const off of ['https://example.com/class', 'https://zoom.us.example.com/j/1', 'https://notzoom.us/j/1', 'https://meet.google.com.example.org/x']) expect(safeHttpsUrl(off, HOSTS)).toBe('')
+    expect(safeHttpsUrl('https://meet.google.com/demo-fake-link')).toBe('') // list unknown: show no link
+    expect(safeHttpsUrl('https://meet.google.com/demo-fake-link', [])).toBe('')
   })
 })
 
@@ -122,7 +134,11 @@ describe('parent API client', () => {
     routes['GET /api/classroom/config'] = json(200, { classroomEnabled: true })
     expect(await on.classroomEnabled()).toBe(true)
     expect(await on.classroomEnabled()).toBe(true)
+    expect(await on.meetingHosts()).toEqual([]) // none sent: no link will be shown
     expect(calls.length).toBe(1)
+    on._resetClassroomFlag()
+    routes['GET /api/classroom/config'] = json(200, { classroomEnabled: true, meetingHosts: ['zoom.us', 'meet.google.com', 42, 'bad host'] })
+    expect(await on.meetingHosts()).toEqual(['zoom.us', 'meet.google.com'])
     for (const answer of [json(200, { classroomEnabled: 'yes' }), json(500, {}), offline]) {
       on._resetClassroomFlag()
       routes['GET /api/classroom/config'] = answer
@@ -344,7 +360,8 @@ describe('KidDetails', () => {
     expect(dates[0]).toMatch(/^(Tahsas 30|Tir 1), 2019 \(/) // 9 Jan 2027 17:00Z in the viewer's zone
     expect(card.textContent).toContain('Minutes practiced92')
     expect(card.textContent).toContain('Accuracy85%')
-    expect(card.textContent).toContain('Homework done1 of 2')
+    expect(card.textContent).toContain('Homework done1 of 2') // done of ALL homework set, never "1 of 0"
+    expect(within(card).getByTestId('homework-missing').textContent).toBe('1 homework is past its due date.')
     const link = within(card).getByTestId('class-link')
     expect(link.getAttribute('href')).toBe('https://meet.google.com/demo-fake-link')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
@@ -363,10 +380,23 @@ describe('KidDetails', () => {
     expect(card.textContent).toContain('AccuracyNo answers yet')
     unmount()
     routes['GET /api/classroom/parents/kids/k1'] = json(200, { ...DETAIL_A, classes: [{ ...CLASS, next: { ...CLASS.next, meeting: { ...CLASS.next.meeting, joinUrl: 'javascript:alert(1)' } } }] })
-    mount()
+    const second = mount()
     const card2 = await screen.findByTestId('class-card')
     expect(within(card2).queryByTestId('class-link')).toBe(null)
     expect(card2.textContent).toContain('The teacher has not added the class link yet.')
+    second.unmount()
+    // An https link on a host the server does not allow is not rendered either.
+    routes['GET /api/classroom/parents/kids/k1'] = json(200, { ...DETAIL_A, classes: [{ ...CLASS, next: { ...CLASS.next, meeting: { ...CLASS.next.meeting, joinUrl: 'https://example.com/class' } } }] })
+    const third = mount()
+    expect(within(await screen.findByTestId('class-card')).queryByTestId('class-link')).toBe(null)
+    third.unmount()
+    // Homework: everything turned in reads "1 of 1"; none set says so; an older server without `total` still adds up.
+    for (const [homework, text] of [[{ total: 1, done: 1, due: 0, missing: 0 }, 'Homework done1 of 1'], [{ total: 0, done: 0, due: 0, missing: 0 }, 'Homework doneNone set yet'], [{ done: 1, due: 2, missing: 1 }, 'Homework done1 of 4']]) {
+      routes['GET /api/classroom/parents/kids/k1'] = json(200, { ...DETAIL_A, classes: [{ ...CLASS, homework }] })
+      const m = mount()
+      expect((await screen.findByTestId('class-card')).textContent).toContain(text)
+      m.unmount()
+    }
   })
 
   it('edit: saves through PATCH and shows the new name', async () => {
@@ -421,6 +451,7 @@ describe('KidDetails', () => {
     expect((await screen.findByTestId('link-code')).textContent).toBe('ABCDE-FGHJK')
     expect(calls.find((c) => c.key === 'POST /api/classroom/parents/kids/k1/classes').body).toEqual({ code: 'AB12CD' })
     expect(screen.getByTestId('device-box').textContent).toMatch(/works once, for 7 days/)
+    expect(screen.getByTestId('device-box').textContent).toMatch(/already shares with a class.*type this code anyway.*do not need to stop sharing first/)
   })
 
   it('a wrong class code shows the server message', async () => {

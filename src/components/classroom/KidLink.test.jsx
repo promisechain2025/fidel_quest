@@ -62,7 +62,21 @@ describe('parent-code entry in the grown-ups report', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect this device' }))
     expect(await screen.findByText('Sharing daily practice as Demo Kid A with class AB12CD.')).toBeTruthy()
     expect(loadSync()).toMatchObject({ code: 'AB12CD', name: 'Demo Kid A', token: 'tok-new' })
-    expect(screen.queryByTestId('kid-link')).toBe(null)
+    expect(screen.getByTestId('kid-link-switch')).toBeTruthy() // still there, for a later change of device or class
+  })
+
+  it('a profile that already shares with a class still gets the code box, with the step explained', async () => {
+    localStorage.setItem('fq.classSync.v1', JSON.stringify({ code: 'OLD123', name: 'Demo Kid A', token: 'tok-old', pending: [], lastSyncAt: null }))
+    routes['POST /api/classroom/link'] = json(201, LINKED)
+    routes['POST /api/practice/sync'] = json(200, { ok: true })
+    render(<PracticeReport />)
+    expect(await screen.findByText('Sharing daily practice as Demo Kid A with class OLD123.')).toBeTruthy()
+    await screen.findByTestId('kid-link')
+    expect(screen.getByTestId('kid-link-switch').textContent).toMatch(/already shares with class OLD123.*do not need to stop sharing first/)
+    fireEvent.change(screen.getByLabelText('Code from the parent dashboard'), { target: { value: 'ABCDE-FGHJK' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect this device' }))
+    expect(await screen.findByText('Sharing daily practice as Demo Kid A with class AB12CD.')).toBeTruthy()
+    expect(loadSync()).toMatchObject({ code: 'AB12CD', token: 'tok-new' })
   })
 
   it('a used or expired code, too many tries, and offline each say what to do', async () => {

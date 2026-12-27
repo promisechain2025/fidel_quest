@@ -39,7 +39,7 @@ const mount = (props = {}) => render(<TodayClassCard now={clockNow} {...props} /
 beforeEach(() => {
   localStorage.clear()
   vi.stubEnv('VITE_API_URL', 'http://api.test')
-  config = { classroomEnabled: true }
+  config = { classroomEnabled: true, meetingHosts: ['zoom.us', 'meet.google.com'] }
   today = answer()
   mockApi()
 })
@@ -159,7 +159,11 @@ describe('states', () => {
     localStorage.setItem(TODAY_KEY, JSON.stringify({ code: 'AB12CD', at: NOW - 3600000, offset: 0, data: answer({ url: false }) }))
     today = () => { throw new TypeError('Failed to fetch') }
     mount()
-    expect(await screen.findByText(/No connection\. Go online to join\. Last updated /)).toBeTruthy()
+    expect(await screen.findByText(/No connection\. Go online to join\./)).toBeTruthy()
+    // "Last updated": Ethiopian date first, small Gregorian label, then the time.
+    const updated = screen.getByTestId('today-class-updated')
+    expect(updated.textContent).toMatch(/^ Last updated: (Tahsas|Tir) \d{1,2}, 2019 \(.*2027\), \d{1,2}:\d{2}/)
+    expect(updated.querySelector('small').textContent).toMatch(/^\(.*2027\)$/)
     expect(screen.getByTestId('today-class').textContent).toContain('DEMO Saturday Beginners')
     expect(screen.queryByTestId('today-class-join')).toBe(null)
     today = answer()
@@ -183,6 +187,33 @@ describe('states', () => {
     today = answer()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByTestId('today-class-join')).toBeTruthy()
+  })
+})
+
+describe('class link safety', () => {
+  it('a link on a host the server does not allow never gets a Join button', async () => {
+    joined()
+    today = { ...answer(), meeting: { ...answer().meeting, joinUrl: 'https://example.com/not-a-class' } }
+    mount()
+    expect(await screen.findByText('Your teacher has not added the class link yet.')).toBeTruthy()
+    expect(screen.queryByTestId('today-class-join')).toBe(null)
+  })
+
+  it('brings itself into view while loading, not only once loaded', async () => {
+    joined()
+    const seen = []
+    const real = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrollIntoView() { seen.push(this.textContent) }
+    try {
+      let release
+      const held = new Promise((r) => { release = r })
+      today = async () => { await held; return json(200, answer()) }
+      mount()
+      await screen.findByText('Looking up your class...')
+      await waitFor(() => expect(seen.some((t) => t.includes('Looking up your class...'))).toBe(true))
+      release()
+      await screen.findByTestId('today-class-join')
+    } finally { Element.prototype.scrollIntoView = real }
   })
 })
 

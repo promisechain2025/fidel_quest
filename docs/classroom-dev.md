@@ -188,6 +188,9 @@ Then run the app and the website against it (section 2) and open:
 - App: Backpack > Grown-Ups > Practice report > "Set up by a parent on
   easygeez.com?" - type the one-time code. The home screen then shows the
   "today's class" card for that child profile.
+  The box is there whether or not the profile already shares with a class
+  from a teacher's class code; typing the parent code moves the profile to
+  the parent's seat, with no need to stop sharing first.
 
 ### What the API adds
 
@@ -197,7 +200,7 @@ Parent (Bearer token, own children only; another parent's child is a 404):
 | --- | --- |
 | `POST /api/auth/login` `{login, password}` | `login` is a username or an email. `{email, password}` still works. |
 | `POST /api/auth/register` | optional `username`; `PUT /api/auth/username` sets one later. |
-| `POST/PATCH/DELETE /api/children[/:id]` | kid profile: `name`, `avatar`, `ageBand`. Nothing else is stored about a child. |
+| `POST/PATCH/DELETE /api/children[/:id]` | kid profile: `name` (up to 40 characters, the same limit as the website form; class rosters show the first 16), `avatar`, `ageBand`. Nothing else is stored about a child. |
 | `GET /api/classroom/parents/kids[/:id]` | list; one child with classes, next class, class link, this week, progress. |
 | `POST /api/classroom/parents/kids/:id/classes` `{code}` | take a seat in a teacher's class; returns a one-time device code. |
 | `POST .../classes/:code/link-code` | new one-time device code (the old one stops working). |
@@ -209,6 +212,10 @@ Child device (no account; the student token from the one-time code):
 | --- | --- |
 | `POST /api/classroom/link` `{code}` | trade the one-time code for a student token. Single use, 7 days. |
 | `GET /api/classroom/me/today` | next class. The class link is only in the answer while Join is open. |
+
+`GET /api/classroom/config` also returns `meetingHosts` (host names only). The
+app and the website refuse to open a class link on any other host, on top of
+the server's own check when a teacher saves the link.
 
 Teacher (Bearer token, own classes only). There is no teacher screen for these
 yet; they are set through the API:

@@ -120,8 +120,10 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
           accuracy: answered ? Math.round((100 * sum('correct')) / answered) : null,
         },
         lastActive: all.length ? all[all.length - 1].day : null,
+        // total = every homework set for the class; done + due + missing = total.
         homework: {
-          done: mine.length,
+          total: homework.length,
+          done: homework.filter((h) => mine.some((s) => s.seed === h.seed)).length,
           due: homework.filter((h) => h.due >= to && !mine.some((s) => s.seed === h.seed)).length,
           missing: homework.filter((h) => h.due < to && !mine.some((s) => s.seed === h.seed)).length,
         },

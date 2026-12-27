@@ -130,6 +130,9 @@ export const appConfigStore = {
         ...MEETING_PROVIDERS.filter((p) => hosts.has(p.host)).map(({ id, label }) => ({ id, label })),
         { id: 'other', label: 'Online class' },
       ],
+      // Host names only: lets the app and the website refuse to open a class
+      // link the server would not have accepted.
+      meetingHosts: [...hosts],
       join: { opensMinutesBefore: cfg['join.opensMinutesBefore'] },
       serverNow: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     }

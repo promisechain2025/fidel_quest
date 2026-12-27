@@ -9,7 +9,10 @@ export const AVATAR_LABELS = Object.freeze({
 })
 export const AGE_BANDS = Object.freeze(['3-5', '6-7', '8-10', '11-13', '14-17'])
 export const ageBandLabel = (band) => (AGE_BANDS.includes(band) ? `Ages ${band.replace('-', ' to ')}` : 'Age not given')
-export const MAX_KID_NAME = 16
+// One limit everywhere: api/kidProfile.js cleanKidName cuts at the same 40
+// (the children API's original limit), and the form's maxLength uses this.
+// The class roster and the kid's own screen show the first 16 characters.
+export const MAX_KID_NAME = 40
 export const MAX_KIDS = 12
 
 const tidy = (s) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -40,11 +43,16 @@ export const formatLinkCode = (code) => {
   return c.length > 5 ? `${c.slice(0, 5)}-${c.slice(5)}` : c
 }
 
-/** Only a real https link is ever rendered as the class link. */
-export function safeHttpsUrl(raw) {
+/** Only a real https link on a host the server allows is ever rendered as
+    the class link. `hosts` comes from GET /api/classroom/config
+    (meetingHosts); with none known, no link is shown at all. A host matches
+    when it equals an allowed host or is a subdomain of one. */
+export function safeHttpsUrl(raw, hosts = []) {
   if (typeof raw !== 'string' || raw.length > 500) return ''
   try {
     const u = new URL(raw)
-    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : ''
+    if (u.protocol !== 'https:' || u.username || u.password) return ''
+    const host = u.hostname.toLowerCase()
+    return hosts.some((h) => host === h || host.endsWith(`.${h}`)) ? u.toString() : ''
   } catch { return '' }
 }

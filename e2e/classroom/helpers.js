@@ -55,6 +55,17 @@ export async function setOnlySession(request, { startInMin, minutes = 60 }) {
   return code
 }
 
+/** A fresh one-time device code for Demo Kid A, as the parent dashboard makes it. */
+export async function newDeviceCode(request) {
+  const parent = await apiLogin(request, 'demoparent')
+  const { kids } = await call(request, 'GET', '/api/classroom/parents/kids', { token: parent })
+  const kid = kids.find((k) => k.name === 'Demo Kid A')
+  const detail = await call(request, 'GET', `/api/classroom/parents/kids/${kid.id}`, { token: parent })
+  const classCode = detail.classes[0].code
+  const { linkCode } = await call(request, 'POST', `/api/classroom/parents/kids/${kid.id}/classes/${classCode}/link-code`, { token: parent })
+  return { linkCode, classCode }
+}
+
 /** Connect a "device" to Demo Kid A's seat the way the app does: the parent
     makes a one-time code, the device trades it for a student token. */
 export async function linkDemoKidDevice(request) {
@@ -81,8 +92,7 @@ export async function appAtHome(context, sync = null) {
 /** Pass the app's parental gate: hold two seconds, type the number shown in words. */
 export async function passParentalGate(page) {
   const hold = page.getByText('Hold me')
-  const box = await hold.boundingBox()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await hold.hover() // waits until the button has stopped moving (screens slide in)
   await page.mouse.down()
   await page.waitForTimeout(2300)
   await page.mouse.up()

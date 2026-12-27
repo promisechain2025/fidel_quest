@@ -77,6 +77,19 @@ function ClassJoin() {
     setBusy(false)
     if (r.ok) { setSync(loadSync()); flushSync() } else setMsg(r.error === 'unknown-class' ? t('prUnknownClass', 'No class with that code. Check it with the teacher.') : r.error === 'offline' ? t('prOffline', 'No connection. Try again when online.') : t('prJoinFail', 'Could not join. Check the code and name.'))
   }
+  // Shown whether or not the profile already shares with a class: a child
+  // who joined earlier with the teacher's class code can still be moved to
+  // the seat their parent set up.
+  const linkBox = classroom ? (
+            <div className="mt-2 flex flex-col gap-2 border-t-2 pt-3" style={{ borderColor: 'var(--line)' }} data-testid="kid-link">
+              <p className="text-sm font-black">{t('prLinkTitle', 'Set up by a parent on easygeez.com?')}</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('prLinkHint', 'Type the one-time code from the parent dashboard. It connects this child profile to their class.')}</p>
+              {sync && <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }} data-testid="kid-link-switch">{t('prLinkSwitch', 'This profile already shares with class {code}. The parent code moves it to the seat the parent set up, so you do not need to stop sharing first.', { code: sync.code })}</p>}
+              <input value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" aria-label={t('prLinkCode', 'Code from the parent dashboard')} placeholder={t('prLinkCode', 'Code from the parent dashboard')} className="min-h-[44px] rounded-xl border-2 px-3 font-black tracking-widest" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
+              {linkMsg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{linkMsg}</p>}
+              <button type="button" disabled={busy} onClick={link} className={`chunk min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('prLinkGo', 'Connect this device')}</button>
+            </div>
+  ) : null
   return (
     <section className="rounded-3xl border-2 p-4" style={card}>
       <H2><Users className="mr-1 inline h-4 w-4" />{t('prClassTitle', 'Teacher\'s class view')}</H2>
@@ -85,6 +98,7 @@ function ClassJoin() {
           <p>{t('prJoinedAs', 'Sharing daily practice as {name} with class {code}.', { name: sync.name, code: sync.code })}</p>
           <p className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>{sync.lastSyncAt ? t('prLastSync', 'Last sent: {when}', { when: new Date(sync.lastSyncAt).toLocaleString() }) : t('prNotYet', 'Waiting to send (works offline; sends when online).')}</p>
           <button type="button" onClick={() => { leaveSync(); setSync(null) }} className={`mt-2 text-xs font-extrabold ${FOCUS}`} style={{ color: 'var(--bad-ink)', outlineColor: 'var(--sky)' }}>{t('prLeave', 'Stop sharing with this class')}</button>
+          {linkBox}
         </div>
       ) : (
         <div className="mt-2 flex flex-col gap-2">
@@ -93,15 +107,7 @@ function ClassJoin() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder={t('prFirstName', 'First name or nickname')} className="min-h-[44px] rounded-xl border-2 px-3 font-bold" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
           {msg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{msg}</p>}
           <button type="button" disabled={busy} onClick={join} className={`chunk min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('prJoin', 'Join class')}</button>
-          {classroom && (
-            <div className="mt-2 flex flex-col gap-2 border-t-2 pt-3" style={{ borderColor: 'var(--line)' }} data-testid="kid-link">
-              <p className="text-sm font-black">{t('prLinkTitle', 'Set up by a parent on easygeez.com?')}</p>
-              <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('prLinkHint', 'Type the one-time code from the parent dashboard. It connects this child profile to their class.')}</p>
-              <input value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" aria-label={t('prLinkCode', 'Code from the parent dashboard')} placeholder={t('prLinkCode', 'Code from the parent dashboard')} className="min-h-[44px] rounded-xl border-2 px-3 font-black tracking-widest" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
-              {linkMsg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{linkMsg}</p>}
-              <button type="button" disabled={busy} onClick={link} className={`chunk min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('prLinkGo', 'Connect this device')}</button>
-            </div>
-          )}
+          {linkBox}
         </div>
       )}
     </section>

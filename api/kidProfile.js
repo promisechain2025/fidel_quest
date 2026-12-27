@@ -9,7 +9,13 @@ export const AVATARS = Object.freeze(['anbessa', 'kokeb', 'zebra', 'jibby', 'dog
 export const AGE_BANDS = Object.freeze(['3-5', '6-7', '8-10', '11-13', '14-17'])
 export const MAX_KIDS = 12
 
-export const cleanKidName = (s) => str(s, 200).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40)
+/** One name limit for a child, here and on the website form
+    (website/src/parent/kidForm.js MAX_KID_NAME). 40 is the children API's
+    original limit, so no existing profile is cut. Class rosters show the
+    first 16 characters (classroomService.rosterName). */
+export const MAX_KID_NAME = 40
+
+export const cleanKidName = (s) => str(s, 200).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_KID_NAME)
 
 /** Validate a create/edit body. With `partial`, only the fields present are
     checked (PATCH). Returns { value } or { error }. */

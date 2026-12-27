@@ -13,7 +13,7 @@
    written to storage and never shown as text; it is opened by the Join
    button after the parental gate.
 
-   fq.classroomCfg.v1 = {enabled, at}            device-wide flag cache
+   fq.classroomCfg.v1 = {enabled, hosts, at}     device-wide flag + allowed class-link hosts
    fq.classToday.v1   = {code, at, offset, data} this child's last answer,
                         for the offline card (data has NO join link)
    ========================================================================== */
@@ -28,9 +28,12 @@ const readJson = (key) => {
 }
 const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* session only */ } }
 
+const cleanHosts = (list) => (Array.isArray(list) ? list.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,253}$/.test(h)).slice(0, 20) : [])
+
 /** Is the classroom switched on for this build + server? Resolves false
     without any request when the build has no API. Cached for ten minutes;
-    offline it trusts the last answer. */
+    offline it trusts the last answer. The same answer carries the hosts a
+    class link may point at (see allowedMeetingHosts). */
 export async function classroomEnabled({ fetchImpl = globalThis.fetch, base = apiBase(), now = Date.now() } = {}) {
   if (!base || !fetchImpl) return false
   const cached = readJson(CFG_KEY)
@@ -40,22 +43,31 @@ export async function classroomEnabled({ fetchImpl = globalThis.fetch, base = ap
     if (!res.ok) return cached?.enabled === true
     const body = await res.json()
     const enabled = body?.classroomEnabled === true
-    writeJson(CFG_KEY, { enabled, at: now })
+    writeJson(CFG_KEY, { enabled, hosts: cleanHosts(body?.meetingHosts), at: now })
     return enabled
   } catch {
     return cached?.enabled === true
   }
 }
 
+/** Hosts the server accepts for a class link (from the last config answer).
+    Empty when unknown - and then no link is opened at all. */
+export const allowedMeetingHosts = () => cleanHosts(readJson(CFG_KEY)?.hosts)
+
 const isIso = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s))
 const text = (s, max) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim() : '')
 
-/** Only a real https link may ever reach the Join button. */
-export function safeJoinUrl(raw) {
+/** Only a real https link on an allowed host may ever reach the Join
+    button. The server already checks this when a teacher saves the link;
+    the app checks again so it never opens anything else. A host matches
+    when it equals an allowed host or is a subdomain of one. */
+export function safeJoinUrl(raw, hosts = allowedMeetingHosts()) {
   if (typeof raw !== 'string' || raw.length > 500) return ''
   try {
     const u = new URL(raw)
-    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : ''
+    if (u.protocol !== 'https:' || u.username || u.password) return ''
+    const host = u.hostname.toLowerCase()
+    return hosts.some((h) => host === h || host.endsWith(`.${h}`)) ? u.toString() : ''
   } catch { return '' }
 }
 

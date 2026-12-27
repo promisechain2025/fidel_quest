@@ -42,18 +42,25 @@ export const leaveClass = (id, code) => apiFetch(`/api/classroom/parents/kids/${
 export const isOffline = (err) => err?.message === UNREACHABLE
 export const isSignedOut = (err) => err?.status === 401
 
-/* The classroom switch. With no API in the build this resolves false and
-   makes NO request, so the public site is unchanged. One request per page
-   load otherwise; a failure reads as "off" (fail closed). */
-let flag = null
-export function classroomEnabled() {
-  if (!API_URL) return Promise.resolve(false)
-  if (!flag) {
-    flag = fetch(`${API_URL}/api/classroom/config`)
+/* The classroom switch and the hosts a class link may point at. With no API
+   in the build this resolves "off" and makes NO request, so the public site
+   is unchanged. One request per page load otherwise; a failure reads as
+   "off" with no hosts (fail closed). */
+const OFF = Object.freeze({ enabled: false, meetingHosts: [] })
+let cfg = null
+export function classroomConfig() {
+  if (!API_URL) return Promise.resolve(OFF)
+  if (!cfg) {
+    cfg = fetch(`${API_URL}/api/classroom/config`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((b) => b?.classroomEnabled === true)
-      .catch(() => false)
+      .then((b) => ({
+        enabled: b?.classroomEnabled === true,
+        meetingHosts: Array.isArray(b?.meetingHosts) ? b.meetingHosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,253}$/.test(h)).slice(0, 20) : [],
+      }))
+      .catch(() => OFF)
   }
-  return flag
+  return cfg
 }
-export const _resetClassroomFlag = () => { flag = null }
+export const classroomEnabled = async () => (await classroomConfig()).enabled
+export const meetingHosts = async () => (await classroomConfig()).meetingHosts
+export const _resetClassroomFlag = () => { cfg = null }

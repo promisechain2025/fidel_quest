@@ -3,7 +3,7 @@
    window on the server clock; offline fallback that never carries a link;
    and connecting a device with the parent's one-time code. */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { classroomEnabled, fetchToday, joinState, cleanToday, safeJoinUrl, linkKidDevice, normalizeLinkCode, localStamp, CFG_KEY, TODAY_KEY } from './classroomApi'
+import { allowedMeetingHosts, classroomEnabled, fetchToday, joinState, cleanToday, safeJoinUrl, linkKidDevice, normalizeLinkCode, localStamp, CFG_KEY, TODAY_KEY } from './classroomApi'
 import { SYNC_KEY, loadSync } from './practiceSync'
 import { loadPractice } from './practice'
 
@@ -17,6 +17,9 @@ const answer = (extra = {}) => ({
   meeting: { provider: 'meet', label: 'Google Meet', joinOpensAt: '2027-01-09T16:50:00Z', joinClosesAt: '2027-01-09T18:00:00Z', requiresGrownUp: true },
   serverNow: '2027-01-09T16:40:00Z', ...extra,
 })
+
+const HOSTS = ['zoom.us', 'meet.google.com']
+const allowHosts = () => localStorage.setItem(CFG_KEY, JSON.stringify({ enabled: true, hosts: HOSTS, at: Date.now() }))
 
 beforeEach(() => localStorage.clear())
 
@@ -36,6 +39,12 @@ describe('classroomEnabled', () => {
     fetchImpl.mockResolvedValue(json(200, { classroomEnabled: false }))
     expect(await classroomEnabled({ fetchImpl, base: BASE, now: 1000 + 11 * 60000 })).toBe(false)
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('remembers the hosts a class link may use, and drops anything that is not a host name', async () => {
+    expect(allowedMeetingHosts()).toEqual([])
+    await classroomEnabled({ fetchImpl: vi.fn().mockResolvedValue(json(200, { classroomEnabled: true, meetingHosts: ['zoom.us', 'meet.google.com', 7, 'not a host', 'https://x.y/z'] })), base: BASE })
+    expect(allowedMeetingHosts()).toEqual(HOSTS)
   })
 
   it('only a literal true switches it on', async () => {
@@ -75,6 +84,7 @@ describe('fetchToday', () => {
 
   it('offline shows the last saved class - and the saved copy never has the link', async () => {
     joined()
+    allowHosts()
     const live = answer({ serverNow: '2027-01-09T17:05:00Z', meeting: { ...answer().meeting, joinUrl: 'https://meet.google.com/demo-fake-link' } })
     const ok = await fetchToday({ fetchImpl: vi.fn().mockResolvedValue(json(200, live)), base: BASE, now: T0 })
     expect(ok.today.meeting.joinUrl).toBe('https://meet.google.com/demo-fake-link')
@@ -125,9 +135,16 @@ describe('cleanToday and safeJoinUrl', () => {
     expect(cleanToday({ session: null, meeting: answer().meeting }).meeting).toBe(null)
   })
 
-  it('accepts https only', () => {
+  it('accepts https only, and only on a host the server allows', () => {
+    expect(safeJoinUrl('https://meet.google.com/abc-defg-hij', HOSTS)).toBe('https://meet.google.com/abc-defg-hij')
+    expect(safeJoinUrl('https://us02web.zoom.us/j/1', HOSTS)).toBe('https://us02web.zoom.us/j/1')
+    for (const off of ['https://example.com/class', 'https://zoom.us.example.com/j/1', 'https://notzoom.us/j/1']) expect(safeJoinUrl(off, HOSTS)).toBe('')
+    // The list comes from the cached config; with none known, nothing opens.
+    expect(safeJoinUrl('https://meet.google.com/abc-defg-hij')).toBe('')
+    allowHosts()
     expect(safeJoinUrl('https://meet.google.com/abc-defg-hij')).toBe('https://meet.google.com/abc-defg-hij')
-    for (const bad of ['http://meet.google.com/abc', 'javascript:alert(1)', 'data:text/html,x', 'https://user:pw@zoom.us/j/1', 'zoom.us/j/1', '', null, 42, `https://zoom.us/${'a'.repeat(600)}`]) expect(safeJoinUrl(bad)).toBe('')
+    expect(safeJoinUrl('https://example.com/class')).toBe('')
+    for (const bad of ['http://meet.google.com/abc', 'javascript:alert(1)', 'data:text/html,x', 'https://user:pw@zoom.us/j/1', 'zoom.us/j/1', '', null, 42, `https://zoom.us/${'a'.repeat(600)}`]) expect(safeJoinUrl(bad, HOSTS)).toBe('')
   })
 })
 

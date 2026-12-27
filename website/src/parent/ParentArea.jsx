@@ -169,7 +169,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
   }
   return (
     <form onSubmit={submit} className="grid gap-4" data-testid="kid-form" aria-label={initial ? 'Edit child profile' : 'Add a child'}>
-      <Field label="First name or nickname" hint="This is the name on the kid's screen and what a teacher sees. No last name needed.">
+      <Field label="First name or nickname" hint={`This is the name a teacher sees. No last name needed. Up to ${MAX_KID_NAME} characters; the class list shows the first 16.`}>
         <input required maxLength={MAX_KID_NAME} autoComplete="off" className={inputCls} style={inputStyle} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </Field>
       <fieldset>
@@ -252,7 +252,7 @@ function Stat({ label, value }) {
   )
 }
 
-function ClassCard({ kid, cls, freshCode, onChanged, onCode }) {
+function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState(null)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -261,7 +261,10 @@ function ClassCard({ kid, cls, freshCode, onChanged, onCode }) {
     try { await fn() } catch (x) { setErr({ text: humanError(x, 'That did not work. Try again.'), offline: api.isOffline(x) }) } finally { setBusy('') }
   }
   const s = cls.next?.session
-  const joinUrl = safeHttpsUrl(cls.next?.meeting?.joinUrl)
+  const joinUrl = safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
+  const hw = cls.homework || {}
+  // Older servers send no total: done + still due + missing is the same number.
+  const hwTotal = hw.total ?? (hw.done || 0) + (hw.due || 0) + (hw.missing || 0)
   const w = cls.week || {}
   return (
     <Panel data-testid="class-card">
@@ -294,8 +297,9 @@ function ClassCard({ kid, cls, freshCode, onChanged, onCode }) {
         <Stat label="Minutes practiced" value={w.minutes ?? 0} />
         <Stat label={`Days at ${w.goalMin || cls.goalMin || 15} min goal`} value={w.daysMetGoal ?? 0} />
         <Stat label="Accuracy" value={w.accuracy == null ? 'No answers yet' : `${w.accuracy}%`} />
-        <Stat label="Homework done" value={`${cls.homework?.done ?? 0} of ${cls.homework?.due ?? 0}`} />
+        <Stat label="Homework done" value={hwTotal ? `${hw.done ?? 0} of ${hwTotal}` : 'None set yet'} />
       </dl>
+      {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework is past its due date.' : `${hw.missing} homework are past their due date.`}</p>}
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
 
       <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">
@@ -306,6 +310,7 @@ function ClassCard({ kid, cls, freshCode, onChanged, onCode }) {
             <p className="mt-1 text-2xl font-black tracking-[0.2em]" data-testid="link-code">{formatLinkCode(freshCode)}</p>
             <div className="mt-2"><CopyCode code={formatLinkCode(freshCode)} /></div>
             <p className="mt-2 text-sm" style={muted}>In the eGeez app: Backpack, then Grown-Ups, then Practice report, then type this code.</p>
+            <p className="mt-1 text-sm" style={muted}>If the app already shares with a class from the teacher&apos;s class code, type this code anyway. It moves the profile to this seat; you do not need to stop sharing first.</p>
           </div>
         ) : (
           <>
@@ -368,6 +373,8 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [removeErr, setRemoveErr] = useState(null)
   const [codes, setCodes] = useState({}) // classCode -> one-time code just issued
+  const [hosts, setHosts] = useState([]) // hosts a class link may point at
+  useEffect(() => { let on = true; api.meetingHosts().then((h) => { if (on) setHosts(h) }); return () => { on = false } }, [])
   const alive = useRef(true)
   const load = useCallback(async (quiet) => {
     if (!quiet) setState({ phase: 'loading' })
@@ -443,7 +450,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
       <h3 className="mt-2 text-lg font-black">Classes</h3>
       {classes.length === 0 && <Panel data-testid="classes-empty"><p className="text-sm" style={muted}>{kid.name} is not in a class yet. When a teacher gives you a class code, type it below.</p></Panel>}
       {classes.map((c) => (
-        <ClassCard key={c.code} kid={kid} cls={c} freshCode={codes[c.code]} onChanged={() => load(true)} onCode={(code, linkCode) => setCodes((v) => ({ ...v, [code]: linkCode }))} />
+        <ClassCard key={c.code} kid={kid} cls={c} hosts={hosts} freshCode={codes[c.code]} onChanged={() => load(true)} onCode={(code, linkCode) => setCodes((v) => ({ ...v, [code]: linkCode }))} />
       ))}
       <Panel>
         <h3 className="mb-3 text-base font-black">Join a class</h3>

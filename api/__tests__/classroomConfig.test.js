@@ -24,6 +24,7 @@ test('GET /api/classroom/config returns the documented defaults, classroom off',
   assert.deepEqual(rest, {
     classroomEnabled: false,
     meetingProviders: [{ id: 'zoom', label: 'Zoom' }, { id: 'meet', label: 'Google Meet' }, { id: 'other', label: 'Online class' }],
+    meetingHosts: ['zoom.us', 'meet.google.com'],
     join: { opensMinutesBefore: 10 },
   })
   assert.match(serverNow, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
@@ -37,12 +38,15 @@ test('the public config leaks no secrets and no server-only settings', async () 
   config.stripe.webhookSecret = 'whsec_sentinel'
   try {
     const res = await request(app).get('/api/classroom/config')
-    assert.deepEqual(Object.keys(res.body).sort(), ['classroomEnabled', 'join', 'meetingProviders', 'serverNow'])
+    assert.deepEqual(Object.keys(res.body).sort(), ['classroomEnabled', 'join', 'meetingHosts', 'meetingProviders', 'serverNow'])
     assert.deepEqual(Object.keys(res.body.join), ['opensMinutesBefore'])
     const text = JSON.stringify(res.body)
     for (const s of [config.jwtSecret, 'admin-token-sentinel', 'sk_test_sentinel', 'whsec_sentinel']) assert.ok(!text.includes(s))
-    // Server-only keys: the host allow-list and billing settings.
-    for (const s of ['allowedHosts', 'zoom.us', 'graceDays', 'billing', 'closesAtEnd']) assert.ok(!text.includes(s), s)
+    // Server-only: billing settings and internal key names. The meeting
+    // host NAMES are public (meetingHosts) so clients can refuse a link the
+    // server would not accept; they are plain host names, nothing more.
+    for (const s of ['allowedHosts', 'graceDays', 'billing', 'closesAtEnd']) assert.ok(!text.includes(s), s)
+    for (const h of res.body.meetingHosts) assert.match(h, /^[a-z0-9.-]+$/)
   } finally {
     config.adminToken = secrets.adminToken
     config.stripe.secretKey = ''

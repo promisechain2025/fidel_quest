@@ -74,14 +74,18 @@ export default function TodayClassCard({ now = deviceNow, open = openClassLink }
 
   // The home screen scrolls itself to the child's next step, which can tuck
   // this card under the sticky header. When the card first appears, and
-  // again when Join opens, bring it back into view (scrollMarginTop clears
+  // again when Join opens, bring it back into view - from the loading state on (scrollMarginTop clears
   // the header). Class kids only: nobody else has this card.
   const cardRef = useRef(null)
   const joinNow = view.phase === 'ok' && view.today ? joinState(view.today, now() + (view.offset || 0)) === 'open' : false
-  const shown = view.phase !== 'idle' && view.phase !== 'loading'
+  // Loading counts too: "Looking up your class..." must be seen, not hidden.
+  const shown = view.phase !== 'idle'
+  // Re-run on each state change (loading -> loaded / offline / error): the
+  // card grows as it fills in, and the home screen's own scroll may still
+  // be under way when the first one fires.
   useEffect(() => {
     if (shown) cardRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
-  }, [shown, joinNow])
+  }, [shown, joinNow, view.phase])
 
   if (view.phase === 'idle') return null
 
@@ -186,14 +190,26 @@ export default function TodayClassCard({ now = deviceNow, open = openClassLink }
 /* Offline or server trouble with an earlier answer on hand: say so, say how
    old it is, and never offer Join from saved data. */
 function Stale({ view, lang, retry }) {
-  let when = ''
-  try { when = view.at ? new Date(view.at).toLocaleString(lang, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '' } catch { /* keep empty */ }
+  // Ethiopian date first, small Gregorian label, then the time.
+  let stamp = ''
+  let time = ''
+  try {
+    if (view.at) { stamp = localStamp(view.at); time = new Date(view.at).toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit' }) }
+  } catch { /* keep empty */ }
   return (
     <div className="mt-2 rounded-2xl px-3 py-2" style={{ background: 'var(--paper-2)' }} role="status">
-      <p className="flex items-center gap-2 text-xs font-bold" style={{ color: 'var(--muted)' }}>
-        <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {view.phase === 'offline' ? t('tcOffline', 'No connection. Go online to join.') : t('tcStaleError', 'Could not refresh your class.')}
-        {when && ` ${t('tcUpdated', 'Last updated {when}.', { when })}`}
+      <p className="flex items-start gap-2 text-xs font-bold" style={{ color: 'var(--muted)' }}>
+        <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          {view.phase === 'offline' ? t('tcOffline', 'No connection. Go online to join.') : t('tcStaleError', 'Could not refresh your class.')}
+          {stamp && (
+            <span data-testid="today-class-updated">
+              {' '}{t('tcUpdatedLabel', 'Last updated:')}{' '}
+              <span className="font-black">{formatEthiopic(toEthiopic(stamp)).latin}</span>{' '}
+              <small className="mono text-[10px]">({formatGregorian(stamp, lang)})</small>, {time}
+            </span>
+          )}
+        </span>
       </p>
       {retry}
     </div>

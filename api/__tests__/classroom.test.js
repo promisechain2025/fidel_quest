@@ -271,13 +271,13 @@ test('parent dashboard: kid details, classes, schedule, join link, practice and 
   assert.deepEqual([c.next.meeting.provider, c.next.meeting.label, c.next.meeting.joinUrl, c.next.meeting.requiresGrownUp], ['meet', 'Google Meet', 'https://meet.google.com/demo-fake-link', true])
   assert.deepEqual([c.week.minutes, c.week.goalMin, c.week.sessions, c.week.daysMetGoal, c.week.accuracy], [20, 15, 2, 1, 85])
   assert.equal(c.lastActive, today)
-  assert.deepEqual(c.homework, { done: 0, due: 1, missing: 0 })
+  assert.deepEqual(c.homework, { total: 1, done: 0, due: 1, missing: 0 })
   assert.deepEqual(d.progress, { day: today, letters: 14, streak: 2, nodesDone: 2, nodesTotal: 80 })
   assert.match(d.serverNow, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
 
   await request(app).post('/api/practice/sync').set(kidAuth(token)).send({ days: [], homework: [{ seed: hw.body.homework.seed, score: 8, total: 10, missed: ['le'] }] })
   d = (await request(app).get(`/api/classroom/parents/kids/${kid.id}`).set(auth(parent))).body
-  assert.deepEqual(d.classes[0].homework, { done: 1, due: 0, missing: 0 })
+  assert.deepEqual(d.classes[0].homework, { total: 1, done: 1, due: 0, missing: 0 }) // reads "1 of 1", never "1 of 0"
 
   // The list view counts the seat.
   assert.deepEqual((await request(app).get('/api/classroom/parents/kids').set(auth(parent))).body.kids, [{ id: kid.id, name: 'Demo Kid A', avatar: 'anbessa', ageBand: '6-7', classCount: 1 }])
@@ -569,4 +569,24 @@ test('parent actions on kid data are written to the audit log, without the data 
   await liveSession(teacher, code)
   await setMeeting(teacher, code)
   assert.deepEqual((await auditStore.listForTarget(code)).map((r) => [r.action, r.actorRole]), [['class.session.create', 'teacher'], ['class.meeting.set', 'teacher']])
+})
+
+test('two sign-ups racing for one username: the loser gets 409, not 500', async () => {
+  // Both requests pass the "taken" check; the unique index refuses the
+  // second insert. Simulate that refusal from the store.
+  const real = store.createUser
+  const dup = (keyPattern) => Object.assign(new Error('E11000 duplicate key error'), { code: 11000, keyPattern })
+  try {
+    store.createUser = async () => { throw dup({ username: 1 }) }
+    const a = await request(app).post('/api/auth/register').send({ name: 'Demo Parent', email: 'race1.demo@easygeez.com', password: 'demo-password-2027', username: 'racer' })
+    assert.equal(a.status, 409)
+    assert.equal(a.body.error, 'That username is taken')
+    store.createUser = async () => { throw dup({ email: 1 }) }
+    const b = await request(app).post('/api/auth/register').send({ name: 'Demo Parent', email: 'race1.demo@easygeez.com', password: 'demo-password-2027' })
+    assert.equal(b.status, 409)
+    assert.equal(b.body.error, 'An account with this email already exists')
+    store.createUser = async () => { throw new Error('database is down') }
+    const c = await request(app).post('/api/auth/register').send({ name: 'Demo Parent', email: 'race2.demo@easygeez.com', password: 'demo-password-2027' })
+    assert.equal(c.status, 500, 'any other failure is still a server error')
+  } finally { store.createUser = real }
 })
