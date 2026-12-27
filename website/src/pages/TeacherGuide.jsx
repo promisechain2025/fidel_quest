@@ -46,7 +46,7 @@ export default function TeacherGuide() {
           <p className="text-sm"><b>Reading:</b> {w.reading}</p>
           <p className="text-sm"><b>ጸሎት:</b> {w.prayer}</p>
           <p className="text-sm"><b>Homework:</b> Teacher Mode → Week {w.week} → Send homework. Check “turned in” before next class.</p>
-          <p className="text-sm">Notes: ____________________________________________</p>
+          <p className="mt-1 flex items-end gap-2 text-sm">Notes: <span className="h-5 flex-1" style={{ borderBottom: '1px solid var(--muted)' }} /></p>
         </div>
       ))}
     </div>

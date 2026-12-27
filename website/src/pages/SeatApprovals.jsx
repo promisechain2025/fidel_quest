@@ -9,13 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { UserCheck } from 'lucide-react'
 import { apiFetch } from '../auth.js'
 import { classroomConfig } from '../parent/parentApi.js'
-
-const muted = { color: 'var(--muted)' }
-// Local card: website/src/components.jsx imports react-router-dom, which the root test run cannot resolve.
-function Card({ children }) {
-  return <div className="rounded-3xl p-6 md:p-7" style={{ background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }}>{children}</div>
-}
-const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-black disabled:opacity-60'
+import { Btn, Card, ErrorNote, OkNote, muted } from '../ui.jsx'
 
 export default function SeatApprovals({ code, onChanged }) {
   const [on, setOn] = useState(false)
@@ -58,8 +52,7 @@ export default function SeatApprovals({ code, onChanged }) {
   }
 
   return (
-    <Card>
-      <div data-testid="seat-approvals">
+    <Card data-testid="seat-approvals">
       <h3 className="flex items-center gap-2 font-black"><UserCheck className="h-5 w-5" aria-hidden="true" /> Waiting for your approval · {pending.length}</h3>
       <p className="mt-1 text-sm" style={muted}>A family that joins with your class code waits here. They see the class link and can connect their child&apos;s app only after you approve.</p>
       {pending.length > 0 && (
@@ -68,20 +61,19 @@ export default function SeatApprovals({ code, onChanged }) {
             <li key={s.studentId} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="seat-pending-row">
               <span className="min-w-0 break-words font-black">{s.name}</span>
               <span className="ml-auto flex flex-wrap gap-2">
-                <button type="button" className={btn} style={{ background: 'var(--go-deep)', color: '#fff', border: '2px solid var(--go-deep)' }} disabled={Boolean(busy)} onClick={() => decide(s, 'approve')} aria-label={'Approve ' + s.name}>
+                <Btn tone="go" disabled={Boolean(busy)} onClick={() => decide(s, 'approve')} aria-label={'Approve ' + s.name}>
                   {busy === s.studentId + 'approve' ? 'Approving…' : 'Approve'}
-                </button>
-                <button type="button" className={btn} style={{ border: '2px solid var(--danger, #c0392b)', color: 'var(--danger, #c0392b)' }} disabled={Boolean(busy)} onClick={() => decide(s, 'decline')} aria-label={'Decline ' + s.name}>
+                </Btn>
+                <Btn tone="danger" disabled={Boolean(busy)} onClick={() => decide(s, 'decline')} aria-label={'Decline ' + s.name}>
                   {busy === s.studentId + 'decline' ? 'Declining…' : 'Decline'}
-                </button>
+                </Btn>
               </span>
             </li>
           ))}
         </ul>
       )}
-      {note && <p className="mt-2 text-sm font-bold" role="status" data-testid="seat-note">{note}</p>}
-      {err && <p className="mt-2 text-sm font-bold" role="alert" style={{ color: '#c0392b' }}>{err}</p>}
-      </div>
+      {note && <div className="mt-2" data-testid="seat-note"><OkNote>{note}</OkNote></div>}
+      {err && <div className="mt-2"><ErrorNote>{err}</ErrorNote></div>}
     </Card>
   )
 }

@@ -9,7 +9,7 @@ export default function About() {
   return (
     <>
       <Seo title="About eGeez - why a church teacher built it" description="eGeez is built by a church teacher who has taught many deacons, so every child in the diaspora can read the fidel, the prayers and their language." path="/about" />
-      <div className="mx-auto max-w-3xl px-6 pt-14 text-center">
+      <div className="mx-auto max-w-3xl px-5 pt-10 sm:px-6 text-center">
         <div className="mb-5 flex justify-center gap-2" aria-hidden="true">
           {['ግ', 'ዕ', 'ዝ'].map((ch) => <LetterTile key={ch} ch={ch} size={46} />)}
         </div>
@@ -46,7 +46,7 @@ export default function About() {
           <p className="mt-3 text-sm font-bold"><a className="underline" href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a></p>
           <div className="mt-5 flex flex-wrap gap-3">
             <CtaButton to="/teachers" tone="green">{t('abTeach', 'For teachers and parishes')}</CtaButton>
-            <CtaButton href={APP_URL} tone="ghost">{t('openApp', 'Open the app')}</CtaButton>
+            <CtaButton href={APP_URL} tone="ghost">{t('tryFree', 'Try it free')}</CtaButton>
           </div>
         </Card>
       </Section>

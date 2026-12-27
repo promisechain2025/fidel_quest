@@ -40,6 +40,10 @@ export const ROUTE_META = Object.freeze({
     title: 'About eGeez - why a church teacher built it',
     description: 'eGeez is built by a church teacher who has taught many deacons, so every child in the diaspora can read the fidel, the prayers and their language.',
   },
+  '/help': {
+    title: 'Help and contact - eGeez',
+    description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
+  },
   // noindex: prerendered so S3 serves a real 200 page, kept out of search.
   '/classes': {
     title: 'Teacher dashboard - eGeez',

@@ -4,6 +4,7 @@
    hand; the site deliberately imports nothing from ../src). Dark manuscript
    is the brand default; light parchment for readers who prefer it.        */
 :root, :root[data-theme="dark"] {
+  color-scheme: dark; /* native date pickers, checkboxes and scrollbars */
   --paper: #1b2233;
   --paper-2: #141a28;
   --ink: #eae3d2;
@@ -15,6 +16,7 @@
   --star: #ffcb33;
   --go: #59a52a;
   --go-deep: #3f7a1e;
+  --go-edge: #28520f; /* the 3D edge under a green button */
   --go-soft: #1d3320;
   --go-ink: #8fd15a;
   --sky: #3f63a0;
@@ -22,6 +24,8 @@
   --tile-deep: #c68d12;
   --glyph: #7c4f00;
   --danger: #f2846a;
+  --danger-fill: #b23b2e; /* white text sits on this */
+  --field-line: #7f8bab; /* form borders: 3:1 or better on card and paper */
   /* --accent as TEXT; the fill colour is not always readable as a label. */
   --accent-text: #e2c069;
   /* The focus ring must clear 3:1 against whatever it sits on (WCAG 1.4.11).
@@ -30,6 +34,7 @@
   --wash: rgba(226, 192, 105, 0.05);
 }
 :root[data-theme="light"] {
+  color-scheme: light;
   --paper: #f7edcf;
   --paper-2: #e5d2a4;
   --ink: #3c3529;
@@ -50,10 +55,12 @@
   --tile-deep: #d99e12;
   --glyph: #7c4f00;
   --danger: #b23b2e;
+  --field-line: #8f7f52;
   --wash: rgba(124, 79, 0, 0.05);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
+    color-scheme: light; --field-line: #8f7f52;
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
@@ -90,14 +97,14 @@ body {
   /* no `fixed` attachment: it leaves white below the first viewport on long
      pages (and is janky on mobile Safari) - stretch the gradient instead */
   background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
-  font-family: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Nunito", "Noto Sans Ethiopic", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   font-size: 16px;
 }
 .geez { font-family: "Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", "Kefa", serif; }
 
 /* Fluid display type - monumental on desktop, tight on mobile. */
-.display-1 { font-size: clamp(2.3rem, 6.5vw + 0.8rem, 4.4rem); line-height: 1.04; font-weight: 1000; letter-spacing: -0.02em; text-wrap: balance; }
+.display-1 { font-size: clamp(2.3rem, 5vw + 0.9rem, 3.9rem); line-height: 1.04; font-weight: 1000; letter-spacing: -0.02em; text-wrap: balance; }
 .display-2 { font-size: clamp(1.7rem, 3.6vw + 0.6rem, 2.8rem); line-height: 1.1; font-weight: 900; letter-spacing: -0.015em; text-wrap: balance; }
 .display-3 { font-size: clamp(1.2rem, 1.6vw + 0.7rem, 1.5rem); line-height: 1.25; font-weight: 900; }
 .lede { font-size: clamp(1.05rem, 0.8vw + 0.85rem, 1.25rem); line-height: 1.65; }
@@ -119,22 +126,63 @@ body {
   font-weight: 900;
 }
 
-/* 3D "chunk" button matching the app's feel */
-.chunk {
-  border-radius: 16px; font-weight: 900;
-  transition: transform .06s ease, filter .12s ease;
-  min-height: 48px;
+/* ── Buttons ─────────────────────────────────────────────────────────────
+   One button for the whole site, with the app's 3D edge. Green (go) is the
+   main action on a screen, plain is everything else, danger removes
+   something. Gold is for tiles and accents, not for actions. */
+@layer components {
+  .btn {
+    --edge: var(--line);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 50px; padding: 0.6rem 1.5rem;
+    border: 2px solid var(--line); border-radius: 16px;
+    background: var(--card); color: var(--ink);
+    font-size: 1rem; font-weight: 900; line-height: 1.2; text-align: center;
+    box-shadow: 0 4px 0 var(--edge);
+    margin-bottom: 4px; /* room for the edge */
+    cursor: pointer;
+    transition: transform .06s ease, box-shadow .06s ease, filter .12s ease;
+  }
+  .btn-sm { min-height: 44px; padding: 0.45rem 1rem; border-radius: 14px; font-size: 0.9rem; box-shadow: 0 3px 0 var(--edge); margin-bottom: 3px; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--edge); }
+  .btn:disabled { opacity: 0.6; cursor: default; pointer-events: none; }
+  .btn-go { background: var(--go-deep); border-color: var(--go-deep); color: #fff; --edge: var(--go-edge); }
+  .btn-gold { background: var(--accent); border-color: var(--accent); color: #241a05; --edge: var(--accent-deep); }
+  .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); box-shadow: none; }
+
+  /* Tabs in the teacher dashboard: a segmented control on every width. */
+  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .tab { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 0.4rem 0.5rem; border-radius: 14px; font-size: clamp(0.8rem, 3.6vw, 0.9rem); font-weight: 800; color: var(--muted); }
+  .tab[aria-selected="true"], .tab[aria-current="page"] { background: var(--go-deep); color: #fff; font-weight: 900; }
+
+  /* Header links: the current page is a pill plus an underline, not only a colour. */
+  .nav-link { display: inline-flex; min-height: 44px; align-items: center; padding: 0 0.7rem; border-radius: 12px; font-size: 0.9rem; font-weight: 800; color: var(--ink); }
+  .nav-link:hover { background: var(--card); }
+  .nav-link[aria-current="page"] { background: var(--card); color: var(--accent-text); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+  /* Questions: the whole row is the tap target. */
+  .faq { border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .faq > summary { display: flex; min-height: 52px; align-items: center; gap: 0.75rem; padding: 0.75rem 1.1rem; font-weight: 900; cursor: pointer; list-style: none; border-radius: 18px; }
+  .faq > summary::-webkit-details-marker { display: none; }
+  .faq > summary::after { content: "+"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--accent-text); }
+  .faq[open] > summary::after { content: "\2212"; }
+  .faq-a { padding: 0 1.1rem 1rem; font-size: 0.95rem; line-height: 1.6; color: var(--muted); }
 }
-.chunk:hover { filter: brightness(1.05); }
-.chunk:active { transform: translateY(3px); }
+/* older pages that are closed today (Family, Teach) still use this */
+.chunk { border-radius: 16px; font-weight: 900; min-height: 48px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
+::placeholder { color: var(--muted); opacity: 1; }
+#main:focus, .view-heading:focus { outline: none; }
 
 /* oversized fidel watermark behind section headings */
-.watermark { position: relative; overflow: hidden; }
+/* isolation + z-index -1: the letter sits behind the cards, never over text */
+.watermark { position: relative; isolation: isolate; }
 .watermark::before {
   content: attr(data-mark);
-  position: absolute; right: -0.08em; top: 50%; transform: translateY(-52%);
+  position: absolute; z-index: -1; right: 0.1em; top: 0.02em;
   font-family: "Noto Sans Ethiopic", serif; font-weight: 900;
-  font-size: clamp(9rem, 24vw, 17rem); line-height: 1;
+  font-size: clamp(6rem, 16vw, 11rem); line-height: 1;
   color: var(--ink); opacity: 0.045; pointer-events: none; user-select: none;
 }
 

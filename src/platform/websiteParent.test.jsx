@@ -52,6 +52,7 @@ const DETAIL_B = { kid: KID_B, classes: [], progress: null, serverNow: '2027-01-
 
 beforeEach(() => {
   localStorage.clear()
+  window.history.replaceState(null, '', '/') // the open child is in the address
   api._resetClassroomFlag()
   // The class-link allow-list normally arrives with the classroom config.
   vi.spyOn(api, 'meetingHosts').mockResolvedValue(HOSTS)
@@ -254,11 +255,15 @@ describe('ParentDashboard', () => {
   it('loading, then the list of children (requests carry the bearer token)', async () => {
     routes['GET /api/auth/me'] = json(200, ME)
     routes['GET /api/classroom/parents/kids'] = json(200, { kids: [{ ...KID_A, classCount: 1 }, { ...KID_B, classCount: 0 }] })
+    routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
     render(<ParentDashboard onSignedOut={vi.fn()} />)
     expect(screen.getByRole('status').textContent).toBe('Loading your children…')
     const list = await screen.findByTestId('kid-list')
     expect(within(list).getAllByRole('button').map((b) => b.textContent.replace(/\s+/g, ' '))).toEqual(['Demo Kid AAges 6 to 7 · 1 classView', 'ZDemo Kid BAge not given · 0 classesView']) // Z = the zebra avatar initial (aria-hidden)
-    expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids'])
+    // The row also says when the child meets next; a child in no class asks for nothing.
+    expect(await within(list).findByText('Next class:')).toBeTruthy()
+    expect(within(list).getByTestId('dual-date').textContent).toBe('Tir 1, 2019 (Jan 9, 2027)')
+    expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids', 'GET /api/classroom/parents/kids/k1'])
     expect(screen.getByText('demoparent')).toBeTruthy()
     expect(calls.every((c) => c.auth === 'Bearer tok-1')).toBe(true)
   })
@@ -279,6 +284,22 @@ describe('ParentDashboard', () => {
     expect(within(details).getByRole('heading', { level: 2 }).textContent).toBe('Demo Kid B')
     expect(within(details).getByTestId('classes-empty').textContent).toMatch(/is not in a class yet/)
     expect(within(details).getByTestId('kid-progress').textContent).toMatch(/No progress has been shared yet/)
+  })
+
+  it('the open child is in the address: Back returns to the list, a refresh stays', async () => {
+    routes['GET /api/auth/me'] = json(200, ME)
+    routes['GET /api/classroom/parents/kids'] = json(200, { kids: [{ ...KID_A, classCount: 1 }] })
+    routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
+    const { unmount } = render(<ParentDashboard onSignedOut={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Demo Kid A/ }))
+    await screen.findByTestId('kid-details')
+    expect(window.location.search).toBe('?child=k1')
+    unmount()
+    render(<ParentDashboard onSignedOut={vi.fn()} />) // a refresh
+    await screen.findByTestId('kid-details')
+    window.history.back()
+    expect(await screen.findByTestId('kid-list')).toBeTruthy()
+    expect(window.location.search).toBe('')
   })
 
   it('offline: human copy with a retry that recovers', async () => {
@@ -368,7 +389,7 @@ describe('KidDetails', () => {
     expect(link.textContent).toContain('Open the class link (Google Meet)')
     expect(card.textContent).not.toContain('meet.google.com') // a labelled button, not a raw URL
     // heading order: h2 (child) -> h3 (sections / class) -> h4 (within a class)
-    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H3', 'H3', 'H4', 'H3'])
+    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H4', 'H3', 'H3'])
   })
 
   it('no schedule, no link, no practice: each says so plainly; an unsafe link is never rendered', async () => {
@@ -504,7 +525,12 @@ describe('the parent area is off unless switched on', () => {
     expect(read('website/src/App.jsx')).toContain('<Route path="/parent" element={<Parent fallback={<NotFound />} />} />')
     expect(read('website/src/routeMeta.js')).not.toContain("'/parent'")
     expect(read('website/public/sitemap.xml')).not.toContain('/parent')
-    expect(read('website/src/components.jsx')).toContain("{parentLink && <NavLink to=\"/parent\"")
+    // The menu lists /parent only when the server switch is on, and nothing at all without an API.
+    const nav = read('website/src/components.jsx')
+    expect(nav).toContain('if (!API_URL) return []')
+    expect(nav).toContain("...(parents ? [{ to: '/parent', label: 'Parents' }] : [])")
+    expect(nav).toContain("if (role === 'parent' && parents)")
+    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(3) // those two and the footer label
   })
   it('no workflow sets VITE_API_URL', () => {
     const dir = path.join(ROOT, '.github', 'workflows')

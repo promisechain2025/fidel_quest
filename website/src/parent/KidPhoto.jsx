@@ -14,9 +14,9 @@ import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import * as api from './parentApi.js'
 import { localStamp } from './ethioDate.js'
 import { DualDate, KidAvatar } from './ParentArea.jsx'
+import { Btn, muted } from '../ui.jsx'
 import { preparePhotoUpload, TOO_LARGE } from './photoResize.js'
 
-const muted = { color: 'var(--muted)' }
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 export const TYPE_ERROR = 'Please choose a photo in JPEG, PNG, WebP or HEIC format.'
 export const SIZE_ERROR = TOO_LARGE
@@ -64,8 +64,6 @@ export function KidPicture({ kid, size = 64, version = 0 }) {
   }
   return <KidAvatar avatar={kid?.avatar} size={size} />
 }
-
-const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-black disabled:opacity-60'
 
 export function KidPhotoPanel({ kid, onChanged }) {
   const has = Boolean(kid.photo?.hasPhoto)
@@ -124,7 +122,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
   }
 
   return (
-    <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="kid-photo-panel">
+    <div className="mt-3 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="kid-photo-panel">
       <p className="flex items-center gap-2 text-sm font-black"><Camera className="h-4 w-4" aria-hidden="true" /> Photo (optional)</p>
       {mode === 'view' && (
         <>
@@ -134,13 +132,13 @@ export function KidPhotoPanel({ kid, onChanged }) {
               : <>Add a photo so {kid.name}&apos;s teacher can recognise them easily. Only you and their teachers can see it. Without a photo, the avatar shows.</>}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btn} style={{ border: '2px solid var(--line)' }} onClick={() => { setErr(null); setMode('pick') }}>
+            <Btn onClick={() => { setErr(null); setMode('pick') }}>
               <ImagePlus className="h-4 w-4" aria-hidden="true" /> {has ? 'Replace photo' : 'Add a photo'}
-            </button>
+            </Btn>
             {has && (
-              <button type="button" className={btn} style={{ border: '2px solid var(--danger)', color: 'var(--danger)' }} onClick={() => { setErr(null); setMode('confirmRemove') }}>
+              <Btn tone="danger" onClick={() => { setErr(null); setMode('confirmRemove') }}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove photo
-              </button>
+              </Btn>
             )}
           </div>
         </>
@@ -161,10 +159,10 @@ export function KidPhotoPanel({ kid, onChanged }) {
           </label>
           {err && <p role="alert" className="text-sm font-bold" style={{ color: 'var(--danger)' }} data-testid="kid-photo-error">{err.text}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={btn} style={{ background: 'var(--go-deep)', color: '#fff', border: '2px solid var(--go-deep)' }} disabled={busy || !file || !consent} onClick={save}>
+            <Btn tone="go" disabled={busy || !file || !consent} onClick={save}>
               {busy ? 'Saving…' : 'Save photo'}
-            </button>
-            <button type="button" className={btn} style={{ border: '2px solid var(--line)' }} disabled={busy} onClick={reset}>Cancel</button>
+            </Btn>
+            <Btn disabled={busy} onClick={reset}>Cancel</Btn>
           </div>
         </div>
       )}
@@ -174,8 +172,8 @@ export function KidPhotoPanel({ kid, onChanged }) {
           <p className="text-sm font-bold">Remove {kid.name}&apos;s photo? It is deleted, and teachers will see {kid.name}&apos;s avatar instead.</p>
           {err && <p role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--danger)' }}>{err.text}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btn} style={{ border: '2px solid var(--danger)', color: 'var(--danger)' }} disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Yes, remove photo'}</button>
-            <button type="button" className={btn} style={{ border: '2px solid var(--line)' }} disabled={busy} onClick={reset}>Keep photo</button>
+            <Btn tone="danger" disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Yes, remove photo'}</Btn>
+            <Btn disabled={busy} onClick={reset}>Keep photo</Btn>
           </div>
         </div>
       )}

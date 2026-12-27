@@ -30,7 +30,7 @@ export default function AppGallery({ pack = 'am', keys = null, className = '' })
   const shots = keys ? SHOTS.filter(([k]) => keys.includes(k)) : SHOTS
   const cols = shots.length <= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-3'
   return (
-    <div className={`grid grid-cols-2 gap-4 ${cols} ${className}`}>
+    <div className={`grid ${shots.length === 3 ? 'grid-cols-3 gap-2.5 sm:gap-4' : 'grid-cols-2 gap-4'} ${cols} ${className}`}>
       {shots.map(([key, tKey, fallback], i) => {
         const caption = t(tKey, fallback)
         return (

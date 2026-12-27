@@ -1,5 +1,5 @@
 import { Check, Apple, Play, Ban, UserPlus } from 'lucide-react'
-import { Card, CtaButton, Picture, Reveal, Section } from '../components.jsx'
+import { Card, CtaButton, Faq, Picture, Reveal, Section } from '../components.jsx'
 import PricingFree from './PricingFree.jsx'
 import { FREE_PRICING, APP_PRICE, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
 import Seo from '../Seo.jsx'
@@ -19,13 +19,13 @@ const INCLUDED = [
   'The Bible books and every story, unlocked from day one',
   '1 kid profile with their own journey, streak and closet',
   'The grown-ups corner: progress reports, pace settings and family voice recordings',
-  'Fully offline, with no account needed',
+  'Fully offline, on every path',
 ]
 
 const NEVER = [
   'No ads',
   'No subscriptions',
-  'No unlock codes',
+  'No account needed',
   'No child data collected',
 ]
 
@@ -83,7 +83,7 @@ export default function Pricing() {
   return (
     <>
       <Seo title="Pricing - eGeez" description="One-time $12.99 with 1 kid profile. More children: $4.99 for a 2nd child, $2.49 for each child after, up to 6. No ads, no subscriptions." path="/pricing" jsonLd={PRICING_LD} />
-      <div className="mx-auto max-w-5xl px-5 pt-12 text-center sm:px-6 md:pt-16">
+      <div className="mx-auto max-w-5xl px-5 pt-8 text-center sm:px-6 md:pt-12">
         <Reveal>
           <Picture src="/art/anbessa-cheer.png" width={110} height={110} alt="" aria-hidden="true" className="mx-auto" />
           <h1 className="display-1 mx-auto mt-4 max-w-2xl">{t('prTitle2', 'One price for the whole journey.')}</h1>
@@ -93,7 +93,7 @@ export default function Pricing() {
         </Reveal>
       </div>
 
-      <Section mark="ገ" className="pt-8">
+      <Section>
         <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-[1.4fr_1fr]">
           <Reveal>
             <Card wash className="flex h-full flex-col">
@@ -138,10 +138,10 @@ export default function Pricing() {
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('prKidsB', `Optional in-app purchase, one per child: ${SECOND_PROFILE_PRICE} for a 2nd child, ${EXTRA_PROFILE_PRICE} for each child after, up to 6. Each child gets their own journey, streak and closet on the device.`)}
               </p>
-              <ul className="mt-4 divide-y text-sm font-bold" style={{ borderColor: 'var(--line)' }}>
+              <ul className="mt-4 text-sm font-bold">
                 <li className="flex justify-between py-2"><span>{t('prKid1', '1st child')}</span><span style={{ color: 'var(--go-ink)' }}>{t('prKidIncl', 'included')}</span></li>
                 {PROFILES.map(([who, price], i) => (
-                  <li key={i} className="flex justify-between py-2"><span>{t(`prKid${i + 2}`, who)}</span><span>{price}</span></li>
+                  <li key={i} className="flex justify-between border-t py-2" style={{ borderColor: 'var(--line)' }}><span>{t(`prKid${i + 2}`, who)}</span><span>{price}</span></li>
                 ))}
               </ul>
               <p className="mt-4 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -153,21 +153,14 @@ export default function Pricing() {
       </Section>
 
       <Section eyebrow={t('prFaqE', 'Questions')} title={t('prFaqT', 'Fair questions, straight answers')} center mark="ጥ">
-        <div className="mx-auto grid max-w-3xl gap-4">
-          {[
+        <div className="mx-auto max-w-3xl">
+          <Faq items={[
             [t('prQ1b', 'Is there anything to buy inside the app?'), t('prA1y', `Only extra kids profiles. ${APP_PRICE} at download unlocks every path, every Bible book and every game, with 1 kid profile. If more children will use the same device, a grown-up can add a 2nd child for ${SECOND_PROFILE_PRICE} and each child after for ${EXTRA_PROFILE_PRICE}, up to 6. No subscriptions, no ads.`)],
             [t('prQ2', 'How many children can use it?'), t('prA2y', 'Up to 6 kids profiles on one device, each with their own journey, streak and closet. The first is included; each extra child is a one-time in-app purchase. A child picks their profile when the app opens.')],
             [t('prQ3', 'Does it work offline?'), t('prA3x', 'Completely. Once it is downloaded, nothing ever needs a connection and there is no account to create.')],
             [t('prQ4', 'Do I pay again on a new phone?'), t('prA4y', 'Not on the same store account: the App Store and Google Play let you download a purchased app again for free, and Restore purchases brings back your extra kids profiles. Each store sells its own copy, so an iPhone and an Android phone are bought separately.')],
             [t('prQ5', 'Refunds?'), t('prA5x', `Purchases are made through Apple or Google, so refunds follow their policy - request one from your App Store or Google Play account. If something is not working, email ${CONTACT_EMAIL} and we will help.`)],
-          ].map(([q, a], i) => (
-            <Reveal key={i} delay={i * 0.05}>
-              <Card>
-                <h3 className="font-black">{q}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{a}</p>
-              </Card>
-            </Reveal>
-          ))}
+          ]} />
         </div>
       </Section>
     </>

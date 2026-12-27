@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Sparkles, Users, BookOpen, Smartphone, PenLine } from 'lucide-react'
-import { Card, CtaButton, LetterTile, Picture, Reveal, Section, StoreButtons, Tibeb } from '../components.jsx'
+import { Sparkles, Users, Smartphone, PenLine } from 'lucide-react'
+import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import AppGallery from '../components/AppGallery.jsx'
 import { nameToFidel } from '../fidel.js'
 import { t } from '../i18n.js'
@@ -15,7 +15,7 @@ function NameWidget() {
   const { geez, ok } = nameToFidel(name)
   return (
     <Card wash className="mx-auto max-w-xl text-center">
-      <PenLine className="mx-auto h-7 w-7" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+      <PenLine className="mx-auto h-7 w-7" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
       <h2 className="display-3 mt-2">{t('nwTitle', 'See your child’s name in Fidel')}</h2>
       <input
         value={name}
@@ -23,7 +23,7 @@ function NameWidget() {
         placeholder={t('nwPlaceholder', 'Type a name - Sara, Daniel, Tsion…')}
         aria-label={t('nwLabel', 'Name to write in Fidel')}
         className="mt-4 w-full max-w-sm rounded-xl px-4 py-3 text-center text-[16px] font-bold"
-        style={{ background: 'var(--paper)', border: '2px solid var(--line)', color: 'var(--ink)' }}
+        style={{ background: 'var(--paper)', border: '2px solid var(--field-line)', color: 'var(--ink)' }}
       />
       <div className="mt-4 flex min-h-[72px] items-center justify-center" aria-live="polite">
         {ok ? (
@@ -52,22 +52,22 @@ export default function Home() {
     <>
       <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99." path="/" />
       {/* hero: message left, the real app right */}
-      <div className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-6 pt-10 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pt-16 lg:gap-14">
+      <div className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-4 pt-8 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pt-8 lg:gap-14">
         <div className="text-center md:text-left">
           <Reveal>
-            <div className="mb-6 flex flex-wrap items-center justify-center gap-2 md:justify-start" aria-hidden="true">
-              {HERO_TILES.map((ch, i) => <LetterTile key={i} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
+            <div className="mb-5 flex flex-wrap items-center justify-center gap-2 md:justify-start" aria-hidden="true">
+              {HERO_TILES.map((ch, i) => <LetterTile key={i} className={i > 5 ? 'max-sm:!hidden' : ''} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
             </div>
             <h1 className="display-1">
               {t('heroTitle', 'Their language. Their story.')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>{t('heroTitle2', 'Learned at home.')}</span>
             </h1>
-            <p className="lede mx-auto mt-5 max-w-xl md:mx-0" style={{ color: 'var(--muted)' }}>
-              {t('heroLede', 'eGeez is the app that teaches children the fidel: all 231 letters, first words, stories, and games. One-time $12.99 on the App Store and Google Play, with a short free try of the same journey on this website.')}
+            <p className="lede mx-auto mt-4 max-w-xl md:mx-0" style={{ color: 'var(--muted)' }}>
+              {t('heroLede2', 'The app that teaches children the fidel: all 231 letters, first words, stories, and games. One-time $12.99, and you can try it free first.')}
             </p>
-            <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
+            <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
               <CtaButton to="/pricing" tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
-              <CtaButton href={APP_URL} tone="ghost">{t('openApp', 'Open the app')}</CtaButton>
+              <CtaButton href={APP_URL} tone="ghost">{t('tryFree3', `Try ${WEB_TRIAL_SESSIONS} free sessions`)}</CtaButton>
             </div>
             <StoreButtons className="mt-5" />
             <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('heroNote2', '$12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.')}</p>
@@ -82,12 +82,29 @@ export default function Home() {
         </Reveal>
       </div>
 
-      <Tibeb className="mt-8" />
-
-      {/* name-in-fidel teaser */}
-      <div className="mx-auto max-w-5xl px-5 pt-14 sm:px-6">
-        <Reveal><NameWidget /></Reveal>
+      {/* honest trust band - facts, not testimonials */}
+      <div className="mx-auto max-w-5xl px-5 pt-8 sm:px-6">
+        <Reveal>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              ['231', t('tb1', 'letters taught, all voiced')],
+              ['100%', t('tb2', 'works offline - any phone')],
+              ['0', t('tb3', 'ads. Zero child data collected')],
+              ['1x', t('tb4', 'pay once - never twice')],
+            ].map(([big, small], i) => (
+              <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
+                <div className="text-3xl font-black" style={{ color: 'var(--accent-text)' }}>{big}</div>
+                <div className="mt-1 text-xs font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </div>
+
+      {/* Real screens straight after the promise. */}
+      <Section mark="ዐ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')} center>
+        <AppGallery pack="am" keys={['learn', 'trace', 'words']} className="mx-auto max-w-2xl" />
+      </Section>
 
       {/* the two languages */}
       <Section eyebrow={t('langsEyebrow', 'Two languages, one script')} title={t('langsTitle', 'Start with the fidel your family speaks')} center mark="ፊ">
@@ -111,7 +128,6 @@ export default function Home() {
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('amBlurb', 'A complete journey: all 231 letters, first words, read-along stories, tracing, chants, arcade games, and a daily practice loop - taught by Anbessa the lion cub and friends. One-time $12.99, everything included.')}
               </p>
-              <div className="mt-5"><CtaButton to="/pricing" tone="gold">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton></div>
             </Card>
           </Reveal>
           <Reveal delay={0.08}>
@@ -126,49 +142,45 @@ export default function Home() {
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('tiBlurb', 'Tigrinya is written in the Ge’ez script - the letter foundations are ready for kids today. The full Tigrinya course (names, words, stories, audio) is in the works.')}
               </p>
-              <div className="mt-5"><CtaButton to="/pricing" tone="gold">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton></div>
             </Card>
           </Reveal>
         </div>
       </Section>
 
-      {/* how it works for families */}
+      {/* How it works, and what happens on easygeez.com/app before a family buys. */}
       <Section eyebrow={t('howEyebrow', 'How it works')} title={t('howTitle', 'A school day that fits in a family day')} center mark="ቤ">
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            [Sparkles, t('how1t', 'Kids play the journey'), t('how1b', 'One winding path of lessons, games, and stories. Ten joyful minutes a day; streaks, rewards, and a lion cub who cheers them on.')],
-            [Users, t('how2t', 'Grown-ups see progress'), t('how2b', 'A grown-ups corner shows what was learned, what needs review, and a ready-made plan for the week - no teaching degree required.')],
-            [Smartphone, t('phoneT', 'Buy it once, on a phone'), t('phoneB', 'One-time $12.99 on the App Store or Google Play. It works offline, with no ads, and the same journey has a short free try on this website.')],
-          ].map(([Icon, title, body], i) => (
-            <Reveal key={i} delay={i * 0.07}>
-              <Card className="h-full">
-                <Icon className="h-7 w-7" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <h3 className="mt-3 text-lg font-black">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{body}</p>
-              </Card>
-            </Reveal>
-          ))}
-        </div>
+        <Card>
+          <ul className="grid gap-5 md:grid-cols-3 md:gap-7">
+            {[
+              [Sparkles, t('how1t', 'Kids play the journey'), t('how1b2', 'One winding path of lessons, games, and stories. Ten joyful minutes a day.')],
+              [Users, t('how2t', 'Grown-ups see progress'), t('how2b2', 'What was learned, what needs review, and a ready-made plan for the week.')],
+              [Smartphone, t('phoneT', 'Buy it once, on a phone'), t('phoneB2', 'One-time $12.99 on the App Store or Google Play. It works offline, with no ads.')],
+            ].map(([Icon, title, body]) => (
+              <li key={title} className="flex gap-3 md:block">
+                <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
+                <div>
+                  <h3 className="text-lg font-black md:mt-2">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card wash className="mt-4 md:flex md:items-center md:gap-8">
+          <div className="md:flex-1">
+            <h3 className="display-3">{t('trialT', 'Try it free on the web')}</h3>
+            <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+              {t('trialB', `Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey in any browser - no account, no card. After that, a grown-up can get the app on a phone. If your teacher gave your class a code, a grown-up can type it there to open the full web app.`)}
+            </p>
+          </div>
+          <CtaButton href={APP_URL} tone="green" className="mt-4 w-full shrink-0 sm:w-auto md:mt-0">{t('trialCta', 'Start the free trial')}</CtaButton>
+        </Card>
       </Section>
 
-      {/* Real screens between the how-it-works cards and the trust band. */}
-      {/* Web trial: what happens on easygeez.com/app before a family buys. */}
-      <Section mark="ሙ" eyebrow={t('trialE', 'Try before you buy')} title={t('trialT', 'Try it free on the web')} center>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            ['1', t('trialS1t', `${WEB_TRIAL_SESSIONS} free sessions`), t('trialS1b', `Open easygeez.com/app in any browser. Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey - no account, no card.`)],
-            ['2', t('trialS2t', 'Then keep it on a phone'), t('trialS2b', 'After the free sessions, the path stays visible and a grown-up is asked to get the app from the App Store or Google Play.')],
-            ['3', t('trialS3t', 'Or enter an unlock code'), t('trialS3b', 'Bought the app already, or your teacher gave your class a code? A grown-up types it in the app on the web (behind the grown-up gate) and the full web app opens on that browser.')],
-          ].map(([n, h, b]) => (
-            <Card key={n}>
-              <div className="geez text-2xl font-black" style={{ color: 'var(--accent-text)' }}>{n}</div>
-              <h3 className="mt-1 text-lg font-black">{h}</h3>
-              <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p>
-            </Card>
-          ))}
-        </div>
-        <div className="mt-7 flex justify-center"><CtaButton href={APP_URL} tone="green">{t('trialCta', 'Start the free trial')}</CtaButton></div>
-      </Section>
+      {/* name-in-fidel teaser */}
+      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-6">
+        <Reveal><NameWidget /></Reveal>
+      </div>
 
       {/* Prayer book: ጸሎት ዘዘወትር and ውዳሴ ማርያም with reading marks. */}
       <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')} center>
@@ -188,40 +200,14 @@ export default function Home() {
         </div>
       </Section>
 
-      <Section mark="ዐ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')} center>
-        <AppGallery pack="am" keys={['learn', 'trace', 'words']} className="mx-auto max-w-2xl" />
-        <div className="mt-8 text-center">
-          <CtaButton to="/pricing" tone="ghost">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
-        </div>
-      </Section>
-
-      {/* honest trust band - facts, not testimonials */}
-      <div className="mx-auto max-w-5xl px-5 pb-2 sm:px-6">
-        <Reveal>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              ['231', t('tb1', 'letters taught, all voiced')],
-              ['100%', t('tb2', 'works offline - any phone')],
-              ['0', t('tb3', 'ads. Zero child data collected')],
-              ['1x', t('tb4', 'pay once - never twice')],
-            ].map(([big, small], i) => (
-              <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
-                <div className="text-3xl font-black" style={{ color: 'var(--accent-text)' }}>{big}</div>
-                <div className="mt-1 text-xs font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-      </div>
-
       {/* The objections that actually stop a parent. Every answer here is
           checkable against the app: the pace numbers come from the plan
           settings (1/2/4 letter families a week), the price from
           the store listings (paid upfront; extra kids profiles are the only
           in-app purchases). */}
       <Section eyebrow={t('faqE', 'Before you start')} title={t('faqT', 'The questions parents actually ask')} center mark="ጥ">
-        <div className="mx-auto grid max-w-3xl gap-4">
-          {[
+        <div className="mx-auto max-w-3xl">
+          <Faq items={[
             [t('hqQ1', 'I cannot read the fidel myself. Can I still do this with my child?'),
              t('hqA1', 'Yes - that is who it is built for. All 231 letters are real recordings, and any word can be tapped to hear it, so the app does the teaching out loud and your child never needs you to sound anything out. The grown-ups corner then tells you in plain English what was learned, what is fading, and what to do next. Plenty of parents pick up the letters alongside their child.')],
             [t('hqQ2', 'How long does it take to learn all of it?'),
@@ -232,31 +218,19 @@ export default function Home() {
              t('hqA4', 'No. It starts at the sound of a single letter and builds up - first letters, then first words with pictures, then short stories read along with the voice. Children who speak only English at home start at exactly the same place as children who hear Amharic every day.')],
             [t('hqQ5', 'Is it safe to hand my child the phone with this open?'),
              t('hqA5', 'There are no ads, no chat, and no account to create. Nothing about your child leaves the device - progress lives in the phone itself. Everything that leaves the app (sharing, links, settings) sits behind a hold-and-answer gate a young child cannot pass. And it works fully offline, so it is the same app on a plane as it is at home.')],
-          ].map(([q, a], i) => (
-            <Reveal key={i} delay={i * 0.05}>
-              <Card>
-                <h3 className="font-black">{q}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{a}</p>
-              </Card>
-            </Reveal>
-          ))}
+          ]} />
         </div>
       </Section>
 
-      {/* teacher band */}
       <div className="mx-auto max-w-5xl px-5 pb-6 sm:px-6">
         <Reveal>
           <Card wash className="relative overflow-hidden text-center">
-            <Picture src="/art/kokeb.png" loading="lazy" decoding="async" width={90} height={90} alt="" aria-hidden="true" className="absolute -right-4 -top-4 w-16 opacity-90 md:w-20" />
-            <BookOpen className="mx-auto h-8 w-8" style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <h2 className="display-2 mt-3">{t('readyT', 'The whole journey is in the app')}</h2>
-            <p className="lede mx-auto mt-2 max-w-xl" style={{ color: 'var(--muted)' }}>
-              {t('readyB', 'One-time $12.99 on the App Store or Google Play. It works offline, with no ads. Try it free on the web, then keep it on the phone.')}
+            <Picture src="/art/kokeb.png" loading="lazy" decoding="async" width={90} height={90} alt="" aria-hidden="true" className="absolute -right-4 -top-4 hidden w-20 opacity-90 md:block" />
+            <h2 className="display-2">{t('readyT', 'The whole journey is in the app')}</h2>
+            <p className="mx-auto mt-2 max-w-xl" style={{ color: 'var(--muted)' }}>
+              {t('readyB2', 'One-time $12.99. Works offline, with no ads.')}
             </p>
-            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <CtaButton to="/pricing" tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
-              <CtaButton href={APP_URL} tone="ghost">{t('openApp', 'Open the app')}</CtaButton>
-            </div>
+            <StoreButtons className="mt-5" center />
           </Card>
         </Reveal>
       </div>

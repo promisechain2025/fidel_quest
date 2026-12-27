@@ -13,34 +13,11 @@ import { Download, Mail, Trash2 } from 'lucide-react'
 import { API_URL } from '../config.js'
 import { apiFetch } from '../auth.js'
 import * as api from './parentApi.js'
+import { Btn, Card as Panel, Field, cardStyle, inputCls, inputStyle, linkBtnCls, muted } from '../ui.jsx'
 
-const muted = { color: 'var(--muted)' }
-const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]'
-const inputStyle = { background: 'var(--paper)', border: '2px solid var(--line)', color: 'var(--ink)' }
-const cardStyle = { background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }
 const OFFLINE = 'You are offline or the server cannot be reached. Check your connection and try again.'
 const msg = (err, fallback) => (api.isOffline(err) ? OFFLINE : err?.message || fallback)
 
-function Panel({ children, ...rest }) {
-  return <div className="rounded-3xl p-5 sm:p-6" style={cardStyle} {...rest}>{children}</div>
-}
-function Field({ label, hint, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-bold">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs" style={muted}>{hint}</span>}
-    </label>
-  )
-}
-function Btn({ children, tone = 'plain', className = '', ...rest }) {
-  const tones = {
-    go: { background: 'var(--go-deep)', color: '#fff', border: '2px solid var(--go-deep)' },
-    plain: { background: 'transparent', color: 'var(--ink)', border: '2px solid var(--line)' },
-    danger: { background: 'transparent', color: 'var(--danger)', border: '2px solid var(--danger)' },
-  }
-  return <button type="button" className={'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-black disabled:opacity-60 ' + className} style={tones[tone]} {...rest}>{children}</button>
-}
 function Note({ children, error = false }) {
   return <p role={error ? 'alert' : 'status'} className="rounded-2xl p-3 text-sm font-bold" style={{ border: '2px solid ' + (error ? 'var(--danger)' : 'var(--line)'), color: error ? 'var(--danger)' : 'var(--ink)' }}>{children}</p>
 }
@@ -66,7 +43,7 @@ export function ForgotPassword({ onBack }) {
   return (
     <Panel data-testid="forgot-password">
       <h2 className="text-xl font-black">Reset your password</h2>
-      <p className="mt-1 text-sm" style={muted}>Enter the email you used for your parent account. We will send a link to choose a new password.</p>
+      <p className="mt-1 text-sm" style={muted}>Enter the email you used for your account. We will send a link to choose a new password.</p>
       {done ? <div className="mt-4"><Note>{done}</Note></div> : (
         <form onSubmit={submit} className="mt-4 grid gap-3">
           <Field label="Email"><input required type="email" autoComplete="email" maxLength={254} className={inputCls} style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -74,7 +51,7 @@ export function ForgotPassword({ onBack }) {
           <Btn type="submit" tone="go" disabled={busy}><Mail className="h-4 w-4" aria-hidden="true" /> {busy ? 'Sending…' : 'Send reset link'}</Btn>
         </form>
       )}
-      <button type="button" className="mt-4 min-h-[44px] text-sm font-bold underline" onClick={onBack}>Back to sign in</button>
+      <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={onBack}>Back to sign in</button>
     </Panel>
   )
 }
@@ -108,7 +85,7 @@ export function ResetPassword({ token, onDone }) {
           <Field label="New password again"><input required type="password" autoComplete="new-password" maxLength={200} className={inputCls} style={inputStyle} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
           {err && <Note error>{err}</Note>}
           <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</Btn>
-          <button type="button" className="min-h-[44px] text-sm font-bold underline" onClick={onDone}>Back to sign in</button>
+          <button type="button" className={linkBtnCls} onClick={onDone}>Back to sign in</button>
         </form>
       )}
     </Panel>
@@ -167,7 +144,7 @@ export function AccountPanel({ onDeleted }) {
     <section className="mt-2 rounded-3xl p-5" style={cardStyle} aria-labelledby="account-data-title" data-testid="account-panel">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="account-data-title" className="text-base font-black">Your account and data</h2>
-        <button type="button" className="ml-auto min-h-[44px] text-sm font-bold underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>
+        <button type="button" className={`ml-auto ${linkBtnCls}`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>
       </div>
       {open && (
         <div className="mt-3 grid gap-4">

@@ -39,7 +39,7 @@ export function RosterPhoto({ code, student, size = 52 }) {
   }, [open])
 
   if (!student?.hasPhoto || !url) {
-    return <span aria-hidden="true" className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: 'var(--paper-2, #eee)', border: '1px dashed var(--line)' }} />
+    return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full font-black" style={{ width: size, height: size, fontSize: size * 0.4, background: 'var(--paper)', color: 'var(--accent-text)', border: '2px solid var(--line)' }}>{(student?.name || '?').trim().split(/\s+/).pop()[0]}</span>
   }
   const round = { width: size, height: size }
   return (
