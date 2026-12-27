@@ -99,3 +99,26 @@ test('rows are clamped to possible values', () => {
   assert.equal(cleanRow({ day: '2026-10-18', activeMin: 10, prayerMin: 50 }).prayerMin, 10)
   assert.equal(cleanRow({ day: 'nope' }), null)
 })
+
+test('a teacher cannot wipe the practice data of a student in another class', async () => {
+  const [a, b] = [await account('wipe-a@example.com'), await account('wipe-b@example.com')]
+  const ca = (await request(app).post('/api/practice/classes').set(auth(a)).send({ name: 'A' })).body.class
+  const cb = (await request(app).post('/api/practice/classes').set(auth(b)).send({ name: 'B' })).body.class
+  const kid = (await request(app).post('/api/practice/join').send({ code: ca.code, name: 'Demo Kid A' })).body.token
+  const hw = (await request(app).post(`/api/practice/classes/${ca.code}/homework`).set(auth(a)).send({ title: 'Review', familyIds: ['ha'], count: 5, due: today() })).body.homework
+  await request(app).post('/api/practice/sync').set({ Authorization: `Student ${kid}` }).send({ days: [row(today(), 30)], homework: [{ seed: hw.seed, score: 4, total: 5, missed: ['ha'] }] })
+  const victim = (await practiceStore.listStudents(ca.code))[0]
+
+  // Teacher B names A's student under B's own class code: refused, and nothing of A's is touched.
+  const res = await request(app).delete(`/api/practice/classes/${cb.code}/students/${victim.id}`).set(auth(b))
+  assert.equal(res.status, 404)
+  assert.equal((await practiceStore.listStudents(ca.code)).length, 1)
+  assert.equal((await practiceStore.listDays(ca.code, '0000-00-00', '9999-99-99')).length, 1)
+  assert.equal((await practiceStore.listSubmissions(ca.code)).length, 1)
+  assert.equal((await request(app).post('/api/practice/sync').set({ Authorization: `Student ${kid}` }).send({ days: [] })).status, 200)
+
+  // The student's own teacher still removes them, rows included.
+  assert.equal((await request(app).delete(`/api/practice/classes/${ca.code}/students/${victim.id}`).set(auth(a))).status, 200)
+  assert.equal((await practiceStore.listDays(ca.code, '0000-00-00', '9999-99-99')).length, 0)
+  assert.equal((await practiceStore.listSubmissions(ca.code)).length, 0)
+})

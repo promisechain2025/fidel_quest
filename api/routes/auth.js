@@ -55,7 +55,9 @@ router.post('/register', authLimit, async (req, res, next) => {
       const onUsername = Boolean(err.keyPattern?.username) || /username/.test(String(err.message))
       return res.status(409).json({ error: onUsername ? 'That username is taken' : 'An account with this email already exists' })
     }
-    sendTo(email, 'Confirm your email - eGeez', [
+    // Awaited: on Lambda nothing runs after the response is returned, so an
+    // un-awaited send is frozen mid-flight. sendTo never throws.
+    await sendTo(email, 'Confirm your email - eGeez', [
       `Welcome to eGeez, ${name}.`,
       '',
       `Confirm this email to finish setting up your account:`,
@@ -109,7 +111,7 @@ router.post('/resend-verification', requireAuth, verifyLimit, async (req, res, n
     if (user.emailVerified) return res.json({ ok: true, alreadyVerified: true })
     let token = user.verifyToken
     if (!token) { token = crypto.randomBytes(24).toString('hex'); await store.setVerifyToken(user._id, token) }
-    sendTo(user.email, 'Confirm your email - eGeez', [
+    await sendTo(user.email, 'Confirm your email - eGeez', [
       `Confirm your email to finish setting up your eGeez account:`,
       `${siteUrl()}/verify?token=${token}`,
     ])

@@ -119,11 +119,15 @@ test('Mongo backend: classroom app config (appconfig collection)', { skip: !RUN 
     await assert.rejects(() => appConfigStore.set('billing.graceDays', 61), /invalid app config/)
     assert.equal(await coll.countDocuments({}), 3)
 
-    // 6. Precedence: defaults < env < stored rows.
-    config.classroom.enabled = false
+    // 6. Precedence: defaults < env < stored rows, with one exception: an
+    //    explicit CLASSROOM_ENABLED=0 is an off switch that beats a stored "on".
+    config.classroom.enabled = null
     config.classroom.appConfigDefaults = { 'join.opensMinutesBefore': 5, 'billing.graceDays': 14 }
     let cfg = await appConfigStore.getAll()
-    assert.equal(cfg['classroom.enabled'], true, 'stored row beats CLASSROOM_ENABLED')
+    assert.equal(cfg['classroom.enabled'], true, 'with no CLASSROOM_ENABLED the stored row decides')
+    config.classroom.enabled = false
+    cfg = await appConfigStore.getAll()
+    assert.equal(cfg['classroom.enabled'], false, 'CLASSROOM_ENABLED=0 beats a stored "on"')
     assert.equal(cfg['join.opensMinutesBefore'], 20, 'stored row beats APP_CONFIG_DEFAULTS')
     assert.equal(cfg['billing.graceDays'], 14, 'env beats the built-in default')
     assert.equal(cfg['join.closesAtEnd'], true, 'built-in default when nothing else is set')
@@ -259,4 +263,29 @@ test('Mongo backend: classroom slice 1 (usernames, kid profiles, seats, schedule
   assert.deepEqual(await classroomStore.listEnrollmentsForChild(kidB.id), [])
   await classroomStore.deleteClassData(cls.code)
   assert.deepEqual([await classroomStore.listSessions(cls.code), await classroomStore.getMeeting(cls.code)], [[], null])
+})
+
+test('Mongo backend: removing a student never touches another class', { skip: !RUN && 'set TEST_MONGO_URI to run' }, async () => {
+  const { practiceStore, sha256 } = await import('../practiceStore.js')
+  const a = await practiceStore.createClass('teacher-a-smoke', { name: 'A', goalMin: 15 })
+  const b = await practiceStore.createClass('teacher-b-smoke', { name: 'B', goalMin: 15 })
+  const student = await practiceStore.addStudent(a.code, 'Demo Kid A', sha256('smoke-token-a'))
+  const day = new Date().toISOString().slice(0, 10)
+  await practiceStore.upsertDay(student, { day, activeMin: 30, prayerMin: 0, sessions: 1, items: 10, answered: 10, correct: 9, lessons: 1, games: 0, flags: { rapidTap: 0, randomTap: 0, audioLoop: 0 } })
+  await practiceStore.addSubmission(student, { seed: 4242, total: 5, score: 4, day, missed: ['ha'] })
+
+  // Naming A's student under B's class code removes nothing.
+  assert.equal(await practiceStore.removeStudent(b.code, student.id), false)
+  assert.equal((await practiceStore.listStudents(a.code)).length, 1)
+  assert.equal((await practiceStore.listDays(a.code, '0000-00-00', '9999-99-99')).length, 1)
+  assert.equal((await practiceStore.listSubmissions(a.code)).length, 1)
+  // A malformed id is refused the same way.
+  assert.equal(await practiceStore.removeStudent(a.code, 'not-an-id'), false)
+  assert.equal((await practiceStore.listDays(a.code, '0000-00-00', '9999-99-99')).length, 1)
+
+  // The student's own class removes the roster row and its rows.
+  assert.equal(await practiceStore.removeStudent(a.code, student.id), true)
+  assert.equal((await practiceStore.listStudents(a.code)).length, 0)
+  assert.equal((await practiceStore.listDays(a.code, '0000-00-00', '9999-99-99')).length, 0)
+  assert.equal((await practiceStore.listSubmissions(a.code)).length, 0)
 })
