@@ -15,7 +15,7 @@ export default function Privacy() {
     <div className="mx-auto max-w-2xl px-5 pb-16 pt-12 sm:px-6">
       <Seo title="Privacy Policy - eGeez" description="How eGeez handles your data: minimal collection, no ads, no selling, parent-controlled child profiles." path="/privacy" />
       <h1 className="display-2">Privacy Policy</h1>
-      <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: October 2026</p>
+      <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: December 2026</p>
 
       <P>
         eGeez ("we", "us") is a learning home for the Amharic and Tigrinya
@@ -24,15 +24,25 @@ export default function Privacy() {
         possible, we never sell your data, and we run no advertising.
       </P>
 
-      <H2>The eGeez app collects nothing</H2>
+      <H2>The eGeez app collects nothing unless a grown-up joins a class</H2>
       <P>
-        The eGeez learning game is fully offline. It has no accounts and makes
-        no network calls. A child's progress and settings live only in that
-        device's local storage. Nothing leaves the device unless a grown-up
-        deliberately shares something - for example, tapping "Share progress
-        report" or "Share Anbessa," which creates a link or image that you, and
-        only you, choose to send. We run no ads, analytics, or third-party
-        trackers inside the app.
+        The eGeez learning game works fully offline and has no accounts. A
+        child's progress and settings live only in that device's local storage.
+        Nothing leaves the device unless a grown-up deliberately shares
+        something - for example, tapping "Share progress report" or "Share
+        Anbessa," which creates a link or image that you, and only you, choose
+        to send. We run no ads, analytics, or third-party trackers inside the
+        app.
+      </P>
+      <P>
+        There is one optional exception, and only a grown-up can switch it on,
+        behind the app's grown-up check. If a grown-up joins a teacher's class
+        with a class code, or connects the app to eGeez Academy with a parent's
+        one-time code, the app then sends that class's teacher the nickname the
+        grown-up chose, daily practice counts (minutes, sessions, questions
+        answered and correct) and homework results, and it checks for the
+        child's next class time. A grown-up can stop this at any time in the
+        app's grown-up area. An app that is not connected sends nothing.
       </P>
 
       <H2>Purchases</H2>
@@ -98,7 +108,7 @@ export default function Privacy() {
       </P>
 
       <H2>Retention</H2>
-      <P>We keep account data while your account is active and delete it on request or after prolonged inactivity. Form submissions are kept only as long as needed to respond.</P>
+      <P>We keep account data while your account is active and delete it on request. Form submissions are kept only as long as needed to respond.</P>
 
       <H2>Changes</H2>
       <P>We will update this page and its "last updated" date when our practices change.</P>

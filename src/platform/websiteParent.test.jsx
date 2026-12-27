@@ -418,6 +418,7 @@ describe('KidDetails', () => {
     mount({ onRemoved })
     fireEvent.click(await screen.findByRole('button', { name: 'Remove profile' }))
     const confirm = screen.getByTestId('remove-confirm')
+    expect(confirm.textContent).not.toMatch(/photo/) // no photo on this profile: the warning does not mention one
     expect(confirm.textContent).toMatch(/This cannot be undone/)
     expect(calls.some((c) => c.key.startsWith('DELETE'))).toBe(false)
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep profile' }))

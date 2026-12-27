@@ -154,12 +154,17 @@ export const practiceStore = {
     if (useMongo) {
       const m = models()
       const r = await m.PStudent.deleteOne({ _id: studentId, classCode: code }).catch(() => ({ deletedCount: 0 }))
-      await m.PDay.deleteMany({ studentId: String(studentId) })
-      await m.PSubmission.deleteMany({ studentId: String(studentId) })
-      return r.deletedCount > 0
+      // Only a student of THIS class loses their rows. Without this check a
+      // teacher could wipe the practice data of a student in another class
+      // by naming that student's id under their own class code.
+      if (!(r.deletedCount > 0)) return false
+      await m.PDay.deleteMany({ studentId: String(studentId), classCode: code })
+      await m.PSubmission.deleteMany({ studentId: String(studentId), classCode: code })
+      return true
     }
     const before = mem.students.length
     mem.students = mem.students.filter((s) => !(s._id === String(studentId) && s.classCode === code))
+    if (mem.students.length === before) return false // not this class's student: touch nothing
     mem.days = mem.days.filter((d) => d.studentId !== String(studentId))
     mem.subs = mem.subs.filter((x) => x.studentId !== String(studentId))
     return mem.students.length < before

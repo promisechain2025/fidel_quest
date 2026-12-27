@@ -101,6 +101,9 @@ export const appConfigStore = {
       stored = Object.fromEntries(mem.rows)
     }
     const merged = { ...DEFAULTS, ...envLayer(), ...cleanEntries(stored) }
+    // Emergency off switch: an explicit CLASSROOM_ENABLED=0 beats a stored
+    // "on". (An explicit "on" does not beat a stored "off".)
+    if (config.classroom.enabled === false) merged['classroom.enabled'] = false
     merged['meetings.allowedHosts'] = [...merged['meetings.allowedHosts']]
     return merged
   },

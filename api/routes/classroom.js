@@ -140,8 +140,9 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
     }))
     const snapshots = await store.listSnapshots(req.user.id, kid.id)
     const last = snapshots[snapshots.length - 1]
+    const photoRec = (await studentPhotosOn()) ? await photoStore.find(kid.id) : undefined
     res.json({
-      kid: { ...kidCard(kid), ...((await studentPhotosOn()) ? { photo: { ...photoSummary(await photoStore.find(kid.id)), consentAt: (await photoStore.find(kid.id))?.consentAt || null } } : {}) },
+      kid: { ...kidCard(kid), ...(photoRec !== undefined ? { photo: { ...photoSummary(photoRec), consentAt: photoRec?.consentAt || null } } : {}) },
       classes,
       progress: last ? { day: last.day, letters: last.letters, streak: last.streak, nodesDone: last.nodesDone, nodesTotal: last.nodesTotal } : null,
       serverNow: isoNow(now),

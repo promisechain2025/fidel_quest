@@ -82,6 +82,18 @@ test('precedence: defaults, then env, then stored rows', async () => {
   assert.equal(cfg['join.opensMinutesBefore'], 20)
 })
 
+test('an explicit CLASSROOM_ENABLED=0 is an off switch that beats a stored "on"', async () => {
+  await appConfigStore.set('classroom.enabled', true)
+  await appConfigStore.set('classroom.studentPhotos', true)
+  assert.equal(await appConfigStore.get('classroom.enabled'), true)
+  config.classroom.enabled = false
+  assert.equal(await appConfigStore.get('classroom.enabled'), false)
+  assert.equal((await appConfigStore.publicConfig()).classroomEnabled, false)
+  assert.equal((await request(app).get('/api/classroom/parents/kids')).status, 404)
+  config.classroom.enabled = null // no opinion: the stored value decides again
+  assert.equal(await appConfigStore.get('classroom.enabled'), true)
+})
+
 test('set rejects unknown keys and invalid values', async () => {
   await assert.rejects(() => appConfigStore.set('jwt.secret', 'x'), /invalid app config/)
   await assert.rejects(() => appConfigStore.set('classroom.enabled', 'true'), /invalid app config/)

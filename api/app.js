@@ -33,6 +33,13 @@ export function createApp() {
     const { ADMIN_HTML } = await import('./adminPage.js')
     res.type('html').send(ADMIN_HTML)
   })
+  // serverless-http (the Lambda entry) puts its own `ip` on each request:
+  // the address of whatever called the function, which behind CloudFront is
+  // an edge server shared by many families. That own property hides
+  // Express's req.ip, so TRUST_PROXY had no effect on Lambda and the rate
+  // limits were keyed on the edge. Removing it lets req.ip follow
+  // 'trust proxy' again, exactly as on the long-running server.
+  app.use((req, _res, next) => { if (Object.hasOwn(req, 'ip')) delete req.ip; next() })
   app.use(helmet())
   app.use(cors({ origin: config.corsOrigin.includes('*') ? true : config.corsOrigin }))
   app.use(express.json({ limit: '32kb' }))

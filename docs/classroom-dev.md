@@ -83,8 +83,9 @@ App config lives in the `appconfig` collection (`api/appConfigStore.js`), one
 | `billing.graceDays` | `7` | whole number, 0 to 60 |
 
 Order of precedence: built-in defaults, then the two environment variables,
-then stored rows. Unknown keys and invalid values are dropped on read and
-rejected on write.
+then stored rows. One exception, as an emergency off switch: an explicit
+`CLASSROOM_ENABLED=0` always wins, even over a stored "on". Unknown keys and
+invalid values are dropped on read and rejected on write.
 
 Turn the classroom on for a local run:
 

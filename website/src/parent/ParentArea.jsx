@@ -131,7 +131,7 @@ export function ParentSignIn({ onDone }) {
         {signup ? (
           <>
             <Field label="Your name"><input required maxLength={80} autoComplete="name" className={inputCls} style={inputStyle} value={f.name} onChange={set('name')} /></Field>
-            <Field label="Email" hint="For account recovery and class notices. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
+            <Field label="Email" hint="We send a confirmation link to this address. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
             <Field label="Username (optional)" hint="3 to 24 letters, numbers or underscores. You can sign in with it instead of your email."><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} className={inputCls} style={inputStyle} value={f.username} onChange={set('username')} /></Field>
           </>
         ) : (
@@ -373,6 +373,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [editing, setEditing] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [removeErr, setRemoveErr] = useState(null)
+  const [removing, setRemoving] = useState(false)
   const [codes, setCodes] = useState({}) // classCode -> one-time code just issued
   const [hosts, setHosts] = useState([]) // hosts a class link may point at
   const [photoVersion, setPhotoVersion] = useState(0) // bumps after a photo change so the picture reloads
@@ -422,11 +423,11 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
             </div>
             {confirmRemove && (
               <div className="mt-3 rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }} data-testid="remove-confirm">
-                <p className="text-sm font-bold">Remove {kid.name}&apos;s profile from your account? Their class seats and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.</p>
+                <p className="text-sm font-bold">Remove {kid.name}&apos;s profile from your account? Their class seats{kid.photo?.hasPhoto ? ', their photo' : ''} and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.</p>
                 {removeErr && <div className="mt-2"><ErrorNote offline={removeErr.offline}>{removeErr.text}</ErrorNote></div>}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Btn tone="danger" onClick={async () => { try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }) } }}>Yes, remove {kid.name}</Btn>
-                  <Btn onClick={() => setConfirmRemove(false)}>Keep profile</Btn>
+                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing...' : `Yes, remove ${kid.name}`}</Btn>
+                  <Btn disabled={removing} onClick={() => setConfirmRemove(false)}>Keep profile</Btn>
                 </div>
               </div>
             )}
