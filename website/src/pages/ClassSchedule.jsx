@@ -16,7 +16,32 @@
    ========================================================================== */
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarDays, Pencil, Plus, Trash2, Video } from 'lucide-react'
-import { Card, CtaButton, Field, inputCls, inputStyle } from '../components.jsx'
+// Local copies of the site's card, button, field and input styles. The site's
+// components.jsx imports react-router-dom, which the root test run (CI
+// installs only the root dependencies) cannot resolve.
+const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]'
+const inputStyle = { background: 'var(--paper)', border: '2px solid var(--line)', color: 'var(--ink)' }
+function Card({ children, className = '' }) {
+  return <div className={'rounded-3xl p-6 md:p-7 ' + className} style={{ background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }}>{children}</div>
+}
+function Field({ label, hint, children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-bold">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs" style={muted}>{hint}</span>}
+    </label>
+  )
+}
+function CtaButton({ children, tone = 'gold', type, disabled = false, onClick }) {
+  const styles = tone === 'green'
+    ? { background: 'var(--go-deep)', color: '#fff', boxShadow: '0 4px 0 var(--go-deep)' }
+    : tone === 'ghost'
+      ? { background: 'var(--card)', color: 'var(--ink)', border: '2px solid var(--line)', boxShadow: '0 4px 0 var(--line)' }
+      : { background: 'var(--accent)', color: '#241a05', boxShadow: '0 4px 0 var(--accent-deep)' }
+  if (disabled) { styles.opacity = 0.55; styles.pointerEvents = 'none' }
+  return <button type={type || 'button'} onClick={onClick} disabled={disabled} className="chunk inline-flex items-center justify-center gap-2 px-6 py-3 text-base" style={styles}>{children}</button>
+}
 import { apiFetch } from '../auth.js'
 import { classroomConfig, meetingHosts } from '../parent/parentApi.js'
 

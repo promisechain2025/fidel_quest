@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 
 // Own database name: test files run in parallel and the other Mongo tests drop theirs.
-const URI = (process.env.TEST_MONGO_URI || '').replace(/\/?(\?.*)?$/, '_account$1')
+const URI = process.env.TEST_MONGO_URI ? process.env.TEST_MONGO_URI.replace(/\/?(\?.*)?$/, '_account$1') : ''
 const RUN = Boolean(URI)
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex')
 

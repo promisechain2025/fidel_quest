@@ -81,10 +81,10 @@ describe('teacher schedule and link editor', () => {
     expect(calls.find((c) => c.key === 'POST /api/classroom/classes/AB12CD/sessions').body).toMatchObject({ startsAt: '2027-01-09T17:00:00.000Z', timeZone: 'America/Chicago' })
     expect(await screen.findByTestId('session-row')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('Link (https)'), { target: { value: 'http://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'http://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/https/)
-    fireEvent.change(screen.getByLabelText('Link (https)'), { target: { value: 'https://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'https://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not allowed/))
   })
