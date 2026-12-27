@@ -14,12 +14,12 @@ import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import * as api from './parentApi.js'
 import { localStamp } from './ethioDate.js'
 import { DualDate, KidAvatar } from './ParentArea.jsx'
+import { preparePhotoUpload, TOO_LARGE } from './photoResize.js'
 
 const muted = { color: 'var(--muted)' }
-const MAX_BYTES = 5 * 1024 * 1024
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 export const TYPE_ERROR = 'Please choose a photo in JPEG, PNG, WebP or HEIC format.'
-export const SIZE_ERROR = 'That photo is too large. Please choose one under 5 MB.'
+export const SIZE_ERROR = TOO_LARGE
 export const CONSENT_TEXT = "I'm this child's parent or guardian and I agree that their teacher can see this photo."
 
 const ext = (name) => String(name || '').toLowerCase().split('.').pop()
@@ -30,7 +30,8 @@ export function checkPhotoFile(file) {
   const type = String(file.type || '').toLowerCase()
   const byExt = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'].includes(ext(file.name))
   if (!(OK_TYPES.includes(type) || (!type && byExt) || (type === 'application/octet-stream' && byExt))) return TYPE_ERROR
-  if (file.size > MAX_BYTES) return SIZE_ERROR
+  // Size is checked after the photo is shrunk in the browser (photoResize.js),
+  // so a large phone photo is fine as long as the smaller copy fits.
   return ''
 }
 
@@ -102,7 +103,9 @@ export function KidPhotoPanel({ kid, onChanged }) {
     if (!consent) { setErr({ text: 'Please tick the box to agree before adding a photo.' }); return }
     setBusy(true); setErr(null)
     try {
-      await api.uploadKidPhoto(kid.id, file, consent)
+      const ready = await preparePhotoUpload(file)
+      if (ready.error) { setErr({ text: ready.error }); return }
+      await api.uploadKidPhoto(kid.id, ready.blob, consent, ready.type)
       reset()
       await onChanged()
     } catch (x) {
@@ -149,7 +152,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
             <span className="mb-1.5 block text-sm font-bold">Choose a photo</span>
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" onChange={pick} data-testid="kid-photo-input"
               className="block w-full text-sm file:mr-3 file:min-h-[40px] file:rounded-lg file:border-0 file:px-3 file:font-bold" />
-            <span className="mt-1 block text-xs" style={muted}>JPEG, PNG, WebP or HEIC, up to 5 MB. We crop it to a square and remove location and camera details.</span>
+            <span className="mt-1 block text-xs" style={muted}>JPEG, PNG, WebP or HEIC. Large photos are made smaller before upload. We crop it to a square and remove location and camera details.</span>
           </label>
           {preview && <img src={preview} alt="Preview of the chosen photo" className="h-24 w-24 rounded-full object-cover" data-testid="kid-photo-preview" />}
           <label className="flex items-start gap-2 text-sm">

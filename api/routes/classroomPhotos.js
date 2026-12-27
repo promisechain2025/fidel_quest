@@ -4,7 +4,7 @@
    Parent (Bearer JWT, the owning parent only):
      GET    /api/classroom/parents/kids/:id/photo   -> the JPEG (image/jpeg)
      PUT    /api/classroom/parents/kids/:id/photo   body: the image bytes
-            (JPEG, PNG, WebP or HEIC, up to 5 MB), header X-Photo-Consent: yes
+            (JPEG, PNG, WebP or HEIC, up to 4 MB), header X-Photo-Consent: yes
             -> { photo: { hasPhoto, updatedAt, consentAt } }
      DELETE /api/classroom/parents/kids/:id/photo   -> { ok, removed }
    Teacher (Bearer JWT, role teacher, verified email, teacher of :code):

@@ -232,7 +232,7 @@ end (`join.closesAtEnd`), on the server's clock.
 ### Privacy
 
 - A child profile is a first name or nickname, an avatar and an optional age
-  band. No child email, phone, birthday, photo, audio, location or face data.
+  band. No child email, phone, birthday, audio, location or face data. The only photo is the optional student photo below.
 - Parent actions on kid data go to the `auditlog` collection
   (`api/auditStore.js`): who, what, which child, when, and field *names* only,
   never values. The caller's address is stored as a keyed hash.
@@ -270,7 +270,7 @@ server (`npm run dev:classroom`) turns photos on for itself only.
 
 Another family's child answers 404, the same as a missing one.
 
-**Processing.** JPEG, PNG, WebP and HEIC up to 5 MB. The server checks the
+**Processing.** JPEG, PNG, WebP and HEIC. The browser first shrinks the photo (canvas to JPEG, at most 1024 px on the long side, quality 0.85; a HEIC the browser cannot decode is sent as it is), so normal phone photos stay well under the limit. The server accepts up to 4 MB, which stays under the roughly 4.4 MB that fits in Lambda's 6 MB request once a binary body is base64 encoded. The server checks the
 magic bytes, applies the EXIF orientation, crops to a 512 px square and
 re-encodes as JPEG, which drops EXIF, GPS and other metadata. Other types
 get "Please choose a photo in JPEG, PNG, WebP or HEIC format."
@@ -303,4 +303,7 @@ prefix in an existing private bucket, and permission for the API's role to
 
 **Limits.** Lambda caps a request at 6 MB, and binary bodies arrive base64
 encoded (about 4.4 MB of file). Behind Lambda, uploads over that size are
-refused by the platform before the API sees them.
+refused by the platform before the API sees them. The browser shrinks
+photos before upload and the server limit is 4 MB, so this only matters
+for a file the browser could not shrink (for example a very large HEIC).
+Anything over the limit gets "That photo is too large. Try a smaller one.

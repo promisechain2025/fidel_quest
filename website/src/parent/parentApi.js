@@ -87,13 +87,13 @@ export const rosterPhotoUrl = (code, studentId) => photoObjectUrl(`/api/classroo
 
 /** Upload (or replace) a photo. The file goes as raw bytes; consent is a
     header, so nothing about it lands in a URL that a proxy might log. */
-export async function uploadKidPhoto(id, file, consent) {
+export async function uploadKidPhoto(id, file, consent, type = file.type) {
   let res
   try {
     res = await fetch(`${API_URL}/api/classroom/parents/kids/${encodeURIComponent(id)}/photo`, {
       method: 'PUT',
       headers: {
-        'content-type': file.type || 'application/octet-stream',
+        'content-type': type || 'application/octet-stream',
         'x-photo-consent': consent ? 'yes' : 'no',
         ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
       },
@@ -103,7 +103,7 @@ export async function uploadKidPhoto(id, file, consent) {
   const json = await res.json().catch(() => ({}))
   if (res.status === 401) setToken('')
   if (!res.ok) {
-    const err = new Error(res.status === 413 ? 'That photo is too large. Please choose one under 5 MB.' : json.error || `Request failed (${res.status})`)
+    const err = new Error(res.status === 413 ? 'That photo is too large. Try a smaller one.' : json.error || `Request failed (${res.status})`)
     err.status = res.status
     throw err
   }

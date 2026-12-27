@@ -14,13 +14,13 @@
    friendly message. */
 import sharp from 'sharp'
 
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+export const MAX_PHOTO_BYTES = 4 * 1024 * 1024 // under Lambda's ~4.4 MB for binary bodies
 export const PHOTO_SIZE = 512
 export const PHOTO_CONTENT_TYPE = 'image/jpeg'
 const MAX_PIXELS = 50_000_000 // refuse decompression bombs
 
 export const TYPE_MESSAGE = 'Please choose a photo in JPEG, PNG, WebP or HEIC format.'
-export const SIZE_MESSAGE = 'That photo is too large. Please choose one under 5 MB.'
+export const SIZE_MESSAGE = 'That photo is too large. Try a smaller one.'
 export const BROKEN_MESSAGE = 'We could not read that photo. Please try another one.'
 
 const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'])

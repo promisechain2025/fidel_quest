@@ -214,10 +214,10 @@ test('bad types and oversize files are rejected with a friendly message', async 
     assert.equal(r.status, 415, type + ': ' + JSON.stringify(r.body))
     assert.match(r.body.error, /JPEG, PNG, WebP or HEIC/)
   }
-  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(5 * 1024 * 1024)])
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(4 * 1024 * 1024)])
   const over = await upload(parent, kid.id, big)
   assert.equal(over.status, 413)
-  assert.match(over.body.error, /under 5 MB/)
+  assert.equal(over.body.error, 'That photo is too large. Try a smaller one.')
   assert.equal((await photoStorage().list()).length, 0)
 })
 
