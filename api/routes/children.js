@@ -7,7 +7,7 @@
    33-family mastery mask). Deleting a child deletes their snapshots. */
 import { Router } from 'express'
 import { store } from '../store.js'
-import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { requireAuth, requireVerified, requireVerifiedParentWrite, rateLimit, str } from '../middleware.js'
 import { cleanKidProfile, MAX_KIDS } from '../kidProfile.js'
 import { audit } from '../auditStore.js'
 import { removeChildFromClasses, renameChildInClasses } from '../classroomService.js'
@@ -25,7 +25,7 @@ router.get('/children', requireAuth, limit, async (req, res, next) => {
   try { res.json({ children: await store.listChildren(req.user.id) }) } catch (err) { next(err) }
 })
 
-router.post('/children', requireAuth, limit, async (req, res, next) => {
+router.post('/children', requireAuth, requireVerifiedParentWrite, limit, async (req, res, next) => {
   try {
     const { value, error } = cleanKidProfile(req.body)
     if (error) return res.status(400).json({ error })
@@ -37,7 +37,7 @@ router.post('/children', requireAuth, limit, async (req, res, next) => {
 })
 
 /** Edit the parent-controlled profile fields: name, avatar, age band. */
-router.patch('/children/:id', requireAuth, limit, async (req, res, next) => {
+router.patch('/children/:id', requireAuth, requireVerifiedParentWrite, limit, async (req, res, next) => {
   try {
     const { value, error } = cleanKidProfile(req.body, { partial: true })
     if (error) return res.status(400).json({ error })
@@ -51,7 +51,7 @@ router.patch('/children/:id', requireAuth, limit, async (req, res, next) => {
   } catch (err) { next(err) }
 })
 
-router.delete('/children/:id', requireAuth, limit, async (req, res, next) => {
+router.delete('/children/:id', requireAuth, requireVerifiedParentWrite, limit, async (req, res, next) => {
   try {
     const owned = await store.findChild(req.user.id, req.params.id)
     if (!owned) return res.status(404).json({ error: 'Child not found' })
@@ -109,7 +109,7 @@ router.post('/teachers/:id/reviews', requireAuth, requireVerified, limit, async 
 })
 
 /** Save a decoded Progress Card. One per child per day (idempotent). */
-router.post('/children/:id/snapshots', requireAuth, limit, async (req, res, next) => {
+router.post('/children/:id/snapshots', requireAuth, requireVerifiedParentWrite, limit, async (req, res, next) => {
   try {
     const child = await store.findChild(req.user.id, req.params.id)
     if (!child) return res.status(404).json({ error: 'Child not found' })

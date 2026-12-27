@@ -126,7 +126,7 @@ export default function Alphabet() {
             </p>
             {sel.fam.word && (
               <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
-                {t('alWord', 'First word:')} <span className="geez font-black" style={{ color: 'var(--ink)' }}>{sel.fam.word.geez}</span> - {sel.fam.word.latin}, "{sel.fam.word.meaning}"
+                {t('alWord', 'First word:')} <span className="geez font-black" style={{ color: 'var(--ink)' }}>{sel.fam.word.geez}</span> - {sel.fam.word.latin}, &quot;{sel.fam.word.meaning}&quot;
               </p>
             )}
             <div className="mt-5">

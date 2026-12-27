@@ -18,7 +18,7 @@ export default function Privacy() {
       <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: October 2026</p>
 
       <P>
-        eGeez ("we", "us") is a learning home for the Amharic and Tigrinya
+        eGeez (&quot;we&quot;, &quot;us&quot;) is a learning home for the Amharic and Tigrinya
         writing systems and, increasingly, other subjects. This policy explains
         what we collect, why, and the choices you have. We collect as little as
         possible, we never sell your data, and we run no advertising.
@@ -27,10 +27,10 @@ export default function Privacy() {
       <H2>The eGeez app collects nothing</H2>
       <P>
         The eGeez learning game is fully offline. It has no accounts and makes
-        no network calls. A child's progress and settings live only in that
-        device's local storage. Nothing leaves the device unless a grown-up
-        deliberately shares something - for example, tapping "Share progress
-        report" or "Share Anbessa," which creates a link or image that you, and
+        no network calls. A child&apos;s progress and settings live only in that
+        device&apos;s local storage. Nothing leaves the device unless a grown-up
+        deliberately shares something - for example, tapping &quot;Share progress
+        report&quot; or &quot;Share Anbessa,&quot; which creates a link or image that you, and
         only you, choose to send. We run no ads, analytics, or third-party
         trackers inside the app.
       </P>
@@ -54,19 +54,19 @@ export default function Privacy() {
         <LI><b>Waitlist and contact forms:</b> your email (and name/message where provided).</LI>
       </ul>
 
-      <H2>Children's data</H2>
+      <H2>Children&apos;s data</H2>
       <P>
         We deliberately minimize this. There are no child accounts. The only
         child information we hold is what a parent enters in their own dashboard
         - a first name or nickname, an optional avatar, an optional age range,
-        and learning counts - all under the parent's control. If a parent joins
+        and learning counts - all under the parent&apos;s control. If a parent joins
         a child to a class, the class teacher sees that first name or nickname
-        and the child's class practice and homework results. A parent may also
+        and the child&apos;s class practice and homework results. A parent may also
         choose to add one photo of their child so the teacher can recognise
-        them. The photo is optional, needs the parent's agreement, is stored
+        them. The photo is optional, needs the parent&apos;s agreement, is stored
         without location or camera details, and only that parent and the
-        child's class teacher can see it. It is never public and never shown in
-        the kids' app. A parent can remove the photo, or delete a child profile
+        child&apos;s class teacher can see it. It is never public and never shown in
+        the kids&apos; app. A parent can remove the photo, or delete a child profile
         and all of its saved snapshots and photo, at any time from the parent
         dashboard. We do not knowingly collect personal information directly
         from children.
@@ -85,7 +85,7 @@ export default function Privacy() {
         Only the service providers needed to operate: our email delivery provider (transactional email), and our
         hosting provider [hosting region / provider]. They process data on our
         behalf under their own terms. We share your contact details with a
-        teacher (or a teacher's with you) only at the moment an introduction is
+        teacher (or a teacher&apos;s with you) only at the moment an introduction is
         accepted. We disclose data if required by law.
       </P>
 
@@ -109,7 +109,7 @@ export default function Privacy() {
       <P>We keep account data while your account is active and delete it on request or after prolonged inactivity. Form submissions are kept only as long as needed to respond.</P>
 
       <H2>Changes</H2>
-      <P>We will update this page and its "last updated" date when our practices change.</P>
+      <P>We will update this page and its &quot;last updated&quot; date when our practices change.</P>
 
       <H2>Contact</H2>
       <P>

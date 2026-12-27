@@ -170,7 +170,7 @@ describe('ParentSignIn', () => {
     expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('current-password')
     fill('Username or email', 'demoparent'); fill('Password', 'demo-password-2027')
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('button', { name: 'One moment...' })).toHaveProperty('disabled', true)
+    expect(await screen.findByRole('button', { name: 'One moment…' })).toHaveProperty('disabled', true)
     expect(onDone).not.toHaveBeenCalled()
     release()
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
@@ -255,7 +255,7 @@ describe('ParentDashboard', () => {
     routes['GET /api/auth/me'] = json(200, ME)
     routes['GET /api/classroom/parents/kids'] = json(200, { kids: [{ ...KID_A, classCount: 1 }, { ...KID_B, classCount: 0 }] })
     render(<ParentDashboard onSignedOut={vi.fn()} />)
-    expect(screen.getByRole('status').textContent).toBe('Loading your children...')
+    expect(screen.getByRole('status').textContent).toBe('Loading your children…')
     const list = await screen.findByTestId('kid-list')
     expect(within(list).getAllByRole('button').map((b) => b.textContent.replace(/\s+/g, ' '))).toEqual(['Demo Kid AAges 6 to 7 · 1 classView', 'ZDemo Kid BAge not given · 0 classesView']) // Z = the zebra avatar initial (aria-hidden)
     expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids'])
@@ -292,7 +292,7 @@ describe('ParentDashboard', () => {
     expect(await screen.findByTestId('kid-list')).toBeTruthy()
   })
 
-  it('server error: an alert with retry; a teacher account is told where to go, with no retry loop', async () => {
+  it('server error: an alert with retry, including a 403', async () => {
     routes['GET /api/auth/me'] = json(200, ME)
     routes['GET /api/classroom/parents/kids'] = json(500, { error: 'Something went wrong' })
     const { unmount } = render(<ParentDashboard onSignedOut={vi.fn()} />)
@@ -301,8 +301,8 @@ describe('ParentDashboard', () => {
     unmount()
     routes['GET /api/classroom/parents/kids'] = json(403, { error: 'Parent account required' })
     render(<ParentDashboard onSignedOut={vi.fn()} />)
-    expect((await screen.findByRole('alert')).textContent).toMatch(/This page is for parent accounts/)
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBe(null)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Parent account required/)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
 
@@ -346,7 +346,7 @@ describe('KidDetails', () => {
   it('shows the profile, progress, class schedule (Ethiopian date first) and the class link', async () => {
     routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
     mount()
-    expect(screen.getByRole('status').textContent).toBe('Loading this profile...')
+    expect(screen.getByRole('status').textContent).toBe('Loading this profile…')
     const details = await screen.findByTestId('kid-details')
     expect(within(details).getByRole('heading', { level: 2 }).textContent).toBe('Demo Kid A')
     expect(details.textContent).toContain('Ages 6 to 7 · Anbessa the lion')

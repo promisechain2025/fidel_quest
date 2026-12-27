@@ -66,6 +66,9 @@ test('lambda handler returns a student photo as base64 image bytes, not a corrup
     const reg = await call('POST', '/api/auth/register', { body: { name: 'Lambda Parent', email: 'lambda-photo@example.com', password: 'password123', role: 'parent' } })
     assert.equal(reg.statusCode, 201)
     const token = JSON.parse(reg.body).token
+    // Parent writes need a confirmed email while the classroom is on.
+    const { store } = await import('../store.js')
+    assert.equal((await call('POST', '/api/auth/verify', { body: { token: store._peekVerifyToken('lambda-photo@example.com') } })).statusCode, 200)
     const kid = JSON.parse((await call('POST', '/api/children', { token, body: { name: 'Kid' } })).body).child
     const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#c33' } }).png().toBuffer()
     const put = await call('PUT', `/api/classroom/parents/kids/${kid.id}/photo`, { token, body: png, raw: true, headers: { 'content-type': 'image/png', 'x-photo-consent': 'yes' } })

@@ -13,14 +13,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import Seo from '../Seo.jsx'
 import { API_URL } from '../config.js'
-import { signedIn } from '../auth.js'
+import { signedIn, signOut } from '../auth.js'
 import { classroomEnabled } from '../parent/parentApi.js'
 import ParentDashboard, { ParentSignIn } from '../parent/ParentArea.jsx'
+import { ResetPassword, resetTokenFromHash } from '../parent/ParentAccount.jsx'
 
 export default function Parent({ fallback = null }) {
   // null = still asking the server; true / false = decided.
   const [on, setOn] = useState(API_URL ? null : false)
   const [authed, setAuthed] = useState(signedIn)
+  // The emailed reset link opens /parent#reset=<token>.
+  const [resetToken, setResetToken] = useState(resetTokenFromHash)
   useEffect(() => {
     if (!API_URL) return undefined
     let alive = true
@@ -39,7 +42,9 @@ export default function Parent({ fallback = null }) {
         {authed ? 'Profiles, progress and classes for each child.' : 'Manage your children\'s profiles and see their classes and progress.'}
       </p>
       <div className="mt-6">
-        {authed ? <ParentDashboard onSignedOut={signedOut} /> : <ParentSignIn onDone={() => setAuthed(true)} />}
+        {resetToken ? (
+          <ResetPassword token={resetToken} onDone={() => { window.history.replaceState(null, '', window.location.pathname); signOut(); setResetToken(''); setAuthed(false) }} />
+        ) : authed ? <ParentDashboard onSignedOut={signedOut} /> : <ParentSignIn onDone={() => setAuthed(true)} />}
       </div>
     </div>
   )

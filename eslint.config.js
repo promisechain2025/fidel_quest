@@ -5,9 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  // website/ and api/ are independent deliverables with their own tooling;
-  // the root lint covers the app only.
-  { ignores: ['dist', 'dev-dist', 'coverage', 'android', 'ios', 'server', 'website', 'api'] },
+  // The website and the API are linted too (their build output is not).
+  { ignores: ['dist', 'dev-dist', 'coverage', 'android', 'ios', 'server', 'website/dist', '**/node_modules'] },
   {
     files: ['**/*.{js,jsx}'],
     ...js.configs.recommended,

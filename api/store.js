@@ -41,6 +41,15 @@ function buildModels() {
     demo: { type: Boolean, default: false }, // seeded fake data (scripts/seedClassroom.js)
   }, { timestamps: true })
   user.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: 'string' } } })
+  // Password reset links: only the SHA-256 of the emailed token is stored.
+  // A TTL index drops rows once they expire.
+  const passwordReset = new mongoose.Schema({
+    userId: { type: String, required: true, index: true },
+    tokenHash: { type: String, required: true, unique: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  }, { timestamps: true, collection: 'passwordresets' })
+  passwordReset.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
   const teacherApplication = new mongoose.Schema({
     name: String, email: String, languages: [String],
     // `subjectTags`: structured taxonomy ids (filterable board facet).
@@ -108,11 +117,12 @@ function buildModels() {
     Snapshot: mongoose.models.Snapshot || mongoose.model('Snapshot', snapshot),
     Review: mongoose.models.Review || mongoose.model('Review', review),
     IntroRequest: mongoose.models.IntroRequest || mongoose.model('IntroRequest', introRequest),
+    PasswordReset: mongoose.models.PasswordReset || mongoose.model('PasswordReset', passwordReset),
   }
 }
 
 /* ---- in-memory backend ---- */
-const mem = { users: [], teacherApplications: [], waitlistEntries: [], contactMessages: [], orders: [], children: [], snapshots: [], reviews: [], intros: [], seq: 0 }
+const mem = { users: [], teacherApplications: [], waitlistEntries: [], contactMessages: [], orders: [], children: [], snapshots: [], reviews: [], intros: [], resets: [], seq: 0 }
 const clone = (o) => JSON.parse(JSON.stringify(o))
 const pickChild = (c) => ({ id: String(c._id), name: c.name, teacherId: c.teacherId || '', teacherSince: c.teacherSince || '', avatar: c.avatar || '', ageBand: c.ageBand || '' })
 const memDoc = (data) => ({ ...data, _id: String(++mem.seq), createdAt: new Date().toISOString() })
@@ -535,10 +545,81 @@ export const store = {
     return rows.map((i) => ({ id: String(i._id), childName: i.childName, message: i.message, status: i.status }))
   },
 
+  /* ---- password reset (hashed, single use, short-lived) ---- */
+  /** Store a new reset token hash for the user. Earlier unused tokens for
+      the same user are dropped, so only the newest link works. */
+  async createPasswordReset(userId, tokenHash, expiresAt) {
+    const uid = String(userId)
+    if (useMongo) {
+      await M.PasswordReset.deleteMany({ userId: uid, usedAt: null })
+      await M.PasswordReset.create({ userId: uid, tokenHash, expiresAt })
+      return
+    }
+    mem.resets = mem.resets.filter((r) => !(r.userId === uid && !r.usedAt))
+    mem.resets.push({ userId: uid, tokenHash, expiresAt: new Date(expiresAt), usedAt: null })
+  },
+  /** Spend a reset token: single use, and only before it expires. The find
+      and the mark are one atomic step. Returns the userId or null. */
+  async consumePasswordReset(tokenHash, now = new Date()) {
+    if (!tokenHash) return null
+    if (useMongo) {
+      const r = await M.PasswordReset.findOneAndUpdate(
+        { tokenHash, usedAt: null, expiresAt: { $gt: now } },
+        { $set: { usedAt: now } },
+        { new: true },
+      ).lean()
+      return r ? r.userId : null
+    }
+    const r = mem.resets.find((x) => x.tokenHash === tokenHash && !x.usedAt && x.expiresAt > now)
+    if (!r) return null
+    r.usedAt = now
+    return r.userId
+  },
+  /** After a reset, the address is proven: mark it verified. */
+  async markEmailVerified(id) {
+    if (useMongo) { await M.User.findByIdAndUpdate(id, { emailVerified: true, verifyToken: '' }).catch(() => {}); return }
+    const u = mem.users.find((x) => x._id === String(id))
+    if (u) { u.emailVerified = true; u.verifyToken = '' }
+  },
+
+  /* ---- account deletion ---- */
+  /** Delete the account row and everything keyed by this parent: reset
+      tokens, introduction requests and reviews. Children, seats and photos
+      are removed by the route before this (see routes/account.js). */
+  async deleteParentAccount(id) {
+    const uid = String(id)
+    if (useMongo) {
+      await Promise.all([
+        M.PasswordReset.deleteMany({ userId: uid }),
+        M.IntroRequest.deleteMany({ parentId: uid }),
+        M.Review.deleteMany({ parentId: uid }),
+        M.Snapshot.deleteMany({ parentId: uid }),
+        M.Child.deleteMany({ parentId: uid }),
+      ])
+      const r = await M.User.deleteOne({ _id: uid }).catch(() => ({ deletedCount: 0 }))
+      return r.deletedCount > 0
+    }
+    mem.resets = mem.resets.filter((r) => r.userId !== uid)
+    mem.intros = mem.intros.filter((i) => i.parentId !== uid)
+    mem.reviews = mem.reviews.filter((r) => r.parentId !== uid)
+    mem.snapshots = mem.snapshots.filter((s) => s.parentId !== uid)
+    mem.children = mem.children.filter((c) => c.parentId !== uid)
+    const before = mem.users.length
+    mem.users = mem.users.filter((u) => u._id !== uid)
+    return mem.users.length < before
+  },
+  /** Reviews this parent wrote (for the data export). */
+  async listReviewsByParent(parentId) {
+    const rows = useMongo
+      ? await M.Review.find({ parentId }).lean()
+      : mem.reviews.filter((r) => r.parentId === parentId)
+    return rows.map((r) => ({ teacherId: String(r.teacherId), stars: r.stars, comment: r.comment || '', commentStatus: r.commentStatus || '' }))
+  },
+
   /* test helpers - memory backend only */
   _peekVerifyToken(email) {
     const e = String(email).toLowerCase().trim()
     return mem.users.find((u) => u.email === e)?.verifyToken || ''
   },
-  _reset() { mem.users = []; mem.teacherApplications = []; mem.waitlistEntries = []; mem.contactMessages = []; mem.orders = []; mem.children = []; mem.snapshots = []; mem.reviews = []; mem.intros = []; mem.seq = 0 },
+  _reset() { mem.users = []; mem.teacherApplications = []; mem.waitlistEntries = []; mem.contactMessages = []; mem.orders = []; mem.children = []; mem.snapshots = []; mem.reviews = []; mem.intros = []; mem.resets = []; mem.seq = 0 },
 }

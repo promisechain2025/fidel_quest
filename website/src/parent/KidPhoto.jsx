@@ -162,7 +162,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
           {err && <p role="alert" className="text-sm font-bold" style={{ color: 'var(--danger)' }} data-testid="kid-photo-error">{err.text}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btn} style={{ background: 'var(--go-deep)', color: '#fff', border: '2px solid var(--go-deep)' }} disabled={busy || !file || !consent} onClick={save}>
-              {busy ? 'Saving...' : 'Save photo'}
+              {busy ? 'Saving…' : 'Save photo'}
             </button>
             <button type="button" className={btn} style={{ border: '2px solid var(--line)' }} disabled={busy} onClick={reset}>Cancel</button>
           </div>
@@ -174,7 +174,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
           <p className="text-sm font-bold">Remove {kid.name}&apos;s photo? It is deleted, and teachers will see {kid.name}&apos;s avatar instead.</p>
           {err && <p role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--danger)' }}>{err.text}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={btn} style={{ border: '2px solid var(--danger)', color: 'var(--danger)' }} disabled={busy} onClick={remove}>{busy ? 'Removing...' : 'Yes, remove photo'}</button>
+            <button type="button" className={btn} style={{ border: '2px solid var(--danger)', color: 'var(--danger)' }} disabled={busy} onClick={remove}>{busy ? 'Removing…' : 'Yes, remove photo'}</button>
             <button type="button" className={btn} style={{ border: '2px solid var(--line)' }} disabled={busy} onClick={reset}>Keep photo</button>
           </div>
         </div>

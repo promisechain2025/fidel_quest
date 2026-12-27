@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken'
 import config from '../config.js'
 import { store } from '../store.js'
 import { sendTo } from '../mailer.js'
-import { requireAuth, rateLimit, isEmail, str } from '../middleware.js'
+import { requireAuth, requireVerifiedParentWrite, rateLimit, isEmail, str } from '../middleware.js'
 
 const router = Router()
 
@@ -118,7 +118,7 @@ router.post('/resend-verification', requireAuth, verifyLimit, async (req, res, n
 })
 
 /** Set or clear ('') the signed-in account's username. */
-router.put('/username', requireAuth, authLimit, async (req, res, next) => {
+router.put('/username', requireAuth, requireVerifiedParentWrite, authLimit, async (req, res, next) => {
   try {
     const username = cleanUsername(req.body?.username)
     if (username && !USERNAME_RE.test(username)) return res.status(400).json({ error: 'A username is 3 to 24 letters, digits or underscores, starting with a letter' })

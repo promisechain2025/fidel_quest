@@ -30,24 +30,24 @@ export default function Terms() {
         with a teacher.
       </P>
 
-      <H2>What "vetted" means - and does not</H2>
+      <H2>What &quot;vetted&quot; means - and does not</H2>
       <P>
-        We review each teacher's application before it appears on the board and
+        We review each teacher&apos;s application before it appears on the board and
         check the information they provide. We do not run formal background
         checks or verify credentials independently. Ratings and progress figures
         on the board are reported by families, gated on a real introduction, but
         are not independently audited. You are responsible for meeting a teacher,
         using your own judgment, and supervising your child. eGeez does not
-        guarantee any teacher's conduct, quality, or results.
+        guarantee any teacher&apos;s conduct, quality, or results.
       </P>
 
       <H2>Teacher-run classes (bring your own students)</H2>
       <P>
-        A teacher may use the app's built-in classroom tools to teach their
+        A teacher may use the app&apos;s built-in classroom tools to teach their
         own students - a class they already run, such as a community or
         weekend school. In that case eGeez provides software only: we do not
         introduce, vet, or supervise those students, and the class stays on
-        the teacher's device. The teacher is solely responsible for that
+        the teacher&apos;s device. The teacher is solely responsible for that
         class - including obtaining any parental consent required to enroll a
         child, safeguarding, conduct, and compliance with local law. eGeez is
         not a party to, and not responsible for, teacher-run classes.
@@ -77,7 +77,7 @@ export default function Terms() {
         profiles (one-time, one per additional child, up to six), also sold only
         through the App Store or Google Play and restorable with Restore purchases.
         There are no subscriptions, unlock codes, or purchases on this website. All
-        purchases are governed by the store's terms, and refunds are requested
+        purchases are governed by the store&apos;s terms, and refunds are requested
         through the store under its refund policy. If something is not working,
         contact us and we will help.
       </P>
@@ -99,7 +99,7 @@ export default function Terms() {
 
       <H2>Disclaimers and liability</H2>
       <P>
-        The service is provided "as is," without warranties of any kind,
+        The service is provided &quot;as is,&quot; without warranties of any kind,
         including any guarantee of learning outcomes. To the fullest extent
         permitted by law, eGeez and its operators are not liable for indirect or
         consequential damages, and our total liability is limited to the amount

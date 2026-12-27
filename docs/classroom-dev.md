@@ -307,3 +307,42 @@ refused by the platform before the API sees them. The browser shrinks
 photos before upload and the server limit is 4 MB, so this only matters
 for a file the browser could not shrink (for example a very large HEIC).
 Anything over the limit gets "That photo is too large. Try a smaller one.
+
+## Parent account recovery, export and deletion
+
+All behind `classroom.enabled` (404 while it is off):
+
+- `POST /api/auth/forgot {email}` always answers the same 200 message. If the
+  address has an account, it emails `/parent#reset=<token>`. The token is 32
+  random bytes, stored only as SHA-256, single use, valid 30 minutes; a new
+  request replaces the older link. Limited to 5 requests per 15 minutes per
+  address. Mail uses the existing mailer (`EMAIL_USER`/`EMAIL_PASS`); with no
+  SMTP set it is logged to the console (dev only).
+- `POST /api/auth/reset {token, password}` sets the new password and marks
+  the email verified.
+- `GET /api/auth/export` downloads the signed-in parent's data as JSON.
+- `DELETE /api/auth/account {password}` deletes a parent account with its
+  children, class seats, roster rows, link codes, photos (GridFS, S3 or
+  folder), progress, intros, reviews and reset tokens.
+
+While the classroom is on, parent write actions (children, snapshots,
+username, class seats, link codes, photos) need a confirmed email, like
+teacher actions.
+
+## Rate limits and TRUST_PROXY
+
+With `MONGO_URI` set, rate-limit counters are kept in the `ratelimits`
+collection (TTL index on `resetAt`), so all Lambda containers share one
+budget. Without it (dev, tests) they are in memory. If the database call
+fails, the container falls back to its own in-memory counters.
+
+`TRUST_PROXY` decides which address a limit is counted against:
+
+- Unset (default): trust no proxy; `req.ip` is the direct peer. Safe when
+  clients reach the API directly.
+- Behind exactly one proxy (CloudFront/API Gateway, nginx, Fly): set
+  `TRUST_PROXY=1`, so the client address comes from `X-Forwarded-For`.
+- If it is unset behind a proxy, every caller shares the proxy's address and
+  one busy client can exhaust the limit for everyone. If it is set with no
+  proxy in front, a client can send its own `X-Forwarded-For` and get a fresh
+  budget on every request.

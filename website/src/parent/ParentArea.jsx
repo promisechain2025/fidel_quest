@@ -23,6 +23,7 @@ import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS
 import { ethiopicLabel, gregorianLabel, localStamp, clockLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
 import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
+import { ForgotPassword, VerifyEmailNotice, AccountPanel } from './ParentAccount.jsx'
 
 const muted = { color: 'var(--muted)' }
 const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]' // 16px: no iOS zoom on focus
@@ -98,6 +99,7 @@ export function KidAvatar({ avatar, size = 48 }) {
     will slot in later: each method ends in api.startSession(token). */
 export function ParentSignIn({ onDone }) {
   const [mode, setMode] = useState('signin')
+  const [forgot, setForgot] = useState(false)
   const [f, setF] = useState({ name: '', email: '', username: '', login: '', password: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -121,6 +123,7 @@ export function ParentSignIn({ onDone }) {
     } finally { setBusy(false) }
   }
   const signup = mode === 'signup'
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
   return (
     <Panel className="mx-auto max-w-md" data-testid="parent-signin">
       <h2 className="text-xl font-black">{signup ? 'Create a parent account' : 'Sign in'}</h2>
@@ -143,11 +146,16 @@ export function ParentSignIn({ onDone }) {
           <input required type="password" minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} className={inputCls} style={inputStyle} value={f.password} onChange={set('password')} />
         </Field>
         {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
-        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment...' : signup ? 'Create account' : 'Sign in'}</Btn>
+        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
       <button type="button" className="mt-4 min-h-[44px] text-sm font-bold underline" onClick={() => { setErr(null); setMode(signup ? 'signin' : 'signup') }}>
         {signup ? 'I already have an account' : 'New here? Create a parent account'}
       </button>
+      {!signup && (
+        <button type="button" className="block min-h-[44px] text-sm font-bold underline" onClick={() => { setErr(null); setForgot(true) }}>
+          Forgot your password?
+        </button>
+      )}
     </Panel>
   )
 }
@@ -192,7 +200,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
       </Field>
       {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
       <div className="flex flex-wrap gap-2">
-        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving...' : initial ? 'Save changes' : 'Add child'}</Btn>
+        <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add child'}</Btn>
         {onCancel && <Btn onClick={onCancel} disabled={busy}>Cancel</Btn>}
       </div>
     </form>
@@ -321,7 +329,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                   : 'Make a one-time code and type it into the eGeez app on your child\'s device.'}
             </p>
             <Btn className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
-              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code...' : 'Make a new code'}
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : 'Make a new code'}
             </Btn>
           </>
         )}
@@ -334,7 +342,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           <div className="rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }}>
             <p className="text-sm font-bold">Take {kid.name} out of {cls.name}? Their class practice record is removed. Lesson progress in the app stays.</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Btn tone="danger" disabled={busy === 'leave'} onClick={() => run('leave', async () => { await api.leaveClass(kid.id, cls.code); onChanged() })}>{busy === 'leave' ? 'Leaving...' : 'Yes, leave class'}</Btn>
+              <Btn tone="danger" disabled={busy === 'leave'} onClick={() => run('leave', async () => { await api.leaveClass(kid.id, cls.code); onChanged() })}>{busy === 'leave' ? 'Leaving…' : 'Yes, leave class'}</Btn>
               <Btn onClick={() => setConfirmLeave(false)}>Keep the class</Btn>
             </div>
           </div>
@@ -362,7 +370,7 @@ function JoinClassForm({ kid, onJoined }) {
   return (
     <form onSubmit={submit} className="grid gap-3 sm:flex sm:items-end" data-testid="join-class">
       <div className="flex-1"><Field label="Class code from the teacher"><input maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} className={`${inputCls} font-black tracking-widest`} style={inputStyle} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field></div>
-      <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining...' : 'Join class'}</Btn>
+      <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining…' : 'Join class'}</Btn>
       {err && <div className="sm:basis-full"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
     </form>
   )
@@ -392,7 +400,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   useEffect(() => { alive.current = true; load(false); return () => { alive.current = false } }, [load])
 
   const back = <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> All children</button>
-  if (state.phase === 'loading') return <div>{back}<Loading>Loading this profile...</Loading></div>
+  if (state.phase === 'loading') return <div>{back}<Loading>Loading this profile…</Loading></div>
   if (state.phase === 'error') {
     return <div>{back}<div className="mt-3"><ErrorNote offline={state.offline} onRetry={state.notFound ? undefined : () => load(false)}>{state.notFound ? 'This child profile is no longer here.' : state.text}</ErrorNote></div></div>
   }
@@ -477,20 +485,18 @@ export default function ParentDashboard({ onSignedOut }) {
     } catch (x) {
       if (!alive.current) return
       if (api.isSignedOut(x)) { onSignedOut(); return }
-      setState({ phase: 'error', offline: api.isOffline(x), forbidden: x?.status === 403, text: humanError(x, 'Could not load your children.') })
+      setState({ phase: 'error', offline: api.isOffline(x), text: humanError(x, 'Could not load your children.') })
     }
   }, [onSignedOut])
   useEffect(() => { alive.current = true; load(); return () => { alive.current = false } }, [load])
   const signOut = () => { api.endSession(); onSignedOut() }
   const signOutBtn = <Btn onClick={signOut}><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out</Btn>
 
-  if (state.phase === 'loading') return <Loading>Loading your children...</Loading>
+  if (state.phase === 'loading') return <Loading>Loading your children…</Loading>
   if (state.phase === 'error') {
     return (
       <div className="grid gap-3" data-testid="dashboard-error">
-        <ErrorNote offline={state.offline} onRetry={state.forbidden ? undefined : load}>
-          {state.forbidden ? 'This page is for parent accounts. Teachers manage classes on the teacher dashboard.' : state.text}
-        </ErrorNote>
+        <ErrorNote offline={state.offline} onRetry={load}>{state.text}</ErrorNote>
         <div>{signOutBtn}</div>
       </div>
     )
@@ -501,6 +507,7 @@ export default function ParentDashboard({ onSignedOut }) {
         <p className="text-sm" style={muted}>Signed in as <strong style={{ color: 'var(--ink)' }}>{state.me?.username || state.me?.name || 'parent'}</strong></p>
         {signOutBtn}
       </div>
+      <VerifyEmailNotice me={state.me} onRefresh={load} />
       {view.name === 'list' && <KidList kids={state.kids} onOpen={(id) => setView({ name: 'kid', id })} onAdd={() => setView({ name: 'add' })} />}
       {view.name === 'add' && (
         <Panel>
@@ -509,6 +516,7 @@ export default function ParentDashboard({ onSignedOut }) {
         </Panel>
       )}
       {view.name === 'kid' && <KidDetails kidId={view.id} onBack={() => { setView({ name: 'list' }); load() }} onRemoved={() => { setView({ name: 'list' }); load() }} onSignedOut={onSignedOut} />}
+      {view.name === 'list' && <AccountPanel onDeleted={onSignedOut} />}
     </div>
   )
 }

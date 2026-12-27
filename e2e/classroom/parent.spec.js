@@ -136,7 +136,7 @@ test('empty, loading, offline and error states of the dashboard', async ({ page,
   const held = new Promise((r) => { release = r })
   await page.route('**/api/classroom/parents/kids', async (route) => { await held; await route.continue() })
   await page.reload()
-  await expect(page.getByRole('status')).toHaveText('Loading your children...')
+  await expect(page.getByRole('status')).toHaveText('Loading your children…')
   await shot(page, 'web-15-dashboard-loading')
   release()
   await expect(page.getByTestId('kids-empty')).toBeVisible()

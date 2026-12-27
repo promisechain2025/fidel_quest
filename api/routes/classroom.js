@@ -36,7 +36,7 @@ import { store } from '../store.js'
 import { practiceStore, sha256 } from '../practiceStore.js'
 import { classroomStore, MAX_SESSIONS } from '../classroomStore.js'
 import { appConfigStore } from '../appConfigStore.js'
-import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
+import { requireAuth, requireVerified, requireVerifiedParentWrite, rateLimit, str } from '../middleware.js'
 import { audit } from '../auditStore.js'
 import { cleanMeeting, isTimeZone, DAY_RE, PROVIDER_LABELS } from '../schedule.js'
 import { issueLinkCode, normalizeLinkCode, removeEnrollment, nextClassView, rosterName } from '../classroomService.js'
@@ -149,7 +149,7 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
   } catch (err) { next(err) }
 })
 
-router.post('/parents/kids/:id/classes', requireAuth, enrollLimit, async (req, res, next) => {
+router.post('/parents/kids/:id/classes', requireAuth, requireVerifiedParentWrite, enrollLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const code = classCodeOf(req.body?.code)
@@ -170,7 +170,7 @@ router.post('/parents/kids/:id/classes', requireAuth, enrollLimit, async (req, r
   } catch (err) { next(err) }
 })
 
-router.post('/parents/kids/:id/classes/:code/link-code', requireAuth, enrollLimit, async (req, res, next) => {
+router.post('/parents/kids/:id/classes/:code/link-code', requireAuth, requireVerifiedParentWrite, enrollLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const enrollment = await classroomStore.findEnrollment(kid.id, classCodeOf(req.params.code))
@@ -181,7 +181,7 @@ router.post('/parents/kids/:id/classes/:code/link-code', requireAuth, enrollLimi
   } catch (err) { next(err) }
 })
 
-router.delete('/parents/kids/:id/classes/:code', ...parent, async (req, res, next) => {
+router.delete('/parents/kids/:id/classes/:code', requireAuth, requireVerifiedParentWrite, parentLimit, async (req, res, next) => {
   try {
     const kid = await ownKid(req, res); if (!kid) return
     const enrollment = await classroomStore.findEnrollment(kid.id, classCodeOf(req.params.code))
