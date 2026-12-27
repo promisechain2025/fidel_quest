@@ -4,6 +4,27 @@
 // dev, set it in production).
 import crypto from 'node:crypto'
 
+// CLASSROOM_ENABLED: unset = no opinion (the stored app config or the
+// built-in default, OFF, decides). Only explicit on/off words count, so a
+// typo can never switch the classroom on.
+export function parseFlag(raw) {
+  const v = String(raw ?? '').trim().toLowerCase()
+  if (['1', 'true', 'yes', 'on'].includes(v)) return true
+  if (['0', 'false', 'no', 'off'].includes(v)) return false
+  if (v === '') return null
+  throw new Error('CLASSROOM_ENABLED must be one of: 1, true, yes, on, 0, false, no, off')
+}
+
+// APP_CONFIG_DEFAULTS: a JSON object of app-config keys (appConfigStore.js).
+// Malformed JSON fails at boot instead of silently running on other values.
+export function parseJsonObject(raw, name) {
+  if (!raw || !String(raw).trim()) return {}
+  let obj
+  try { obj = JSON.parse(raw) } catch { throw new Error(`${name} must be valid JSON`) }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error(`${name} must be a JSON object`)
+  return obj
+}
+
 export default {
   port: Number(process.env.PORT || 8788),
   mongoURI: process.env.MONGO_URI || '',
@@ -22,4 +43,17 @@ export default {
     pass: process.env.EMAIL_PASS || '',
     notifyTo: process.env.NOTIFY_EMAIL || process.env.EMAIL_USER || '',
   },
+  // eGeez Classroom (docs/classroom-dev.md). All optional in dev; nothing
+  // here is used by a live code path yet except the two classroom values.
+  classroom: {
+    enabled: parseFlag(process.env.CLASSROOM_ENABLED),
+    appConfigDefaults: parseJsonObject(process.env.APP_CONFIG_DEFAULTS, 'APP_CONFIG_DEFAULTS'),
+  },
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+    connectClientId: process.env.STRIPE_CONNECT_CLIENT_ID || '',
+  },
+  sesFrom: process.env.SES_FROM || '',
+  refreshCookieDomain: process.env.REFRESH_COOKIE_DOMAIN || '',
 }

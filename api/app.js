@@ -10,6 +10,7 @@ import introRoutes from './routes/intros.js'
 import practiceRoutes from './routes/practice.js'
 import repcodeRoutes from './routes/repcodes.js'
 import { store } from './store.js'
+import { appConfigStore } from './appConfigStore.js'
 
 export function createApp() {
   const app = express()
@@ -36,6 +37,14 @@ export function createApp() {
   app.use(express.json({ limit: '32kb' }))
 
   app.get('/healthz', (_req, res) => res.json({ ok: true, backend: store.backend }))
+  // Public classroom flags (no auth): what the app needs to know before
+  // anyone signs in. publicConfig() is the allow-list of what may leave.
+  app.get('/api/classroom/config', async (_req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store')
+      res.json(await appConfigStore.publicConfig())
+    } catch (err) { next(err) }
+  })
   app.use('/api/auth', authRoutes)
   app.use('/api', repcodeRoutes)
   app.use('/api', childrenRoutes)

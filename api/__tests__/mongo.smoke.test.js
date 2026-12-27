@@ -80,3 +80,70 @@ test('Mongo backend: full onboarding chain + idempotent money path', { skip: !RU
   assert.equal(second.order.code, 'EGZTEST1', 'idempotent: original code preserved')
   assert.equal((await store.findOrderBySessionId('cs_smoke')).code, 'EGZTEST1')
 })
+
+test('Mongo backend: classroom app config (appconfig collection)', { skip: !RUN && 'set TEST_MONGO_URI to run' }, async () => {
+  const { appConfigStore, DEFAULTS } = await import('../appConfigStore.js')
+  const config = (await import('../config.js')).default
+  const coll = mongoose.connection.collection('appconfig')
+  const defaults = { ...DEFAULTS, 'meetings.allowedHosts': ['zoom.us', 'meet.google.com'] }
+  const env = { ...config.classroom }
+
+  try {
+    // 1. Empty collection -> built-in defaults, classroom off.
+    assert.deepEqual(await appConfigStore.getAll(), defaults)
+    assert.equal((await appConfigStore.publicConfig()).classroomEnabled, false)
+
+    // 2. set/get round trip on the real database.
+    await appConfigStore.set('classroom.enabled', true, { updatedBy: 'smoke' })
+    await appConfigStore.set('join.opensMinutesBefore', 15)
+    await appConfigStore.set('meetings.allowedHosts', ['meet.google.com'])
+    assert.equal(await appConfigStore.get('classroom.enabled'), true)
+    assert.equal(await appConfigStore.get('join.opensMinutesBefore'), 15)
+    assert.deepEqual(await appConfigStore.get('meetings.allowedHosts'), ['meet.google.com'])
+    const row = await coll.findOne({ key: 'classroom.enabled' })
+    assert.equal(row.value, true)
+    assert.equal(row.updatedBy, 'smoke')
+
+    // 3. Upsert overwrites in place: still one row per key.
+    await appConfigStore.set('join.opensMinutesBefore', 20)
+    assert.equal(await appConfigStore.get('join.opensMinutesBefore'), 20)
+    assert.equal(await coll.countDocuments({ key: 'join.opensMinutesBefore' }), 1)
+    assert.equal(await coll.countDocuments({}), 3)
+
+    // 4. The unique key index is really there.
+    await mongoose.model('AppConfig').init()
+    await assert.rejects(() => coll.insertOne({ key: 'join.opensMinutesBefore', value: 30 }), /E11000|duplicate key/)
+
+    // 5. Invalid writes are refused and store nothing.
+    await assert.rejects(() => appConfigStore.set('jwt.secret', 'x'), /invalid app config/)
+    await assert.rejects(() => appConfigStore.set('billing.graceDays', 61), /invalid app config/)
+    assert.equal(await coll.countDocuments({}), 3)
+
+    // 6. Precedence: defaults < env < stored rows.
+    config.classroom.enabled = false
+    config.classroom.appConfigDefaults = { 'join.opensMinutesBefore': 5, 'billing.graceDays': 14 }
+    let cfg = await appConfigStore.getAll()
+    assert.equal(cfg['classroom.enabled'], true, 'stored row beats CLASSROOM_ENABLED')
+    assert.equal(cfg['join.opensMinutesBefore'], 20, 'stored row beats APP_CONFIG_DEFAULTS')
+    assert.equal(cfg['billing.graceDays'], 14, 'env beats the built-in default')
+    assert.equal(cfg['join.closesAtEnd'], true, 'built-in default when nothing else is set')
+
+    // 7. Invalid or unknown rows written straight to the database are
+    //    dropped on read; the env/default value shows through.
+    await coll.updateOne({ key: 'classroom.enabled' }, { $set: { value: 'yes' } })
+    await coll.updateOne({ key: 'meetings.allowedHosts' }, { $set: { value: ['http://evil.example/x'] } })
+    await coll.insertOne({ key: 'billing.graceDays', value: 9999 })
+    await coll.insertOne({ key: 'jwt.secret', value: 'leak-sentinel' })
+    cfg = await appConfigStore.getAll()
+    assert.equal(cfg['classroom.enabled'], false)
+    assert.deepEqual(cfg['meetings.allowedHosts'], ['zoom.us', 'meet.google.com'])
+    assert.equal(cfg['billing.graceDays'], 14)
+    assert.ok(!('jwt.secret' in cfg))
+    const pub = await appConfigStore.publicConfig()
+    assert.equal(pub.classroomEnabled, false)
+    assert.ok(!JSON.stringify(pub).includes('leak-sentinel'))
+  } finally {
+    config.classroom.enabled = env.enabled
+    config.classroom.appConfigDefaults = env.appConfigDefaults
+  }
+})

@@ -10,6 +10,7 @@
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
+    "e2e": "playwright test -c e2e/playwright.config.js",
     "build:artifact": "vite build --config vite.artifact.config.js && node scripts/make-artifact.mjs",
     "gen:audio-manifest": "node scripts/gen-audio-manifest.mjs",
     "sync:native": "vite build && cap sync"
@@ -40,6 +41,7 @@
     "@capacitor/cli": "^7.2.0",
     "@capacitor/core": "^7.2.0",
     "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.1.10",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.1",
