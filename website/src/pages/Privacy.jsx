@@ -27,7 +27,7 @@ export default function Privacy() {
       <H2>The eGeez app collects nothing unless a grown-up joins a class</H2>
       <P>
         The eGeez learning game works fully offline and has no accounts. A
-        child&apos;s progress and settings live only in that device's local storage.
+        child&apos;s progress and settings live only in that device&apos;s local storage.
         Nothing leaves the device unless a grown-up deliberately shares
         something - for example, tapping &quot;Share progress report&quot; or &quot;Share
         Anbessa,&quot; which creates a link or image that you, and only you, choose
@@ -36,9 +36,9 @@ export default function Privacy() {
       </P>
       <P>
         There is one optional exception, and only a grown-up can switch it on,
-        behind the app&apos;s grown-up check. If a grown-up joins a teacher's class
+        behind the app&apos;s grown-up check. If a grown-up joins a teacher&apos;s class
         with a class code, or connects the app to eGeez Academy with a parent&apos;s
-        one-time code, the app then sends that class's teacher the nickname the
+        one-time code, the app then sends that class&apos;s teacher the nickname the
         grown-up chose, daily practice counts (minutes, sessions, questions
         answered and correct) and homework results, and it checks for the
         child&apos;s next class time. A grown-up can stop this at any time in the
