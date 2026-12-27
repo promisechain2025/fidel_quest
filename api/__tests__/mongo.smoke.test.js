@@ -119,11 +119,15 @@ test('Mongo backend: classroom app config (appconfig collection)', { skip: !RUN 
     await assert.rejects(() => appConfigStore.set('billing.graceDays', 61), /invalid app config/)
     assert.equal(await coll.countDocuments({}), 3)
 
-    // 6. Precedence: defaults < env < stored rows.
-    config.classroom.enabled = false
+    // 6. Precedence: defaults < env < stored rows, with one exception: an
+    //    explicit CLASSROOM_ENABLED=0 is an off switch that beats a stored "on".
+    config.classroom.enabled = null
     config.classroom.appConfigDefaults = { 'join.opensMinutesBefore': 5, 'billing.graceDays': 14 }
     let cfg = await appConfigStore.getAll()
-    assert.equal(cfg['classroom.enabled'], true, 'stored row beats CLASSROOM_ENABLED')
+    assert.equal(cfg['classroom.enabled'], true, 'with no CLASSROOM_ENABLED the stored row decides')
+    config.classroom.enabled = false
+    cfg = await appConfigStore.getAll()
+    assert.equal(cfg['classroom.enabled'], false, 'CLASSROOM_ENABLED=0 beats a stored "on"')
     assert.equal(cfg['join.opensMinutesBefore'], 20, 'stored row beats APP_CONFIG_DEFAULTS')
     assert.equal(cfg['billing.graceDays'], 14, 'env beats the built-in default')
     assert.equal(cfg['join.closesAtEnd'], true, 'built-in default when nothing else is set')
