@@ -43,6 +43,15 @@ config (`appConfigStore.js`, the `appconfig` collection). `lambda.js` wraps
 the app for AWS Lambda and is not deployed. Local setup:
 `../docs/classroom-dev.md`.
 
+Slice 1 (parent accounts with username sign-in, parent-managed kid
+profiles, class seats, a one-time device code, the class schedule and
+meeting link, and an audit log) lives in `routes/classroom.js`,
+`classroomStore.js`, `classroomService.js`, `schedule.js`, `kidProfile.js`
+and `auditStore.js`. Every `/api/classroom/*` route except `config` answers
+404 while `classroom.enabled` is off. `npm run dev:classroom` starts an
+in-memory demo server with fake data; the route table is in
+`../docs/classroom-dev.md` section 5.
+
 ## Payments
 
 None. eGeez is paid upfront ($12.99 in the App Store and Google Play, no

@@ -9,6 +9,7 @@ import childrenRoutes from './routes/children.js'
 import introRoutes from './routes/intros.js'
 import practiceRoutes from './routes/practice.js'
 import repcodeRoutes from './routes/repcodes.js'
+import classroomRoutes from './routes/classroom.js'
 import { store } from './store.js'
 import { appConfigStore } from './appConfigStore.js'
 
@@ -45,6 +46,7 @@ export function createApp() {
       res.json(await appConfigStore.publicConfig())
     } catch (err) { next(err) }
   })
+  app.use('/api/classroom', classroomRoutes) // 404 while classroom.enabled is off
   app.use('/api/auth', authRoutes)
   app.use('/api', repcodeRoutes)
   app.use('/api', childrenRoutes)

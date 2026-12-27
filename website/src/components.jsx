@@ -7,6 +7,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Moon, Sun, Menu, X, ExternalLink } from 'lucide-react'
 import { APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME } from './config.js'
 import { t, currentLang, setLang } from './i18n.js'
+import { classroomEnabled } from './parent/parentApi.js'
 
 /* HIDDEN AT LAUNCH (owner decision): the toggle must not offer Amharic UI
    without Tigrinya UI - both communities get served together or neither.
@@ -205,7 +206,7 @@ function useTheme() {
 
 /** Full-screen mobile menu: scroll-locked, Escape closes, focus starts on
     the close button. */
-function MobileMenu({ open, onClose, dark, setDark }) {
+function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
   const closeRef = useRef(null)
   const panelRef = useRef(null)
   useEffect(() => {
@@ -259,7 +260,7 @@ function MobileMenu({ open, onClose, dark, setDark }) {
             </button>
           </div>
           <nav className="flex flex-1 flex-col justify-center gap-1 px-7" aria-label="Main">
-            {ALL_NAV.map(([to, label], i) => (
+            {(parentLink ? [...ALL_NAV, ['/parent', 'Parents']] : ALL_NAV).map(([to, label], i) => (
               <div key={to} className="menu-item" style={{ '--i': i }}>
                 <NavLink to={to} end={to === '/'} onClick={onClose}
                   className="block rounded-xl px-3 py-3.5 text-2xl font-black"
@@ -289,8 +290,21 @@ function MobileMenu({ open, onClose, dark, setDark }) {
   )
 }
 
+/* "Parents" appears in the menu only when the build has an API AND the
+   server has the classroom switched on. With no API this makes no request. */
+function useParentLink() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    let alive = true
+    classroomEnabled().then((v) => { if (alive) setOn(v) })
+    return () => { alive = false }
+  }, [])
+  return on
+}
+
 export function Header() {
   const [dark, setDark] = useTheme()
+  const parentLink = useParentLink()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const { pathname, hash } = useLocation()
@@ -339,6 +353,7 @@ export function Header() {
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={linkCls} style={linkStyle}>{t(to, label)}</NavLink>)}
+          {parentLink && <NavLink to="/parent" className={linkCls} style={linkStyle}>Parents</NavLink>}
           <LangToggle />
           <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="rounded-lg p-2" style={{ color: 'var(--muted)' }}>
             {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
@@ -350,7 +365,7 @@ export function Header() {
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>
-      <MobileMenu open={open} onClose={() => setOpen(false)} dark={dark} setDark={setDark} />
+      <MobileMenu open={open} onClose={() => setOpen(false)} dark={dark} setDark={setDark} parentLink={parentLink} />
     </header>
   )
 }

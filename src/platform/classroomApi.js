@@ -1,0 +1,148 @@
+/* ============================================================================
+   CLASSROOM API — the class kid's "today's class" data (child side)
+   ----------------------------------------------------------------------------
+   Opt-in and off by default. Nothing here touches the network unless ALL of:
+     1. the build has VITE_API_URL,
+     2. this child's profile is joined to a class (fq.classSync.v1 holds the
+        student token a grown-up set up), and
+     3. the server says classroom.enabled.
+   Every other user of the app gets no request and no change.
+
+   What arrives: the child's first name, the class name, the next class time
+   and - only while Join is open - the meeting link. The link is never
+   written to storage and never shown as text; it is opened by the Join
+   button after the parental gate.
+
+   fq.classroomCfg.v1 = {enabled, at}            device-wide flag cache
+   fq.classToday.v1   = {code, at, offset, data} this child's last answer,
+                        for the offline card (data has NO join link)
+   ========================================================================== */
+import { apiBase, loadSync, saveLinkedSync } from './practiceSync'
+
+export const CFG_KEY = 'fq.classroomCfg.v1'
+export const TODAY_KEY = 'fq.classToday.v1'
+const CFG_TTL_MS = 10 * 60 * 1000
+
+const readJson = (key) => {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' ? v : null } catch { return null }
+}
+const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* session only */ } }
+
+/** Is the classroom switched on for this build + server? Resolves false
+    without any request when the build has no API. Cached for ten minutes;
+    offline it trusts the last answer. */
+export async function classroomEnabled({ fetchImpl = globalThis.fetch, base = apiBase(), now = Date.now() } = {}) {
+  if (!base || !fetchImpl) return false
+  const cached = readJson(CFG_KEY)
+  if (cached && now - cached.at < CFG_TTL_MS && now >= cached.at) return cached.enabled === true
+  try {
+    const res = await fetchImpl(`${base}/api/classroom/config`)
+    if (!res.ok) return cached?.enabled === true
+    const body = await res.json()
+    const enabled = body?.classroomEnabled === true
+    writeJson(CFG_KEY, { enabled, at: now })
+    return enabled
+  } catch {
+    return cached?.enabled === true
+  }
+}
+
+const isIso = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s))
+const text = (s, max) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim() : '')
+
+/** Only a real https link may ever reach the Join button. */
+export function safeJoinUrl(raw) {
+  if (typeof raw !== 'string' || raw.length > 500) return ''
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : ''
+  } catch { return '' }
+}
+
+/** Shape-check the server answer; anything unexpected is dropped. */
+export function cleanToday(body) {
+  if (!body || typeof body !== 'object') return null
+  const s = body.session
+  const m = body.meeting
+  const session = s && isIso(s.startsAt) && isIso(s.endsAt) ? { title: text(s.title, 60), startsAt: s.startsAt, endsAt: s.endsAt } : null
+  const meeting = session && m && isIso(m.joinOpensAt) && isIso(m.joinClosesAt)
+    ? { label: text(m.label, 30), joinOpensAt: m.joinOpensAt, joinClosesAt: m.joinClosesAt, joinUrl: safeJoinUrl(m.joinUrl) }
+    : null
+  return {
+    kidName: text(body.kid?.name, 16), className: text(body.class?.name, 40), session, meeting,
+    serverNow: isIso(body.serverNow) ? body.serverNow : null,
+  }
+}
+
+/** Fetch this child's next class.
+    -> {status: 'ok', today, offset}            fresh from the server
+       {status: 'offline', today, offset, at}   no connection; last answer (may be null)
+       {status: 'error', today, offset, at}     server trouble; last answer (may be null)
+       {status: 'none'}                         not a class kid / seat removed
+    `offset` = server clock minus device clock in ms, so the Join window
+    follows the server even when the device clock is wrong. */
+export async function fetchToday({ fetchImpl = globalThis.fetch, base = apiBase(), now = Date.now() } = {}) {
+  const sync = loadSync()
+  if (!sync || !base || !fetchImpl) return { status: 'none' }
+  const cached = readJson(TODAY_KEY)
+  const mine = cached && cached.code === sync.code ? cached : null
+  const fallback = (status) => ({ status, today: mine ? cleanToday(mine.data) : null, offset: mine?.offset || 0, at: mine?.at || null })
+  let res
+  try {
+    res = await fetchImpl(`${base}/api/classroom/me/today`, { headers: { authorization: `Student ${sync.token}` } })
+  } catch {
+    return fallback('offline')
+  }
+  // 401/410: the seat or class is gone. 404: the classroom was switched off.
+  if (res.status === 401 || res.status === 410 || res.status === 404) {
+    try { localStorage.removeItem(TODAY_KEY) } catch { /* ignore */ }
+    return { status: 'none' }
+  }
+  if (!res.ok) return fallback('error')
+  const today = cleanToday(await res.json().catch(() => null))
+  if (!today) return fallback('error')
+  const offset = today.serverNow ? Date.parse(today.serverNow) - now : 0
+  // The cached copy never carries the link: offline there is nothing to open.
+  const data = { kid: { name: today.kidName }, class: { name: today.className }, session: today.session, meeting: today.meeting && { ...today.meeting, joinUrl: undefined }, serverNow: today.serverNow }
+  writeJson(TODAY_KEY, { code: sync.code, at: now, offset, data })
+  return { status: 'ok', today, offset }
+}
+
+/** Where the card is, for a given moment on the SERVER's clock.
+    'none' no class scheduled · 'soon' before Join opens · 'open' Join is
+    open · 'nolink' class time but no link set · 'ended'. */
+export function joinState(today, serverNowMs) {
+  if (!today?.session) return 'none'
+  if (serverNowMs >= Date.parse(today.session.endsAt) && !(today.meeting && serverNowMs < Date.parse(today.meeting.joinClosesAt))) return 'ended'
+  if (!today.meeting) return 'nolink'
+  if (serverNowMs < Date.parse(today.meeting.joinOpensAt)) return 'soon'
+  if (serverNowMs < Date.parse(today.meeting.joinClosesAt)) return 'open'
+  return 'ended'
+}
+
+/** Local 'YYYY-MM-DD' of an instant on this device. */
+export function localStamp(ms) {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export const normalizeLinkCode = (raw) => String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 32)
+
+/** Connect this child's profile to the seat a parent set up on the website,
+    with the one-time code from the parent dashboard. Resolves {ok, error?}. */
+export async function linkKidDevice(code, { fetchImpl = globalThis.fetch, base = apiBase() } = {}) {
+  const c = normalizeLinkCode(code)
+  if (c.length !== 10) return { ok: false, error: 'invalid' }
+  if (!base || !fetchImpl) return { ok: false, error: 'offline' }
+  try {
+    const res = await fetchImpl(`${base}/api/classroom/link`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: c }) })
+    const body = await res.json().catch(() => ({}))
+    if (res.status === 404 || res.status === 410) return { ok: false, error: 'bad-code' }
+    if (res.status === 429) return { ok: false, error: 'slow-down' }
+    if (!res.ok || !body.token) return { ok: false, error: 'server' }
+    const saved = saveLinkedSync({ code: body.classCode, name: body.kid?.name, token: body.token, className: body.className, goalMin: body.goalMin })
+    return saved ? { ok: true } : { ok: false, error: 'server' }
+  } catch {
+    return { ok: false, error: 'offline' }
+  }
+}

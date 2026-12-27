@@ -72,6 +72,7 @@ export const SWAP_KEYS = Object.freeze([
   'fq.prayer.readmode', // raw string - the child's prayer-reading highlight mode (letter / word / listen)
   'fq.studyTimer.v1', // raw string - kid study timer shown/hidden
   'fq.classSync.v1', // this child's class-view join (code, name, sync token, queue) - not in backups
+  'fq.classToday.v1', // this child's last "next class" answer for the offline card (no link) - not in backups
 ])
 
 function readJson(key, fallback) {

@@ -147,3 +147,113 @@ test('Mongo backend: classroom app config (appconfig collection)', { skip: !RUN 
     config.classroom.appConfigDefaults = env.appConfigDefaults
   }
 })
+
+test('Mongo backend: classroom slice 1 (usernames, kid profiles, seats, schedule, link, audit)', { skip: !RUN && 'set TEST_MONGO_URI to run' }, async () => {
+  const { practiceStore, sha256 } = await import('../practiceStore.js')
+  const { classroomStore } = await import('../classroomStore.js')
+  const { auditStore } = await import('../auditStore.js')
+  const { issueLinkCode, normalizeLinkCode, removeChildFromClasses, nextClassView } = await import('../classroomService.js')
+  await mongoose.model('User').init()
+
+  // 1. Usernames: unique when set, absent on accounts without one.
+  const p1 = await store.createUser({ name: 'Demo Parent One', email: 'parent1.demo@easygeez.com', passwordHash: 'x', role: 'parent', verifyToken: 'tok-c1', username: 'DemoParent', demo: true })
+  const p2 = await store.createUser({ name: 'Demo Parent Two', email: 'parent2.demo@easygeez.com', passwordHash: 'x', role: 'parent', verifyToken: 'tok-c2' })
+  const p3 = await store.createUser({ name: 'Demo Parent Three', email: 'parent3.demo@easygeez.com', passwordHash: 'x', role: 'parent', verifyToken: 'tok-c3' })
+  assert.equal(String((await store.findUserByUsername(' DEMOPARENT '))._id), String(p1._id))
+  assert.equal((await store.findUserByEmail('parent1.demo@easygeez.com')).demo, true)
+  assert.equal(await store.findUserByUsername('nobody'), null)
+  assert.equal(await store.setUsername(p2._id, 'demoparent'), false, 'a taken username is refused by the unique index')
+  assert.equal(await store.setUsername(p2._id, 'demotwo'), true)
+  assert.equal(String((await store.findUserByUsername('demotwo'))._id), String(p2._id))
+  assert.equal(await store.setUsername(p2._id, ''), true)
+  assert.equal(await store.findUserByUsername('demotwo'), null)
+  assert.equal((await store.findUserById(p3._id)).username, undefined, 'two accounts without a username do not collide')
+
+  // 2. Kid profile fields: create, edit, ownership.
+  const parentId = String(p1._id)
+  const kid = await store.createChild(parentId, { name: 'Demo Kid A', avatar: 'anbessa', ageBand: '6-7', demo: true })
+  assert.deepEqual(kid, { id: kid.id, name: 'Demo Kid A', avatar: 'anbessa', ageBand: '6-7' })
+  assert.equal((await store.createChild(parentId, 'Demo Kid B')).avatar, '', 'the name-only signature still works')
+  assert.equal(await store.updateChild(String(p2._id), kid.id, { name: 'Taken' }), null, "another parent cannot edit")
+  assert.equal(await store.updateChild(parentId, 'not-an-object-id', { name: 'X' }), null)
+  const edited = await store.updateChild(parentId, kid.id, { avatar: 'kokeb', ageBand: '' })
+  assert.deepEqual([edited.name, edited.avatar, edited.ageBand], ['Demo Kid A', 'kokeb', ''])
+  assert.deepEqual((await store.listChildren(parentId)).map((c) => [c.name, c.avatar]), [['Demo Kid A', 'kokeb'], ['Demo Kid B', '']])
+
+  // 3. Seat + roster row + one-time device code (atomic single use).
+  const cls = await practiceStore.createClass('teacher-smoke', { name: 'DEMO Saturday Beginners', goalMin: 15, demo: true })
+  const student = await practiceStore.addStudent(cls.code, 'Demo Kid A', sha256('unused-placeholder'))
+  const seat = await classroomStore.createEnrollment({ childId: kid.id, parentId, classCode: cls.code, studentId: student.id })
+  await assert.rejects(() => classroomStore.createEnrollment({ childId: kid.id, parentId, classCode: cls.code, studentId: 'other' }), /E11000|duplicate key/, 'one seat per child per class')
+  assert.deepEqual([seat.status, seat.linkCodePending, seat.linkedAt], ['active', false, null])
+  // Two seats with no pending code must not collide on the link-code index.
+  const kidB = (await store.listChildren(parentId))[1]
+  const studentB = await practiceStore.addStudent(cls.code, 'Demo Kid B', sha256('unused-placeholder-b'))
+  await classroomStore.createEnrollment({ childId: kidB.id, parentId, classCode: cls.code, studentId: studentB.id })
+
+  const { linkCode, linkCodeExpiresAt } = await issueLinkCode(seat)
+  assert.ok(Date.parse(linkCodeExpiresAt) > Date.now())
+  assert.equal((await classroomStore.findEnrollment(kid.id, cls.code)).linkCodePending, true)
+  const hash = sha256(normalizeLinkCode(linkCode))
+  assert.equal(await classroomStore.consumeLinkCode(sha256('WRONGCODE1')), null)
+  const [a, b] = await Promise.all([classroomStore.consumeLinkCode(hash), classroomStore.consumeLinkCode(hash)])
+  assert.equal([a, b].filter(Boolean).length, 1, 'a link code can be spent exactly once, even under a race')
+  const spent = await classroomStore.findEnrollment(kid.id, cls.code)
+  assert.deepEqual([spent.linkCodePending, Boolean(spent.linkedAt)], [false, true])
+  await classroomStore.setLinkCode(seat.id, sha256('EXPIREDCODE'), new Date(Date.now() - 1000))
+  assert.equal(await classroomStore.consumeLinkCode(sha256('EXPIREDCODE')), null, 'an expired code is refused')
+  assert.equal((await classroomStore.findEnrollmentByStudent(student.id)).childId, kid.id)
+
+  // 4. Device token swap, rename, and per-student day rows.
+  await practiceStore.setStudentToken(student.id, sha256('device-token'))
+  assert.equal((await practiceStore.findStudentByTokenHash(sha256('device-token'))).id, student.id)
+  assert.equal(await practiceStore.findStudentByTokenHash(sha256('unused-placeholder')), null)
+  await practiceStore.renameStudent(student.id, 'Demo Kid Abel')
+  assert.equal((await practiceStore.findStudent(student.id)).name, 'Demo Kid Abel')
+  assert.equal(await practiceStore.findStudent('not-an-object-id'), null)
+  const dayRow = (day, activeMin) => ({ day, activeMin, prayerMin: 0, sessions: 1, items: 5, answered: 4, correct: 3, lessons: 1, games: 0, flags: { rapidTap: 0, randomTap: 0, audioLoop: 0 } })
+  await practiceStore.upsertDay(student, dayRow('2026-12-02', 20))
+  await practiceStore.upsertDay(student, dayRow('2026-12-01', 10))
+  await practiceStore.upsertDay(studentB, dayRow('2026-12-01', 99))
+  assert.deepEqual((await practiceStore.listDaysForStudent(student.id, '2026-12-01', '2026-12-31')).map((d) => [d.day, d.activeMin]), [['2026-12-01', 10], ['2026-12-02', 20]])
+  assert.deepEqual(await practiceStore.listDaysForStudent(student.id, '2027-01-01', '2027-01-31'), [])
+
+  // 5. Schedule and the class meeting link (one per class, upserted).
+  const soon = Date.now() + 5 * 60000
+  const s1 = await classroomStore.addSession(cls.code, { title: 'Saturday fidel class', startsAt: new Date(soon), endsAt: new Date(soon + 3600000), timeZone: 'America/Chicago', recurrence: { freq: 'weekly', byWeekday: [0, 1, 2, 3, 4, 5, 6], until: '2099-12-31' } })
+  const s2 = await classroomStore.addSession(cls.code, { title: 'One-off', startsAt: new Date(soon + 86400000), endsAt: new Date(soon + 90000000), timeZone: 'UTC', recurrence: null })
+  assert.deepEqual(s1.recurrence, { freq: 'weekly', byWeekday: [0, 1, 2, 3, 4, 5, 6], until: '2099-12-31' })
+  assert.equal(s2.recurrence, null)
+  assert.deepEqual((await classroomStore.listSessions(cls.code)).map((s) => s.title), ['Saturday fidel class', 'One-off'])
+  assert.equal(await classroomStore.deleteSession('OTHER1', s2.id), false, 'a session is only deleted through its own class')
+  assert.equal(await classroomStore.deleteSession(cls.code, 'not-an-object-id'), false)
+  assert.equal(await classroomStore.deleteSession(cls.code, s2.id), true)
+  assert.equal(await classroomStore.getMeeting(cls.code), null)
+  await classroomStore.setMeeting(cls.code, { provider: 'zoom', joinUrl: 'https://zoom.us/j/1', updatedBy: 'teacher-smoke' })
+  const meeting = await classroomStore.setMeeting(cls.code, { provider: 'meet', joinUrl: 'https://meet.google.com/demo-fake-link', updatedBy: 'teacher-smoke' })
+  assert.deepEqual([meeting.provider, meeting.joinUrl, Boolean(meeting.updatedAt)], ['meet', 'https://meet.google.com/demo-fake-link', true])
+  assert.equal(await mongoose.connection.collection('meetings').countDocuments({ classCode: cls.code }), 1)
+  // The Join window is open (class starts in 5 minutes): a kid gets the url.
+  const view = await nextClassView(cls.code, { forKid: true })
+  assert.deepEqual([view.session.title, view.meeting.label, view.meeting.joinUrl], ['Saturday fidel class', 'Google Meet', 'https://meet.google.com/demo-fake-link'])
+
+  // 6. Audit log: append-only rows, read back in order.
+  await auditStore.add({ actorId: parentId, actorRole: 'parent', action: 'kid.create', targetType: 'kid', targetId: kid.id, ip: '203.0.113.9', detail: { fields: ['name'] } })
+  await auditStore.add({ actorRole: 'device', action: 'kid.device.link', targetType: 'kid', targetId: kid.id, ip: '203.0.113.9', detail: { classCode: cls.code } })
+  const log = await auditStore.listForTarget(kid.id)
+  assert.deepEqual(log.map((r) => [r.action, r.actorRole, r.actorId]), [['kid.create', 'parent', parentId], ['kid.device.link', 'device', '']])
+  assert.match(log[0].ipHash, /^[0-9a-f]{24}$/)
+  assert.deepEqual(log[0].detail, { fields: ['name'] })
+  assert.equal(await mongoose.connection.collection('auditlog').countDocuments({ targetId: kid.id }), 2)
+
+  // 7. Teardown paths: removing a child's seats, then a whole class.
+  await removeChildFromClasses(kid.id)
+  assert.deepEqual(await classroomStore.listEnrollmentsForChild(kid.id), [])
+  assert.equal(await practiceStore.findStudent(student.id), null)
+  assert.deepEqual(await practiceStore.listDaysForStudent(student.id, '0000-00-00', '9999-99-99'), [])
+  assert.equal((await classroomStore.listEnrollmentsForChild(kidB.id)).length, 1, "the sibling's seat is untouched")
+  await classroomStore.deleteEnrollmentsForStudent(studentB.id)
+  assert.deepEqual(await classroomStore.listEnrollmentsForChild(kidB.id), [])
+  await classroomStore.deleteClassData(cls.code)
+  assert.deepEqual([await classroomStore.listSessions(cls.code), await classroomStore.getMeeting(cls.code)], [[], null])
+})

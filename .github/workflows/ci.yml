@@ -114,3 +114,40 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  e2e-classroom:
+    name: E2E classroom
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies (app, API, website)
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix api
+          npm ci --no-audit --no-fund --prefix website
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      # Local servers only: an in-memory demo API with fake data, and the app
+      # and website pointed at it by e2e/classroom.config.js. Nothing here
+      # builds or deploys a classroom-on bundle.
+      - name: Run the classroom specs
+        run: npm run e2e:classroom -- --trace off
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report-classroom
+          path: e2e/playwright-report
+          retention-days: 7

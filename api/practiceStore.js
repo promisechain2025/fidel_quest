@@ -24,6 +24,7 @@ function models() {
     teacherId: { type: String, required: true, index: true },
     name: { type: String, maxlength: 40 },
     goalMin: { type: Number, default: 60 },
+    demo: { type: Boolean, default: false },
   }, { timestamps: true })
   const pstudent = new mongoose.Schema({
     classCode: { type: String, required: true, index: true },
@@ -75,11 +76,11 @@ const pickDay = (d) => Object.fromEntries(DAY_FIELDS.map((k) => [k, k === 'flags
 const pickHw = (h) => ({ seed: h.seed, title: h.title || '', familyIds: [...(h.familyIds || [])], count: h.count, due: h.due, orders: [...(h.orders || [1])] })
 const withDefaults = (d) => ({ ...d, prayerMin: d.prayerMin || 0 })
 export const practiceStore = {
-  async createClass(teacherId, { name, goalMin }) {
+  async createClass(teacherId, { name, goalMin, demo = false }) {
     for (let i = 0; i < 8; i++) {
       const code = newJoinCode()
       if (await this.findClass(code)) continue
-      const doc = { code, teacherId, name, goalMin }
+      const doc = { code, teacherId, name, goalMin, ...(demo ? { demo: true } : {}) }
       if (useMongo) await models().PClass.create(doc)
       else mem.classes.push({ ...doc, _id: id() })
       return pickClass(doc)
@@ -123,6 +124,27 @@ export const practiceStore = {
   async findStudentByTokenHash(tokenHash) {
     const s = useMongo ? await models().PStudent.findOne({ tokenHash }).lean() : mem.students.find((x) => x.tokenHash === tokenHash)
     return s ? pickStudent(s) : null
+  },
+  async findStudent(studentId) {
+    const s = useMongo ? await models().PStudent.findById(studentId).lean().catch(() => null) : mem.students.find((x) => x._id === String(studentId))
+    return s ? pickStudent(s) : null
+  },
+  /** Point a roster row at a new device token (hash). The old token stops
+      working at once. Used when a parent links a child's device. */
+  async setStudentToken(studentId, tokenHash) {
+    if (useMongo) { await models().PStudent.updateOne({ _id: studentId }, { $set: { tokenHash } }); return }
+    Object.assign(mem.students.find((x) => x._id === String(studentId)) || {}, { tokenHash })
+  },
+  async renameStudent(studentId, name) {
+    if (useMongo) { await models().PStudent.updateOne({ _id: studentId }, { $set: { name } }); return }
+    Object.assign(mem.students.find((x) => x._id === String(studentId)) || {}, { name })
+  },
+  /** One student's day rows in a range, oldest first. */
+  async listDaysForStudent(studentId, from, to) {
+    const rows = useMongo
+      ? await models().PDay.find({ studentId: String(studentId), day: { $gte: from, $lte: to } }).lean()
+      : mem.days.filter((d) => d.studentId === String(studentId) && d.day >= from && d.day <= to)
+    return rows.map((d) => withDefaults(pickDay(d))).sort((a, b) => (a.day < b.day ? -1 : 1))
   },
   async listStudents(code) {
     const rows = useMongo ? await models().PStudent.find({ classCode: code }).sort({ name: 1 }).lean() : mem.students.filter((s) => s.classCode === code)

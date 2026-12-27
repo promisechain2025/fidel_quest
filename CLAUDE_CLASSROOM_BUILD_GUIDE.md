@@ -32,6 +32,13 @@ eGeez is a Ge'ez/Amharic fidel learning app for kids. The classroom adds, for an
 - **Ratings, reviews and testimonials**, plus a public class catalog.
 - **Hosting target:** AWS us-east-1, the Express API in `api/` on Lambda behind the existing CloudFront at `easygeez.com/api/*`, MongoDB Atlas on AWS. Creating these resources needs Yosief's GO; this guide only prepares the code.
 
+### App and website content split (decided Dec 26, 2026)
+
+- **The app = kids' learning only**: lessons, games, stories, the child's own progress, and for class kids, today's class and the Join button.
+- **The website (`website/`, easygeez.com) = the parent and academy side**: what eGeez is, catalog, teacher profiles, reviews, enrolling and tuition payment, a parent dashboard with each child's profile and progress, and a teacher dashboard for classes and assignments.
+- **`/app` stays for Chromebooks** but is only linked from the website.
+- **Remove overlap**: the website progress-report page (`/progress`) should not duplicate the app's Grown-ups report.
+
 ### What already exists (reuse it)
 
 | Area | Files |

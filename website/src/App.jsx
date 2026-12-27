@@ -17,6 +17,9 @@ const TeacherGuide = lazy(() => import('./pages/TeacherGuide.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
 const ClassDashboard = lazy(() => import('./pages/ClassDashboard.jsx'))
 const Verify = lazy(() => import('./pages/Verify.jsx'))
+// Classroom parent account: answers "not found" unless the build has an API
+// and the server has the classroom switched on (see pages/Parent.jsx).
+const Parent = lazy(() => import('./pages/Parent.jsx'))
 
 function NotFound() {
   const { pathname } = useLocation()
@@ -50,6 +53,7 @@ export default function App() {
       <Route path="/about" element={<About />} />
       <Route path="/classes" element={<ClassDashboard />} />
       <Route path="/verify" element={<Verify />} />
+      <Route path="/parent" element={<Parent fallback={<NotFound />} />} />
       {CLOSED_PREFIXES.map((path) => (
         <Route key={path} path={path === '/guides' ? '/guides/*' : `${path}/*`} element={<Navigate to="/" replace />} />
       ))}

@@ -13,6 +13,8 @@ const executablePath = process.env.E2E_CHROMIUM_PATH || undefined
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.js',
+  // The classroom specs need a local API and the website: e2e/classroom.config.js.
+  testIgnore: ['**/classroom/**'],
   outputDir: './test-results',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

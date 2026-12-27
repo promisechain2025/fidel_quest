@@ -13,6 +13,7 @@ import { lastDays, activeMinutes, prayerMinutes, practiceStreak, loadPractice, s
 import { currentPracticeDays, subscribePractice } from '../platform/practiceTracker'
 import { reportPayload, reportUrl, checkCode } from '../platform/practiceReport'
 import { loadSync, joinClassSync, leaveSync, flushSync, apiBase } from '../platform/practiceSync'
+import { classroomEnabled, linkKidDevice } from '../platform/classroomApi'
 import { appLinkUrl } from '../platform/appLink'
 import { dayStamp } from '../platform/streak'
 import { RingSvg } from './PracticeRing'
@@ -52,7 +53,24 @@ function ClassJoin() {
   const [name, setName] = useState(nickname())
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  // Classroom (off by default): a parent who set the child up on the website
+  // types the one-time code from the parent dashboard instead of a class code.
+  const [classroom, setClassroom] = useState(false)
+  const [linkCode, setLinkCode] = useState('')
+  const [linkMsg, setLinkMsg] = useState('')
+  useEffect(() => { let on = true; classroomEnabled().then((v) => { if (on) setClassroom(v) }); return () => { on = false } }, [])
   if (!apiBase()) return null
+  const link = async () => {
+    setBusy(true); setLinkMsg('')
+    const r = await linkKidDevice(linkCode)
+    setBusy(false)
+    if (r.ok) { setSync(loadSync()); setLinkCode(''); flushSync() } else setLinkMsg(
+      r.error === 'invalid' ? t('prLinkInvalid', 'Type the 10-character code from the parent dashboard.')
+        : r.error === 'bad-code' ? t('prLinkBad', 'That code did not work. Codes work once and for 7 days. Make a new one on the parent dashboard.')
+          : r.error === 'slow-down' ? t('prLinkSlow', 'Too many tries. Wait a few minutes and try again.')
+            : r.error === 'offline' ? t('prOffline', 'No connection. Try again when online.')
+              : t('prLinkFail', 'Could not connect this device. Try again in a moment.'))
+  }
   const join = async () => {
     setBusy(true); setMsg('')
     const r = await joinClassSync(code, name)
@@ -75,6 +93,15 @@ function ClassJoin() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder={t('prFirstName', 'First name or nickname')} className="min-h-[44px] rounded-xl border-2 px-3 font-bold" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
           {msg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{msg}</p>}
           <button type="button" disabled={busy} onClick={join} className={`chunk min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('prJoin', 'Join class')}</button>
+          {classroom && (
+            <div className="mt-2 flex flex-col gap-2 border-t-2 pt-3" style={{ borderColor: 'var(--line)' }} data-testid="kid-link">
+              <p className="text-sm font-black">{t('prLinkTitle', 'Set up by a parent on easygeez.com?')}</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('prLinkHint', 'Type the one-time code from the parent dashboard. It connects this child profile to their class.')}</p>
+              <input value={linkCode} onChange={(e) => setLinkCode(e.target.value.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" aria-label={t('prLinkCode', 'Code from the parent dashboard')} placeholder={t('prLinkCode', 'Code from the parent dashboard')} className="min-h-[44px] rounded-xl border-2 px-3 font-black tracking-widest" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }} />
+              {linkMsg && <p className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }} role="alert">{linkMsg}</p>}
+              <button type="button" disabled={busy} onClick={link} className={`chunk min-h-[44px] rounded-2xl px-4 font-black text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>{t('prLinkGo', 'Connect this device')}</button>
+            </div>
+          )}
         </div>
       )}
     </section>
