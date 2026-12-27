@@ -7,11 +7,14 @@
    react-router here, so the root test run can load it. */
 import { useCallback, useEffect, useState } from 'react'
 import { UserCheck } from 'lucide-react'
-import { Card } from '../components.jsx'
 import { apiFetch } from '../auth.js'
 import { classroomConfig } from '../parent/parentApi.js'
 
 const muted = { color: 'var(--muted)' }
+// Local card: website/src/components.jsx imports react-router-dom, which the root test run cannot resolve.
+function Card({ children }) {
+  return <div className="rounded-3xl p-6 md:p-7" style={{ background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }}>{children}</div>
+}
 const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-black disabled:opacity-60'
 
 export default function SeatApprovals({ code, onChanged }) {
