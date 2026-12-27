@@ -50,6 +50,9 @@ export function localStamp(isoOrMs) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** 'Sat' for a 'YYYY-MM-DD' day. */
+export const weekdayLabel = (stamp, locale = undefined) => new Date(`${stamp}T00:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
+
 /** '10:00 AM' in the viewer's own time zone. */
 export function clockLabel(isoOrMs, locale = undefined) {
   try { return new Date(isoOrMs).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) } catch { return '' }

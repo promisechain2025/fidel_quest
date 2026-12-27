@@ -193,7 +193,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
-.phone > img { display: block; border-radius: 32px; width: 100%; height: auto; }
+.phone img { display: block; border-radius: 32px; width: 100%; height: auto; }
 
 /* soft branded card wash */
 .wash { background: linear-gradient(160deg, var(--wash), transparent 55%); }
@@ -252,6 +252,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
   .reveal { opacity: 1; transform: none; }
   .reveal.is-in { transition: none; }
   .lt-float, .route-in, .menu-in, .menu-item { animation: none; }
+  html { scroll-behavior: auto; }
 }
 
 /* Printing must never depend on having scrolled past something first - the

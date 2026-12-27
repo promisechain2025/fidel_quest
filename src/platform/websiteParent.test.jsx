@@ -259,9 +259,11 @@ describe('ParentDashboard', () => {
     render(<ParentDashboard onSignedOut={vi.fn()} />)
     expect(screen.getByRole('status').textContent).toBe('Loading your children…')
     const list = await screen.findByTestId('kid-list')
-    expect(within(list).getAllByRole('button').map((b) => b.textContent.replace(/\s+/g, ' '))).toEqual(['Demo Kid AAges 6 to 7 · 1 classView', 'ZDemo Kid BAge not given · 0 classesView']) // Z = the zebra avatar initial (aria-hidden)
     // The row also says when the child meets next; a child in no class asks for nothing.
     expect(await within(list).findByText('Next class:')).toBeTruthy()
+    const [a, b] = within(list).getAllByRole('button').map((x) => x.textContent.replace(/\s+/g, ' '))
+    expect(a).toMatch(/^Demo Kid AAges 6 to 7 · 1 classNext class: Sat, Tir 1, 2019 \(Jan 9, 2027\) .*your timeView$/)
+    expect(b).toBe('BDemo Kid BAge not given · 0 classesView') // B = the child's initial (aria-hidden)
     expect(within(list).getByTestId('dual-date').textContent).toBe('Tir 1, 2019 (Jan 9, 2027)')
     expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids', 'GET /api/classroom/parents/kids/k1'])
     expect(screen.getByText('demoparent')).toBeTruthy()
@@ -386,7 +388,7 @@ describe('KidDetails', () => {
     const link = within(card).getByTestId('class-link')
     expect(link.getAttribute('href')).toBe('https://meet.google.com/demo-fake-link')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
-    expect(link.textContent).toContain('Open the class link (Google Meet)')
+    expect(link.textContent).toContain('Open Google Meet')
     expect(card.textContent).not.toContain('meet.google.com') // a labelled button, not a raw URL
     // heading order: h2 (child) -> h3 (sections / class) -> h4 (within a class)
     expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H4', 'H3', 'H3'])
@@ -528,9 +530,9 @@ describe('the parent area is off unless switched on', () => {
     // The menu lists /parent only when the server switch is on, and nothing at all without an API.
     const nav = read('website/src/components.jsx')
     expect(nav).toContain('if (!API_URL) return []')
-    expect(nav).toContain("...(parents ? [{ to: '/parent', label: 'Parents' }] : [])")
+    expect(nav).toContain("...(parents ? [{ to: '/parent', label: 'Parent sign in' }] : [])")
     expect(nav).toContain("if (role === 'parent' && parents)")
-    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(3) // those two and the footer label
+    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(2) // only those two
   })
   it('no workflow sets VITE_API_URL', () => {
     const dir = path.join(ROOT, '.github', 'workflows')

@@ -176,7 +176,7 @@ describe('parent password reset and account controls', () => {
   it('reset checks the two passwords and reports an expired link', async () => {
     const token = 'b'.repeat(64)
     render(<ResetPassword token={token} onDone={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText(/^New password\s*8 or more/), { target: { value: 'longenough1' } })
+    fireEvent.change(screen.getByLabelText(/^New password$/), { target: { value: 'longenough1' } })
     fireEvent.change(screen.getByLabelText('New password again'), { target: { value: 'different11' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/do not match/)
@@ -190,7 +190,7 @@ describe('parent password reset and account controls', () => {
     routes['POST /api/auth/reset'] = json(200, { ok: true })
     const done = vi.fn()
     render(<ResetPassword token={'c'.repeat(64)} onDone={done} />)
-    fireEvent.change(screen.getByLabelText(/^New password\s*8 or more/), { target: { value: 'longenough1' } })
+    fireEvent.change(screen.getByLabelText(/^New password$/), { target: { value: 'longenough1' } })
     fireEvent.change(screen.getByLabelText('New password again'), { target: { value: 'longenough1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Go to sign in' }))

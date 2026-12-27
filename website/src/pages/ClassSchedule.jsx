@@ -18,8 +18,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { CalendarDays, Pencil, Plus, Trash2, Video } from 'lucide-react'
 import { apiFetch } from '../auth.js'
 import { classroomConfig, meetingHosts, isOffline } from '../parent/parentApi.js'
-import { ethiopicLabel, gregorianLabel, localStamp, clockLabel } from '../parent/ethioDate.js'
-import { Btn, btnCls, Card, ConfirmBox, ErrorNote, Field, OkNote, cardStyle, inputCls, inputStyle, muted } from '../ui.jsx'
+import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from '../parent/ethioDate.js'
+import { Btn, btnCls, Card, ConfirmBox, ErrorNote, Field, OkNote, cardStyle, focusField, inputCls, inputStyle, muted, useToggleFocus } from '../ui.jsx'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -80,31 +80,37 @@ function describeSession(s) {
   const next = nextTime(s)
   const start = new Date(next ? next.start : s.startsAt)
   const opts = { timeZone: tz, hour: 'numeric', minute: '2-digit' }
-  const day = start.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-  const time = start.toLocaleTimeString('en-US', opts) + ' to ' + new Date(next ? next.end : s.endsAt).toLocaleTimeString('en-US', opts)
+  const end = new Date(next ? next.end : s.endsAt)
+  const stamp = wallFields(start.toISOString(), tz).date
+  const day = weekdayLabel(stamp, 'en-US') + ', ' + ethiopicLabel(stamp) + ' (' + gregorianLabel(stamp) + ')'
+  const range = (o) => start.toLocaleTimeString('en-US', o) + ' to ' + end.toLocaleTimeString('en-US', o)
+  const time = range(opts)
+  // The class is set in its own time zone. If that is not the teacher's, say both.
+  const here = range({ hour: 'numeric', minute: '2-digit' })
+  const yours = here === time ? '' : here
   let repeat = 'One time'
   if (s.recurrence?.freq === 'weekly') {
     repeat = 'Every ' + (s.recurrence.byWeekday || []).map((d) => WEEKDAYS[d]).join(', ')
     if (s.recurrence.until) repeat += ', until ' + s.recurrence.until
   }
-  return { title: s.title || 'Class', when: day + ', ' + time, repeat, zone: tz }
+  return { title: s.title || 'Class', when: day + ', ' + time, day, time, yours, repeat, zone: tz.replace(/_/g, ' ') }
 }
 
 const blankForm = () => ({ title: '', date: '', start: '', end: '', timeZone: browserZone(), weekly: false, days: [], until: '' })
 
 /** Client-side checks with plain messages. The server checks again. */
 export function validateSessionForm(f) {
-  if (!DAY_RE.test(f.date)) return { error: 'Choose the date of the class.' }
-  if (!/^\d{2}:\d{2}$/.test(f.start) || !/^\d{2}:\d{2}$/.test(f.end)) return { error: 'Enter a start time and an end time.' }
+  if (!DAY_RE.test(f.date)) return { error: 'Choose the date of the class.', field: 'date' }
+  if (!/^\d{2}:\d{2}$/.test(f.start) || !/^\d{2}:\d{2}$/.test(f.end)) return { error: 'Enter a start time and an end time.', field: /^\d{2}:\d{2}$/.test(f.start) ? 'end' : 'start' }
   let startsAt, endsAt
-  try { startsAt = zonedToUtc(f.date, f.start, f.timeZone); endsAt = zonedToUtc(f.date, f.end, f.timeZone) } catch { return { error: 'Choose a valid time zone.' } }
-  if (endsAt <= startsAt) return { error: 'The end time must be after the start time.' }
-  if (endsAt - startsAt > 8 * 3600000) return { error: 'A class can last at most 8 hours.' }
+  try { startsAt = zonedToUtc(f.date, f.start, f.timeZone); endsAt = zonedToUtc(f.date, f.end, f.timeZone) } catch { return { error: 'Choose a valid time zone.', field: 'zone' } }
+  if (endsAt <= startsAt) return { error: 'The end time must be after the start time.', field: 'end' }
+  if (endsAt - startsAt > 8 * 3600000) return { error: 'A class can last at most 8 hours.', field: 'end' }
   let recurrence = null
   if (f.weekly) {
     if (!f.days.length) return { error: 'Pick at least one weekday for a weekly class.' }
-    if (f.until && !DAY_RE.test(f.until)) return { error: 'The last day must be a date.' }
-    if (f.until && f.until < f.date) return { error: 'The last day cannot be before the first class.' }
+    if (f.until && !DAY_RE.test(f.until)) return { error: 'The last day must be a date.', field: 'until' }
+    if (f.until && f.until < f.date) return { error: 'The last day cannot be before the first class.', field: 'until' }
     recurrence = { freq: 'weekly', byWeekday: [...f.days].sort((a, b) => a - b), ...(f.until ? { until: f.until } : {}) }
   }
   return { body: { title: f.title.trim(), startsAt: new Date(startsAt).toISOString(), endsAt: new Date(endsAt).toISOString(), timeZone: f.timeZone, ...(recurrence ? { recurrence } : {}) } }
@@ -148,7 +154,7 @@ export function NextClassBar({ code, onSetUp }) {
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
         {next
-          ? <p className="mt-0.5"><span className="font-black">{ethiopicLabel(stamp)}</span> <small className="text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small> <span className="font-bold">{clockLabel(new Date(next.start).toISOString())}</span></p>
+          ? <p className="mt-0.5">{weekdayLabel(stamp)}, <span className="font-black">{ethiopicLabel(stamp)}</span> <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small> <span className="whitespace-nowrap max-sm:block"><b>{clockLabel(new Date(next.start).toISOString())}</b> your time</span></p>
           : <p className="mt-0.5 text-sm" style={muted}>No class time is set.</p>}
       </div>
       {next && data.meeting
@@ -166,6 +172,7 @@ export default function ClassSchedule({ code }) {
   const [form, setForm] = useState(blankForm)
   const [editing, setEditing] = useState(null) // session id being edited
   const [formErr, setFormErr] = useState('')
+  const [badField, setBadField] = useState('')
   const [formOk, setFormOk] = useState('')
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -175,6 +182,8 @@ export default function ClassSchedule({ code }) {
   const [linkErr, setLinkErr] = useState('')
   const [linkOk, setLinkOk] = useState('')
   const [linkBusy, setLinkBusy] = useState(false)
+  const [addBtn, timeForm] = useToggleFocus(adding || Boolean(editing))
+  const [linkBtn, linkForm] = useToggleFocus(editLink)
 
   useEffect(() => {
     let alive = true
@@ -199,12 +208,12 @@ export default function ClassSchedule({ code }) {
     setForm({ title: s.title || '', date: a.date, start: a.time, end: b.time, timeZone: tz, weekly: s.recurrence?.freq === 'weekly', days: [...(s.recurrence?.byWeekday || [])], until: s.recurrence?.until || '' })
     setFormErr(''); setFormOk('')
   }
-  const cancelEdit = () => { setEditing(null); setAdding(false); setForm(blankForm()); setFormErr('') }
+  const cancelEdit = () => { setEditing(null); setAdding(false); setForm(blankForm()); setFormErr(''); setBadField('') }
 
   const submitSession = async (e) => {
-    e.preventDefault(); setFormErr(''); setFormOk('')
+    e.preventDefault(); setFormErr(''); setFormOk(''); setBadField('')
     const v = validateSessionForm(form)
-    if (v.error) { setFormErr(v.error); return }
+    if (v.error) { setFormErr(v.error); setBadField(v.field || ''); focusField(e.currentTarget, v.field); return }
     setSaving(true)
     try {
       await apiFetch(base + '/sessions', { method: 'POST', body: v.body })
@@ -229,7 +238,7 @@ export default function ClassSchedule({ code }) {
     e.preventDefault(); setLinkErr(''); setLinkOk('')
     const provider = link.provider === 'auto' ? guessProvider(link.joinUrl) : link.provider
     const v = validateMeetingLink(provider, link.joinUrl, hosts)
-    if (v.error) { setLinkErr(v.error); return }
+    if (v.error) { setLinkErr(v.error); focusField(e.currentTarget, 'link'); return }
     setLinkBusy(true)
     try {
       await apiFetch(base + '/meeting', { method: 'PUT', body: { provider, joinUrl: v.joinUrl } })
@@ -245,6 +254,7 @@ export default function ClassSchedule({ code }) {
   const toggleDay = (d) => setForm((f) => ({ ...f, days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d] }))
   const sessions = data?.sessions || []
   const meeting = data?.meeting
+  const bad = (name) => (formErr && badField === name ? 'time-err' : '')
   // The forms stay out of the way once there is something to show.
   const formOpen = Boolean(data) && (!sessions.length || adding || Boolean(editing))
   const linkOpen = Boolean(data) && (!meeting || editLink)
@@ -261,7 +271,9 @@ export default function ClassSchedule({ code }) {
             <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="session-row">
               <div className="min-w-0 flex-1 basis-48">
                 <div className="break-words font-black">{d.title}</div>
-                <div className="text-sm">{d.when}</div>
+                <div className="text-sm">{d.day}</div>
+                <div className="text-sm">{d.time}{d.yours && ' class time'}</div>
+                {d.yours && <div className="text-sm font-bold">{d.yours} your time</div>}
                 <div className="text-xs" style={muted}>{d.repeat} · {d.zone}</div>
               </div>
               <button type="button" onClick={() => startEdit(s)} className={btnCls('plain')} aria-label={'Edit ' + d.title + ', ' + d.when}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
@@ -274,16 +286,16 @@ export default function ClassSchedule({ code }) {
       </ul>
 
       {formOk && !formErr && <div className="mt-3"><OkNote>{formOk}</OkNote></div>}
-      {data && !formOpen && <Btn className="mt-4" onClick={() => { setFormOk(''); setAdding(true) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add another class time</Btn>}
-      {formOpen && <form onSubmit={submitSession} className="mt-4 grid gap-3 border-t pt-4" style={{ borderColor: 'var(--line)' }} noValidate aria-label={editing ? 'Edit class time' : 'Add a class time'} data-testid="session-form">
+      {data && !formOpen && <Btn ref={addBtn} className="mt-4" onClick={() => { setFormOk(''); setAdding(true) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add another class time</Btn>}
+      {formOpen && <form ref={timeForm} onSubmit={submitSession} className="mt-4 grid gap-3 border-t pt-4" style={{ borderColor: 'var(--line)' }} noValidate aria-label={editing ? 'Edit class time' : 'Add a class time'} data-testid="session-form">
         <div className="font-black">{editing ? 'Edit class time' : 'Add a class time'}</div>
         <Field label="Title (optional)"><input maxLength={60} className={inputCls} style={inputStyle} placeholder="Saturday fidel class" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label="Date"><input type="date" className={inputCls} style={inputStyle} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
-          <Field label="Starts"><input type="time" className={inputCls} style={inputStyle} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></Field>
-          <Field label="Ends"><input type="time" className={inputCls} style={inputStyle} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
+          <Field label="Date" errId={bad('date')}><input name="date" type="date" className={inputCls} style={inputStyle} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+          <Field label="Starts" errId={bad('start')}><input name="start" type="time" className={inputCls} style={inputStyle} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></Field>
+          <Field label="Ends" errId={bad('end')}><input name="end" type="time" className={inputCls} style={inputStyle} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
         </div>
-        <Field label="Time zone"><input list="egeez-timezones" className={inputCls} style={inputStyle} value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })} /></Field>
+        <Field label="Time zone" errId={bad('zone')}><input name="zone" list="egeez-timezones" className={inputCls} style={inputStyle} value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })} /></Field>
         <datalist id="egeez-timezones">{ZONES.map((z) => <option key={z} value={z} />)}</datalist>
         <label className="flex min-h-[44px] items-center gap-2 text-sm font-bold">
           <input type="checkbox" className="h-5 w-5" checked={form.weekly} onChange={(e) => setForm({ ...form, weekly: e.target.checked })} /> Repeat every week
@@ -294,15 +306,15 @@ export default function ClassSchedule({ code }) {
               <legend className="mb-1 text-sm font-bold">On these days</legend>
               <div className="flex flex-wrap gap-1.5">
                 {WEEKDAYS.map((w, d) => (
-                  <button type="button" key={w} aria-pressed={form.days.includes(d)} onClick={() => toggleDay(d)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold"
-                    style={{ background: form.days.includes(d) ? 'var(--accent)' : 'var(--paper)', color: form.days.includes(d) ? '#241a05' : 'var(--ink)', border: '1px solid var(--line)' }}>{w.slice(0, 3)}</button>
+                  <button type="button" key={w} aria-pressed={form.days.includes(d)} aria-label={w} onClick={() => toggleDay(d)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold"
+                    style={{ background: form.days.includes(d) ? 'var(--accent)' : 'var(--paper)', color: form.days.includes(d) ? '#241a05' : 'var(--ink)', border: form.days.includes(d) ? '3px solid var(--ink)' : '1px solid var(--field-line)' }}>{form.days.includes(d) ? '✓ ' : ''}{w.slice(0, 3)}</button>
                 ))}
               </div>
             </fieldset>
-            <Field label="Last day (optional)"><input type="date" className={inputCls} style={inputStyle} value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} /></Field>
+            <Field label="Last day (optional)" errId={bad('until')}><input name="until" type="date" className={inputCls} style={inputStyle} value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} /></Field>
           </div>
         )}
-        {formErr && <ErrorNote>{formErr}</ErrorNote>}
+        {formErr && <ErrorNote id="time-err">{formErr}</ErrorNote>}
         <div className="flex flex-wrap gap-2">
           <Btn type="submit" tone="go" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : <><Plus className="h-4 w-4" aria-hidden="true" /> Add class time</>}</Btn>
           {(editing || sessions.length > 0) && <Btn onClick={cancelEdit} disabled={saving}>Cancel</Btn>}
@@ -315,13 +327,13 @@ export default function ClassSchedule({ code }) {
         {meeting ? (
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="meeting-current">
             <div className="min-w-0 flex-1 basis-48"><div className="font-black">{meeting.label}</div><div className="break-all text-sm" style={muted}>{meeting.joinUrl}</div></div>
-            <button type="button" onClick={() => { setLink({ provider: meeting.provider, joinUrl: meeting.joinUrl }); setLinkErr(''); setLinkOk(''); setEditLink(true) }} className={btnCls('plain')}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit link</button>
+            <button ref={linkBtn} type="button" onClick={() => { setLink({ provider: meeting.provider, joinUrl: meeting.joinUrl }); setLinkErr(''); setLinkOk(''); setEditLink(true) }} className={btnCls('plain')}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit link</button>
             <button type="button" onClick={() => setAsk('link')} className={btnCls('danger')}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove link</button>
           </div>
         ) : data && <p className="mt-2 text-sm" style={muted}>No class link yet.</p>}
         {ask === 'link' && <div className="mt-3"><ConfirmBox text="Remove the class link? Families will not see a link until you add a new one." yes="Yes, remove link" onYes={removeLink} onNo={() => setAsk('')} /></div>}
         {linkOk && !linkErr && <div className="mt-3"><OkNote>{linkOk}</OkNote></div>}
-        {linkOpen && <form onSubmit={submitLink} className="mt-3 grid gap-3" noValidate aria-label="Class link" data-testid="meeting-form">
+        {linkOpen && <form ref={linkForm} onSubmit={submitLink} className="mt-3 grid gap-3" noValidate aria-label="Class link" data-testid="meeting-form">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
             <Field label="Provider">
               <select className={inputCls} style={inputStyle} value={link.provider} onChange={(e) => setLink({ ...link, provider: e.target.value })}>
@@ -330,11 +342,11 @@ export default function ClassSchedule({ code }) {
                 <option value="other">Other allowed link</option>
               </select>
             </Field>
-            <Field label="Link (https)" hint={'Allowed: ' + (hosts.length ? hosts : ['zoom.us', 'meet.google.com']).join(', ')}>
-              <input type="url" inputMode="url" autoCapitalize="none" spellCheck={false} className={inputCls} style={inputStyle} placeholder="https://meet.google.com/abc-defg-hij" value={link.joinUrl} onChange={(e) => setLink({ ...link, joinUrl: e.target.value })} />
+            <Field label="Link (https)" hint={'Allowed: ' + (hosts.length ? hosts : ['zoom.us', 'meet.google.com']).join(', ')} errId={linkErr && 'link-err'}>
+              <input name="link" type="url" inputMode="url" autoCapitalize="none" spellCheck={false} className={inputCls} style={inputStyle} placeholder="https://meet.google.com/abc-defg-hij" value={link.joinUrl} onChange={(e) => setLink({ ...link, joinUrl: e.target.value })} />
             </Field>
           </div>
-          {linkErr && <ErrorNote>{linkErr}</ErrorNote>}
+          {linkErr && <ErrorNote id="link-err">{linkErr}</ErrorNote>}
           <div className="flex flex-wrap gap-2">
             <Btn type="submit" tone="go" disabled={linkBusy}>{linkBusy ? 'Saving…' : 'Save class link'}</Btn>
             {meeting && <Btn disabled={linkBusy} onClick={() => { setEditLink(false); setLinkErr('') }}>Cancel</Btn>}

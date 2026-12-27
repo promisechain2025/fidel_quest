@@ -10,12 +10,14 @@
 
    The screens live in ../parent/ParentArea.jsx.
    ========================================================================== */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Seo from '../Seo.jsx'
 import { API_URL } from '../config.js'
 import { sessionRole, signedIn, signOut } from '../auth.js'
 import { CtaButton } from '../components.jsx'
 import { Card } from '../ui.jsx'
+import { useUrlParam } from '../urlView.js'
 import RoleSwitch from '../parent/RoleSwitch.jsx'
 import { classroomEnabled } from '../parent/parentApi.js'
 import ParentDashboard, { ParentSignIn } from '../parent/ParentArea.jsx'
@@ -34,13 +36,26 @@ export default function Parent({ fallback = null }) {
     return () => { alive = false }
   }, [])
   const signedOut = useCallback(() => setAuthed(false), [])
+  const navigate = useNavigate()
+  const child = useUrlParam('child')
+  const adding = useUrlParam('view') === 'add'
+  // After signing in, or coming back to the list, start at the page title.
+  const h1 = useRef(null)
+  const view = !authed ? 'signin' : child || (adding ? 'add' : 'list')
+  const lastView = useRef(view)
+  useEffect(() => {
+    if (view === 'list' && lastView.current !== 'list') h1.current?.focus({ preventScroll: true })
+    lastView.current = view
+  }, [view])
+  // A teacher who signs in here goes straight to their classes.
+  const signedInNow = () => { if (sessionRole() === 'teacher') navigate('/classes', { replace: true }); else setAuthed(true) }
 
   if (on === false) return fallback
   if (on === null) return <div className="min-h-dvh" role="status" aria-label="Loading" />
   return (
-    <div className="mx-auto max-w-2xl px-5 pb-10 pt-6 sm:px-6">
-      <Seo title="Parent account - eGeez" description="Sign in to your eGeez parent account to manage your children's profiles and see their classes and progress." path="/parent" noindex />
-      <h1 className="display-2">{authed && sessionRole() !== 'teacher' ? 'Your children' : 'Parent account'}</h1>
+    <div className={`mx-auto px-5 pb-10 pt-6 sm:px-6 ${authed ? 'max-w-2xl' : 'max-w-[31rem]'}`}>
+      <Seo title={`${authed && child ? 'Child details' : 'Parent account'} - eGeez`} description="Sign in to your eGeez parent account to manage your children's profiles and see their classes and progress." path="/parent" noindex />
+      <h1 ref={h1} tabIndex={-1} className={authed && child ? 'sr-only' : 'view-heading display-2'}>{authed && sessionRole() !== 'teacher' ? 'Your children' : 'Parent account'}</h1>
       {!authed && <p className="mt-2" style={{ color: 'var(--muted)' }}>See your children&apos;s classes, homework and progress.</p>}
       {!authed && !resetToken && <RoleSwitch active="parent" />}
       <div className="mt-4">
@@ -55,7 +70,7 @@ export default function Parent({ fallback = null }) {
               <CtaButton onClick={() => { signOut(); setAuthed(false) }}>Sign out</CtaButton>
             </div>
           </Card>
-        ) : authed ? <ParentDashboard onSignedOut={signedOut} /> : <ParentSignIn onDone={() => setAuthed(true)} />}
+        ) : authed ? <ParentDashboard onSignedOut={signedOut} /> : <ParentSignIn onDone={signedInNow} />}
       </div>
     </div>
   )

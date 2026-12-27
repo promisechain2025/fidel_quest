@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Sparkles, Users, Smartphone, PenLine } from 'lucide-react'
-import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
+import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons, detectStore } from '../components.jsx'
+import { Mixed } from '../ui.jsx'
 import AppGallery from '../components/AppGallery.jsx'
 import { nameToFidel } from '../fidel.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
-import { APP_URL, WEB_TRIAL_SESSIONS } from '../config.js'
+import { APP_PRICE, APP_STORE_URL, APP_URL, PLAY_STORE_URL, WEB_TRIAL_SESSIONS } from '../config.js'
 
 const HERO_TILES = ['ሀ', 'ለ', 'መ', 'ሠ', 'ረ', 'ሰ', 'በ', 'ተ']
 
@@ -48,9 +49,12 @@ function NameWidget() {
 }
 
 export default function Home() {
+  // On a phone the main button opens that phone's own store. On a computer
+  // there is nothing to install, so it opens the pricing page and says so.
+  const store = { ios: APP_STORE_URL, android: PLAY_STORE_URL }[detectStore()]
   return (
     <>
-      <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99." path="/" />
+      <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." path="/" />
       {/* hero: message left, the real app right */}
       <div className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-4 pt-8 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pt-8 lg:gap-14">
         <div className="text-center md:text-left">
@@ -66,7 +70,9 @@ export default function Home() {
               {t('heroLede2', 'The app that teaches children the fidel: all 231 letters, first words, stories, and games. One-time $12.99, and you can try it free first.')}
             </p>
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
-              <CtaButton to="/pricing" tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
+              {store
+                ? <CtaButton href={store} tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
+                : <CtaButton to="/pricing" tone="green">{t('buyCta2', `See what ${APP_PRICE} includes`)}</CtaButton>}
               <CtaButton href={APP_URL} tone="ghost">{t('tryFree3', `Try ${WEB_TRIAL_SESSIONS} free sessions`)}</CtaButton>
             </div>
             <StoreButtons className="mt-5" />
@@ -75,8 +81,9 @@ export default function Home() {
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
           <Picture src="/art/anbessa-cheer.png" width={150} height={150} alt="" aria-hidden="true"
-            className="absolute -left-16 -top-10 z-10 hidden w-[130px] md:block lg:w-[150px]" />
-          <div className="phone">
+            className="absolute -left-20 -top-5 z-10 hidden w-[112px] md:block lg:w-[124px]" />
+          {/* On a phone the top of the screen makes the point; the rest is scrolling. */}
+          <div className="phone max-md:max-h-[400px] max-md:overflow-hidden">
             <Picture src="/shots/app-journey.png" fetchPriority="high" width={780} height={1688} alt={t('heroShotAlt', 'The eGeez journey: a winding path of golden letter tiles')} loading="eager" />
           </div>
         </Reveal>
@@ -89,7 +96,7 @@ export default function Home() {
             {[
               ['231', t('tb1', 'letters taught, all voiced')],
               ['100%', t('tb2', 'works offline - any phone')],
-              ['0', t('tb3', 'ads. Zero child data collected')],
+              ['0', t('tb3b', 'ads, and no chat')],
               ['1x', t('tb4', 'pay once - never twice')],
             ].map(([big, small], i) => (
               <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
@@ -121,7 +128,7 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <LetterTile ch="አ" size={46} />
                 <div>
-                  <h3 className="display-3">{t('amCard', 'Amharic')} · <span className="geez">አማርኛ</span></h3>
+                  <h3 className="display-3">{t('amCard', 'Amharic')} · <span className="geez" lang="am">አማርኛ</span></h3>
                   <p className="text-xs font-black" style={{ color: 'var(--go-ink)' }}>{t('amStatus', 'Available now')}</p>
                 </div>
               </div>
@@ -135,7 +142,7 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <LetterTile ch="ት" size={46} />
                 <div>
-                  <h3 className="display-3">{t('tiCard', 'Tigrinya')} · <span className="geez">ትግርኛ</span></h3>
+                  <h3 className="display-3">{t('tiCard', 'Tigrinya')} · <span className="geez" lang="ti">ትግርኛ</span></h3>
                   <p className="text-xs font-black" style={{ color: 'var(--accent-text)' }}>{t('tiStatus', 'Foundations now · full course coming')}</p>
                 </div>
               </div>
@@ -187,14 +194,14 @@ export default function Home() {
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1fr]">
           <Card wash>
             <p className="geez text-center text-3xl font-black leading-snug" lang="gez">ጸሎት ዘዘወትር<br />ውዳሴ ማርያም</p>
-            <p className="mt-3 text-center text-sm" style={{ color: 'var(--muted)' }}>{t('prayDays', 'ዘሰኑይ · ዘሠሉስ · ዘረቡዕ · ዘሐሙስ · ዘዓርብ · ዘቀዳሚት · ዘእሁድ')}</p>
+            <p className="mt-3 text-center text-sm" style={{ color: 'var(--muted)' }}><Mixed lang="gez">{t('prayDays', 'ዘሰኑይ · ዘሠሉስ · ዘረቡዕ · ዘሐሙስ · ዘዓርብ · ዘቀዳሚት · ዘእሁድ')}</Mixed></p>
           </Card>
           <div className="space-y-3 text-left">
             {[
               t('prayB1', 'The daily prayer and the Praises of Mary for each day of the week, in Ge’ez, page by page.'),
               t('prayB2', 'Traditional reading marks (ተነሽ, ተጣይ, ሰያፍ, ወዳቂ, ተናባቢ) shown above the words, so a child learns how the words are said in church, not just the letters. Tigrinya names (ተለዓሊ, ተዋሓጢ) when learning in Tigrinya.'),
               t('prayB3', 'Read aloud in a church teacher’s own recorded voice, word by word (recordings are still being added).'),
-            ].map((x, i) => <p key={i} className="flex gap-2 text-sm leading-relaxed"><span aria-hidden="true" style={{ color: 'var(--accent-text)' }}>✚</span><span>{x}</span></p>)}
+            ].map((x, i) => <p key={i} className="flex gap-2 text-sm leading-relaxed"><span aria-hidden="true" style={{ color: 'var(--accent-text)' }}>✚</span><span><Mixed>{x}</Mixed></span></p>)}
             <div className="pt-2"><CtaButton to="/teachers" tone="ghost">{t('prayTeach', 'Teaching a church class? See the teachers page')}</CtaButton></div>
           </div>
         </div>
@@ -217,7 +224,7 @@ export default function Home() {
             [t('hqQ4', 'Does my child need to speak Amharic or Tigrinya already?'),
              t('hqA4', 'No. It starts at the sound of a single letter and builds up - first letters, then first words with pictures, then short stories read along with the voice. Children who speak only English at home start at exactly the same place as children who hear Amharic every day.')],
             [t('hqQ5', 'Is it safe to hand my child the phone with this open?'),
-             t('hqA5', 'There are no ads, no chat, and no account to create. Nothing about your child leaves the device - progress lives in the phone itself. Everything that leaves the app (sharing, links, settings) sits behind a hold-and-answer gate a young child cannot pass. And it works fully offline, so it is the same app on a plane as it is at home.')],
+             t('hqA5b', 'There are no ads, no chat, and no account to create. Progress lives in the phone itself. It is shared only if a grown-up joins a teacher’s class or connects the app to a parent account: then the teacher sees the nickname you type, practice counts and homework results. Everything that leaves the app (sharing, links, settings) sits behind a hold-and-answer gate a young child cannot pass. And it works fully offline, so it is the same app on a plane as it is at home.')],
           ]} />
         </div>
       </Section>
@@ -225,7 +232,7 @@ export default function Home() {
       <div className="mx-auto max-w-5xl px-5 pb-6 sm:px-6">
         <Reveal>
           <Card wash className="relative overflow-hidden text-center">
-            <Picture src="/art/kokeb.png" loading="lazy" decoding="async" width={90} height={90} alt="" aria-hidden="true" className="absolute -right-4 -top-4 hidden w-20 opacity-90 md:block" />
+            <Picture src="/art/kokeb.png" loading="lazy" decoding="async" width={90} height={90} alt="" aria-hidden="true" className="absolute right-6 top-6 hidden w-20 md:block" />
             <h2 className="display-2">{t('readyT', 'The whole journey is in the app')}</h2>
             <p className="mx-auto mt-2 max-w-xl" style={{ color: 'var(--muted)' }}>
               {t('readyB2', 'One-time $12.99. Works offline, with no ads.')}

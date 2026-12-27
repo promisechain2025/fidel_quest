@@ -31,7 +31,7 @@ export default function About() {
           <Card>
             <h3 className="text-lg font-black">{t('abWhyH', 'Why an app')}</h3>
             <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {t('abWhyB', 'Most diaspora children get one hour of Sunday school a week. Ten minutes a day at home - with real recordings and a teacher who can follow along - turns that hour into reading. No ads, no child data, and it works offline.')}
+              {t('abWhyB', 'Most diaspora children get one hour of Sunday school a week. Ten minutes a day at home - with real recordings and a teacher who can follow along - turns that hour into reading. No ads, no chat, and it works offline.')}
             </p>
           </Card>
         </div>
@@ -43,7 +43,7 @@ export default function About() {
             {/* [CONFIRM] legal name, entity type and state */}
             {t('abCoB', `eGeez is made by ${COMPANY_NAME}. Parishes, Sunday schools, teachers and supporters can write to us any time.`)}
           </p>
-          <p className="mt-3 text-sm font-bold"><a className="underline" href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a></p>
+          <p className="mt-3 text-sm font-bold"><a className="inline-flex min-h-[44px] items-center break-all underline" href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a></p>
           <div className="mt-5 flex flex-wrap gap-3">
             <CtaButton to="/teachers" tone="green">{t('abTeach', 'For teachers and parishes')}</CtaButton>
             <CtaButton href={APP_URL} tone="ghost">{t('tryFree', 'Try it free')}</CtaButton>

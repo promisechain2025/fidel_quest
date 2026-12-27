@@ -6,7 +6,7 @@ import { Mail } from 'lucide-react'
 import { Card, CtaButton, Faq, Section, useAccounts } from '../components.jsx'
 import Seo from '../Seo.jsx'
 import { t } from '../i18n.js'
-import { API_URL, APP_PRICE, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, SECOND_PROFILE_PRICE, WEB_TRIAL_SESSIONS } from '../config.js'
+import { API_URL, APP_PRICE, APP_URL, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, SECOND_PROFILE_PRICE, WEB_TRIAL_SESSIONS } from '../config.js'
 
 export default function Help() {
   const accounts = useAccounts()
@@ -23,7 +23,7 @@ export default function Help() {
       <Section title={t('hpFam', 'For families')} mark="ቤ">
         <Faq items={[
           ['How do I get the app, and what does it cost?', <>One-time {APP_PRICE} on the App Store or Google Play, with 1 kid profile. A 2nd child is {SECOND_PROFILE_PRICE} and each child after is {EXTRA_PROFILE_PRICE}, up to 6. No subscriptions, no ads. <A to="/pricing">See pricing and the store links</A>.</>],
-          ['Can we try it first?', <>Yes. Your child gets {WEB_TRIAL_SESSIONS} full sessions free in any browser, with no account and no card. Tap “Try it free” at the top of the page.</>],
+          ['Can we try it first?', <>Yes. Your child gets {WEB_TRIAL_SESSIONS} full sessions free in any browser, with no account and no card. <a href={APP_URL} className="font-bold underline">Start the free trial</a>.</>],
           ['I have a new phone. Do I pay again?', 'Not on the same store account. Download the app again from the App Store or Google Play, then use Restore purchases for any extra kids profiles. An iPhone and an Android phone are bought separately.'],
           ['How do I get a refund?', 'Purchases are made through Apple or Google, so ask for the refund from your App Store or Google Play account.'],
           ...(parents ? [

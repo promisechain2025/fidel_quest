@@ -12,8 +12,8 @@
 import { useState } from 'react'
 import { CheckCircle2, Church, Users, BookOpen, Home as HomeIcon, Globe, Printer } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Section, Card, CtaButton, Faq, Field, inputCls, inputStyle, LetterTile } from '../components.jsx'
-import { ErrorNote } from '../ui.jsx'
+import { Section, Card, CtaButton, Faq, Field, inputCls, inputStyle, LetterTile, useAccounts } from '../components.jsx'
+import { ErrorNote, Mixed } from '../ui.jsx'
 import { submitForm } from '../api.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
@@ -28,6 +28,15 @@ const WHO = [
   [HomeIcon, 'Homeschool families', 'A parent can run the same plan at the kitchen table with one or several children.'],
 ]
 
+/* The online dashboard (/classes), on a build that has it. */
+const WEB_STEPS = [
+  ['Create a teacher account', 'Use your email and a password, then open the link we send you to confirm your address.'],
+  ['Make your class', 'Type a class name and a daily goal in minutes. You get a class code and an invite link.'],
+  ['Invite families', 'Copy the invite link into your WhatsApp or Telegram group. A grown-up opens it, types the child’s nickname and taps Join.'],
+  ['Teach and follow along', 'Set homework in a few taps. The roster shows who practiced, who turned homework in, and which letters the class misses most.'],
+]
+
+/* Teacher Mode in the app: no account, everything travels in links. */
 const STEPS = [
   ['Open Teacher Mode', 'Open easygeez.com/app (or the eGeez app) on your phone, tablet or computer. Go to Grown-ups (hold-and-answer gate) and tap Teacher.'],
   ['Create your class', 'Type your name and a class code you choose, e.g. STMARY1. The class lives on your device - no account and no server needed.'],
@@ -94,9 +103,9 @@ function RequestForm() {
   return (
     <Card>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('tcName', 'Your name')}><input required className={inputCls} style={inputStyle} value={form.name} onChange={set('name')} /></Field>
-        <Field label={t('tcEmail', 'Email')}><input required type="email" className={inputCls} style={inputStyle} value={form.email} onChange={set('email')} /></Field>
-        <Field label={t('tcParish', 'Parish / school')}><input className={inputCls} style={inputStyle} value={form.parish} onChange={set('parish')} /></Field>
+        <Field label={t('tcName', 'Your name')}><input required autoComplete="name" className={inputCls} style={inputStyle} value={form.name} onChange={set('name')} /></Field>
+        <Field label={t('tcEmail', 'Email')}><input required autoComplete="email" type="email" className={inputCls} style={inputStyle} value={form.email} onChange={set('email')} /></Field>
+        <Field label={t('tcParish', 'Parish / school')}><input autoComplete="organization" className={inputCls} style={inputStyle} value={form.parish} onChange={set('parish')} /></Field>
         <Field label={t('tcCity', 'City and country')}><input className={inputCls} style={inputStyle} value={form.city} onChange={set('city')} /></Field>
         <Field label={t('tcLang', 'Class language')}>
           <select className={inputCls} style={inputStyle} value={form.language} onChange={set('language')}>
@@ -113,7 +122,21 @@ function RequestForm() {
   )
 }
 
+function StepList({ steps }) {
+  return (
+    <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+      {steps.map(([h, b], i) => (
+        <li key={h} className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black" style={{ background: 'var(--tile)', color: 'var(--glyph)', border: '2px solid var(--tile-deep)', boxShadow: '0 3px 0 var(--tile-deep)' }}>{i + 1}</span>
+          <div><h3 className="font-black" style={{ color: 'var(--ink)' }}>{h}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export default function Teachers() {
+  const mine = useAccounts().find((x) => x.mine && x.to === '/classes')
   return (
     <>
       <Seo title="Teach Ge’ez, Tigrinya or Amharic online - eGeez for teachers" description="Run an online fidel and prayer class for your parish or Sunday school: class codes, homework links, a weekly lesson plan and a printable guide." path="/teachers" />
@@ -124,18 +147,23 @@ export default function Teachers() {
         <p className="geez text-lg font-black" style={{ color: 'var(--accent-text)' }} lang="gez">ለመምህራን · ንመማህራን</p>
         <h1 className="display-1 mt-2" style={{ textWrap: 'balance' }}>{t('tcTitle', 'Run your fidel and prayer class online')}</h1>
         <p className="lede mx-auto mt-5 max-w-2xl" style={{ color: 'var(--muted)' }}>
-          {t('tcLede', 'For parish, Sunday school and deacon-training teachers. Create a class, share one link, teach live on Zoom or Meet, send weekly homework and see who is keeping up - with a ready 17-week plan for the fidel, words, reading, ጸሎት and ውዳሴ ማርያም.')}
+          <Mixed>{t('tcLede', 'For parish, Sunday school and deacon-training teachers. Create a class, share one link, teach live on Zoom or Meet, send weekly homework and see who is keeping up - with a ready 17-week plan for the fidel, words, reading, ጸሎት and ውዳሴ ማርያም.')}</Mixed>
         </p>
         {API_URL ? (
           <div className="mt-7 grid gap-4 text-left md:grid-cols-2">
             <Card wash className="flex flex-col">
               <h2 className="text-lg font-black">{t('tcWebT', 'Online dashboard')}</h2>
-              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcWebB', 'A live roster of who practiced, homework and one class code. Needs a teacher account.')}</p>
-              <CtaButton to="/classes" tone="green" className="mt-4">{t('tcWebCta', 'Sign in or create an account')}</CtaButton>
+              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcWebB2', 'See who practiced and who turned in homework, without collecting anything by hand. Needs a teacher account.')}</p>
+              {mine
+                ? <CtaButton to="/classes" tone="green" className="mt-4">{t('tcWebMine', 'Go to my classes')}</CtaButton>
+                : <>
+                    <CtaButton to="/classes?new=1" tone="green" className="mt-4">{t('tcWebNew', 'Create a teacher account')}</CtaButton>
+                    <Link to="/classes" className="mt-1 inline-flex min-h-[44px] items-center self-center text-sm font-bold underline underline-offset-4">{t('tcWebIn', 'I have an account: sign in')}</Link>
+                  </>}
             </Card>
             <Card className="flex flex-col">
               <h2 className="text-lg font-black">{t('tcAppT', 'Teacher Mode in the app')}</h2>
-              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcAppB', 'No account. Open the app, go to Grown-ups, then tap Teacher. The class travels in links you share.')}</p>
+              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcAppB2', 'Choose this if you do not want an account. The class travels in links, and families send you their results. Open the app, go to Grown-ups, then tap Teacher.')}</p>
               <CtaButton href={APP_URL} className="mt-4">{t('tcAppCta', 'Open the app')}</CtaButton>
             </Card>
           </div>
@@ -157,32 +185,30 @@ export default function Teachers() {
 
       <div id="how" className="scroll-mt-20" />
       <Section mark="ተ" eyebrow={t('tcHowE', 'How it works · እንዴት')} title={t('tcHowT', 'From zero to a running class in 15 minutes')}>
-        <p className="mb-4 text-sm" style={{ color: 'var(--muted)' }}>{t('tcHowB', 'These steps use Teacher Mode in the app.')}</p>
-        <Card>
-          <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-            {STEPS.map(([h, b], i) => (
-              <li key={h} className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black" style={{ background: 'var(--accent)', color: '#241a05' }}>{i + 1}</span>
-                <div><h3 className="font-black">{h}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
-              </li>
-            ))}
-          </ol>
-        </Card>
+        {API_URL ? (
+          <>
+            <Card><StepList steps={WEB_STEPS} /></Card>
+            <details className="faq mt-3">
+              <summary>{t('tcHowApp', 'No account? The steps for Teacher Mode in the app')}</summary>
+              <div className="faq-a"><StepList steps={STEPS} /></div>
+            </details>
+          </>
+        ) : <Card><StepList steps={STEPS} /></Card>}
       </Section>
 
       <div id="plan" className="scroll-mt-20" />
       <Section mark="ቀ" eyebrow={t('tcPlanE', 'Curriculum · ትምህርት')} title={t('tcPlanT', 'A ready 17-week plan')}>
         <p className="mb-4 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {t('tcPlanB', 'Two letter families a week - set the same pace in Teacher Mode and each week gets its own TV lesson and homework link. Prayers run alongside: first by ear, then reading ውዳሴ ማርያም with the reading marks.')}
+          <Mixed>{t('tcPlanB2', 'Two letter families a week, with words, reading and prayers alongside: first by ear, then reading ውዳሴ ማርያም with the reading marks.')}</Mixed>
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <h3 className="font-black">{t('tcWeek1', 'Example: week 1')}</h3>
             <p className="geez mt-1 text-lg" style={{ color: 'var(--accent-text)' }} lang="am">{WEEKS[0].rows}</p>
             <dl className="mt-2 space-y-1.5 text-sm" style={{ color: 'var(--muted)' }}>
-              {WEEKS[0].words && <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}>Words: </dt><dd className="inline geez">{WEEKS[0].words}</dd></div>}
-              <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}>Reading: </dt><dd className="inline">{WEEKS[0].reading}</dd></div>
-              <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}>ጸሎት: </dt><dd className="inline">{WEEKS[0].prayer}</dd></div>
+              {WEEKS[0].words && <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}>Words: </dt><dd className="inline geez" lang="am">{WEEKS[0].words}</dd></div>}
+              <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}>Reading: </dt><dd className="inline"><Mixed>{WEEKS[0].reading}</Mixed></dd></div>
+              <div><dt className="inline font-bold" style={{ color: 'var(--ink)' }}><Mixed>ጸሎት: </Mixed></dt><dd className="inline"><Mixed>{WEEKS[0].prayer}</Mixed></dd></div>
             </dl>
           </Card>
           <Card>
@@ -190,7 +216,7 @@ export default function Teachers() {
             <table className="mt-1 w-full text-left text-sm">
               <tbody>
                 {LESSON_PLAN.map(([time, h]) => (
-                  <tr key={h}><td className="py-1.5 pr-3 font-black whitespace-nowrap">{time}</td><td className="py-1.5">{h}</td></tr>
+                  <tr key={h}><td className="py-1.5 pr-3 font-black whitespace-nowrap">{time}</td><td className="py-1.5"><Mixed>{h}</Mixed></td></tr>
                 ))}
               </tbody>
             </table>
@@ -205,7 +231,7 @@ export default function Teachers() {
             {WHO.map(([Icon, h, b]) => (
               <li key={h} className="flex gap-3">
                 <Icon className="mt-0.5 h-6 w-6 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
-                <div><h3 className="font-black">{t(`tcWho_${h}`, h)}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
+                <div><h3 className="font-black">{t(`tcWho_${h}`, h)}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}><Mixed>{b}</Mixed></p></div>
               </li>
             ))}
           </ul>
@@ -214,15 +240,15 @@ export default function Teachers() {
 
       <div id="features" className="scroll-mt-20" />
       <Section mark="ከ" eyebrow={t('tcFeatE', 'In the app today')} title={t('tcFeatT', 'What you get now, and what is coming')}>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-3">
           <Card>
             <h3 className="font-black">{t('tcNow', 'Available now')}</h3>
-            <ul className="mt-2 space-y-2 text-sm">{FEATURES.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
+            <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">{FEATURES.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
           </Card>
-          <Card>
-            <h3 className="font-black">{t('tcNext', 'Coming next (planned, not yet in the app)')}</h3>
-            <ul className="mt-2 space-y-2 text-sm" style={{ color: 'var(--muted)' }}>{COMING.map((f) => <li key={f} className="flex gap-2"><span aria-hidden="true">○</span>{f}</li>)}</ul>
-          </Card>
+          <details className="faq">
+            <summary>{t('tcNext', 'Coming next (planned, not yet in the app)')}</summary>
+            <ul className="faq-a space-y-2">{COMING.map((f) => <li key={f} className="flex gap-2"><span aria-hidden="true">○</span>{f}</li>)}</ul>
+          </details>
         </div>
       </Section>
 

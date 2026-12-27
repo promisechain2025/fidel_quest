@@ -22,7 +22,7 @@ export const SITE = 'https://easygeez.com'
 export const ROUTE_META = Object.freeze({
   '/': {
     title: 'eGeez - the fidel app for families',
-    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99.',
+    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99.',
   },
   '/pricing': {
     title: 'Pricing - eGeez',
@@ -64,7 +64,7 @@ export const ROUTE_META = Object.freeze({
   },
   '/privacy': {
     title: 'Privacy - eGeez',
-    description: 'What the offline app stores on the device, what the website and accounts collect, and what never leaves your phone. No ads, no child data.',
+    description: 'What the offline app stores on the device, what the website and accounts collect, and what never leaves your phone. No ads and no chat.',
   },
   '/terms': {
     title: 'Terms of Service - eGeez',

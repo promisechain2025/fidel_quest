@@ -18,11 +18,11 @@
    the Ethiopian date first with a small Gregorian label.
    ========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
+import { CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
-import { ethiopicLabel, gregorianLabel, localStamp, clockLabel } from './ethioDate.js'
+import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
-import { BackBtn, Btn, btnCls, Card as Panel, CopyBtn, ErrorNote, Field, Loading, Stat, ViewHeading, cardStyle, inputCls, inputStyle, linkBtnCls, muted } from '../ui.jsx'
+import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, CopyBtn, ErrorNote, Field, Loading, Stat, ViewHeading, cardStyle, focusField, initialOf, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
 import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
 import { ForgotPassword, VerifyEmailNotice, AccountPanel } from './ParentAccount.jsx'
@@ -36,20 +36,22 @@ export function DualDate({ stamp, className = '' }) {
   return (
     <span className={className} data-testid="dual-date">
       <span className="font-bold">{ethiopicLabel(stamp)}</span>{' '}
-      <small className="text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
+      <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
     </span>
   )
 }
 
 const AVATAR_ART = { anbessa: '/art/anbessa-happy.png', kokeb: '/art/kokeb.png' }
 const AVATAR_TINT = ['#c99a33', '#3f7a1e', '#3f63a0', '#b23b2e', '#7a4fa0', '#1f8a8a']
-export function KidAvatar({ avatar, size = 48 }) {
+/** The avatar's picture, or a letter: the child's own initial when we have
+    the name (the teacher's roster shows the same one). */
+export function KidAvatar({ avatar, name = '', size = 48 }) {
   const i = Math.max(0, AVATARS.indexOf(avatar))
   const art = AVATAR_ART[avatar]
   if (art) return <img src={art} width={size} height={size} alt="" aria-hidden="true" className="shrink-0 rounded-full" style={{ background: 'var(--paper-2)', width: size, height: size, objectFit: 'contain' }} />
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full font-black text-white" style={{ width: size, height: size, background: AVATAR_TINT[i % AVATAR_TINT.length], fontSize: size * 0.42 }}>
-      {(AVATAR_LABELS[avatar] || 'A')[0]}
+      {name ? initialOf(name) : (AVATAR_LABELS[avatar] || 'A')[0]}
     </span>
   )
 }
@@ -64,14 +66,16 @@ export function ParentSignIn({ onDone }) {
   const [f, setF] = useState({ name: '', email: '', username: '', login: '', password: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [forgotBtn] = useToggleFocus(forgot)
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }))
   const submit = async (e) => {
     e.preventDefault()
     setErr(null)
+    const form = e.currentTarget
     let username = ''
     if (mode === 'signup') {
       const u = validateUsername(f.username)
-      if (u.error) { setErr({ text: u.error }); return }
+      if (u.error) { setErr({ text: u.error, field: 'username' }); focusField(form, 'username'); return }
       username = u.value
     }
     setBusy(true)
@@ -80,7 +84,9 @@ export function ParentSignIn({ onDone }) {
       else await api.signInWithPassword(f.login, f.password)
       onDone()
     } catch (x) {
-      setErr({ text: humanError(x, 'Could not sign in. Try again.'), offline: api.isOffline(x) })
+      const wrong = mode === 'signin' && x?.status === 401
+      setErr({ text: humanError(x, 'Could not sign in. Try again.'), offline: api.isOffline(x), field: wrong ? 'login' : '' })
+      if (wrong) focusField(form, 'password')
     } finally { setBusy(false) }
   }
   const signup = mode === 'signup'
@@ -96,24 +102,24 @@ export function ParentSignIn({ onDone }) {
           <>
             <Field label="Your name"><input required maxLength={80} autoComplete="name" className={inputCls} style={inputStyle} value={f.name} onChange={set('name')} /></Field>
             <Field label="Email" hint="We send a confirmation link to this address, and a reset link if you forget your password. Your child never needs an email."><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={set('email')} /></Field>
-            <Field label="Username (optional)" hint="3 to 24 letters, numbers or underscores. You can sign in with it instead of your email."><input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} className={inputCls} style={inputStyle} value={f.username} onChange={set('username')} /></Field>
+            <Field label="Username (optional)" hint="3 to 24 letters, numbers or underscores. You can sign in with it instead of your email." errId={err?.field === 'username' && 'signin-err'}><input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} className={inputCls} style={inputStyle} value={f.username} onChange={set('username')} /></Field>
           </>
         ) : (
           /* "username webauthn" lets a browser offer a saved passkey here
              once passkey sign-in exists; today it is a plain username field. */
-          <Field label="Username or email"><input required autoComplete="username webauthn" autoCapitalize="none" spellCheck={false} maxLength={200} className={inputCls} style={inputStyle} value={f.login} onChange={set('login')} /></Field>
+          <Field label="Username or email" errId={err?.field === 'login' && 'signin-err'}><input name="login" required autoComplete="username webauthn" autoCapitalize="none" spellCheck={false} maxLength={200} className={inputCls} style={inputStyle} value={f.login} onChange={set('login')} /></Field>
         )}
-        <Field label={signup ? 'Password (8 or more characters)' : 'Password'}>
-          <input required type="password" minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} className={inputCls} style={inputStyle} value={f.password} onChange={set('password')} />
+        <Field label={signup ? 'Password (8 or more characters)' : 'Password'} errId={err?.field === 'login' && 'signin-err'}>
+          <input name="password" required type="password" minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} className={inputCls} style={inputStyle} value={f.password} onChange={set('password')} />
         </Field>
-        {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
+        {err && <ErrorNote id="signin-err" offline={err.offline}>{err.text}</ErrorNote>}
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
       <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={() => { setErr(null); setMode(signup ? 'signin' : 'signup') }}>
         {signup ? 'I already have an account' : 'New here? Create a parent account'}
       </button>
       {!signup && (
-        <button type="button" className={`!flex ${linkBtnCls}`} onClick={() => { setErr(null); setForgot(true) }}>
+        <button ref={forgotBtn} type="button" className={`!flex ${linkBtnCls}`} onClick={() => { setErr(null); setForgot(true) }}>
           Forgot your password?
         </button>
       )}
@@ -130,7 +136,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
   const submit = async (e) => {
     e.preventDefault()
     const v = validateKid(f)
-    if (v.error) { setErr({ text: v.error }); return }
+    if (v.error) { setErr({ text: v.error, field: 'name' }); focusField(e.currentTarget, 'name'); return }
     setErr(null); setBusy(true)
     try { await onSave(v.value) } catch (x) {
       setErr({ text: humanError(x, 'Could not save. Try again.'), offline: api.isOffline(x) })
@@ -139,8 +145,8 @@ export function KidForm({ initial = null, onSave, onCancel }) {
   }
   return (
     <form onSubmit={submit} className="grid gap-4" data-testid="kid-form" aria-label={initial ? 'Edit child profile' : 'Add a child'}>
-      <Field label="First name or nickname" hint={`This is the name a teacher sees. No last name needed. Up to ${MAX_KID_NAME} characters; the class list shows the first 16.`}>
-        <input required maxLength={MAX_KID_NAME} autoComplete="off" className={inputCls} style={inputStyle} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <Field label="First name or nickname" hint={`This is the name a teacher sees. No last name needed. Up to ${MAX_KID_NAME} characters; the class list shows the first 16.`} errId={err?.field === 'name' && 'kid-err'}>
+        <input name="name" required maxLength={MAX_KID_NAME} autoComplete="off" className={inputCls} style={inputStyle} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </Field>
       <fieldset>
         <legend className="mb-1.5 text-sm font-bold">Avatar</legend>
@@ -159,7 +165,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
           {AGE_BANDS.map((b) => <option key={b} value={b}>{ageBandLabel(b)}</option>)}
         </select>
       </Field>
-      {err && <ErrorNote offline={err.offline}>{err.text}</ErrorNote>}
+      {err && <ErrorNote id="kid-err" offline={err.offline}>{err.text}</ErrorNote>}
       <div className="flex flex-wrap gap-2">
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add child'}</Btn>
         {onCancel && <Btn onClick={onCancel} disabled={busy}>Cancel</Btn>}
@@ -184,7 +190,7 @@ function NextClassLine({ kid }) {
     return () => { alive = false }
   }, [kid.id, kid.classCount])
   if (!next) return null
-  return <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <DualDate stamp={localStamp(next)} /> <span className="font-bold">{clockLabel(next)}</span></span>
+  return <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <span>{weekdayLabel(localStamp(next))}, <DualDate stamp={localStamp(next)} /></span> <span><b>{clockLabel(next)}</b> your time</span></span>
 }
 
 export function KidList({ kids, onOpen, onAdd }) {
@@ -210,7 +216,7 @@ export function KidList({ kids, onOpen, onAdd }) {
                 <span className="block text-sm" style={muted}>{ageBandLabel(k.ageBand)} · {k.classCount === 1 ? '1 class' : `${k.classCount || 0} classes`}</span>
                 <NextClassLine kid={k} />
               </span>
-              <span className="text-sm font-bold underline">View</span>
+              <span className="text-sm font-bold underline">View</span><ChevronRight className="-ml-2 h-5 w-5 shrink-0" aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -221,6 +227,16 @@ export function KidList({ kids, onOpen, onAdd }) {
 }
 
 /* ------------------------------------------------------------ kid details */
+
+/** What the child has earned, with a picture: the proud part of the page. */
+function Reward({ label, value, art }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl p-3" style={insetStyle}>
+      <span aria-hidden="true" className="flex shrink-0">{art}</span>
+      <div><dt className="text-xs font-bold" style={muted}>{label}</dt><dd className="text-2xl font-black tabular-nums">{value}</dd></div>
+    </div>
+  )
+}
 
 function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   const [busy, setBusy] = useState('')
@@ -257,12 +273,12 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
         {s ? (
           <>
-            <p className="mt-1"><DualDate stamp={localStamp(s.startsAt)} /></p>
+            <p className="mt-1">{weekdayLabel(localStamp(s.startsAt))}, <DualDate stamp={localStamp(s.startsAt)} /></p>
             <p className="text-sm font-bold tabular-nums">{clockLabel(s.startsAt)} - {clockLabel(s.endsAt)} <span className="font-semibold" style={muted}>(your local time)</span></p>
             {s.title && <p className="text-sm" style={muted}>{s.title}</p>}
             {joinUrl ? (
               <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-testid="class-link" className={btnCls('go', 'sm', 'mt-3 px-3')}>
-                <Video className="h-4 w-4" aria-hidden="true" /> Open the class link{cls.next.meeting.label ? ` (${cls.next.meeting.label})` : ''}
+                <Video className="h-4 w-4" aria-hidden="true" /> {cls.next.meeting.label ? `Open ${cls.next.meeting.label}` : 'Open the class link'}
               </a>
             ) : (
               <p className="mt-2 text-sm" style={muted}>{waiting ? 'The class link appears after the teacher approves this seat.' : declined ? 'The class link is not shown because the teacher did not approve this seat.' : 'The teacher has not added the class link yet.'}</p>
@@ -314,17 +330,9 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       {err && <div className="mt-3"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
 
       <div className="mt-4">
-        {confirmLeave ? (
-          <div className="rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }}>
-            <p className="text-sm font-bold">Take {kid.name} out of {cls.name}? Their class practice record is removed. Lesson progress in the app stays.</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Btn tone="danger" disabled={busy === 'leave'} onClick={() => run('leave', async () => { await api.leaveClass(kid.id, cls.code); onChanged() })}>{busy === 'leave' ? 'Leaving…' : 'Yes, leave class'}</Btn>
-              <Btn onClick={() => setConfirmLeave(false)}>Keep the class</Btn>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className={linkBtnCls} style={muted} onClick={() => setConfirmLeave(true)}>Leave this class</button>
-        )}
+        <button type="button" className={linkBtnCls} style={muted} onClick={() => setConfirmLeave(true)}>Leave this class</button>
+        {confirmLeave && <ConfirmBox text={`Take ${kid.name} out of ${cls.name}? Their class practice record is removed. Lesson progress in the app stays.`} yes="Yes, leave class" no="Keep the class" busyText="Leaving…"
+          onYes={async () => { try { await api.leaveClass(kid.id, cls.code) } catch (x) { throw new Error(humanError(x, 'That did not work. Try again.')) } await onChanged() }} onNo={() => setConfirmLeave(false)} />}
       </div>
     </Panel>
   )
@@ -337,7 +345,7 @@ function JoinClassForm({ kid, onJoined }) {
   const submit = async (e) => {
     e.preventDefault()
     const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
-    if (c.length < 4) { setErr({ text: 'Type the class code from the teacher.' }); return }
+    if (c.length < 4) { setErr({ text: 'Type the class code from the teacher.' }); focusField(e.currentTarget, 'code'); return }
     setBusy(true); setErr(null)
     try { const r = await api.enrolKid(kid.id, c); setCode(''); onJoined(r.class?.code || c, r.linkCode) } catch (x) {
       setErr({ text: humanError(x, 'Could not join that class. Try again.'), offline: api.isOffline(x) })
@@ -345,9 +353,9 @@ function JoinClassForm({ kid, onJoined }) {
   }
   return (
     <form onSubmit={submit} className="grid gap-3 sm:flex sm:items-end" data-testid="join-class">
-      <div className="flex-1"><Field label="Class code from the teacher"><input maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} className={`${inputCls} font-black tracking-widest`} style={inputStyle} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field></div>
+      <div className="flex-1"><Field label="Class code from the teacher" errId={err && 'join-err'}><input name="code" maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} className={`${inputCls} font-black tracking-widest`} style={inputStyle} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field></div>
       <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining…' : 'Join class'}</Btn>
-      {err && <div className="sm:basis-full"><ErrorNote offline={err.offline}>{err.text}</ErrorNote></div>}
+      {err && <div className="sm:basis-full"><ErrorNote id="join-err" offline={err.offline}>{err.text}</ErrorNote></div>}
     </form>
   )
 }
@@ -357,8 +365,8 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [editing, setEditing] = useState(false)
   const [joining, setJoining] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const [removeErr, setRemoveErr] = useState(null)
-  const [removing, setRemoving] = useState(false)
+  const [editBtn, editForm] = useToggleFocus(editing)
+  const [joinBtn, joinForm] = useToggleFocus(joining)
   const [codes, setCodes] = useState({}) // classCode -> one-time code just issued
   const [hosts, setHosts] = useState([]) // hosts a class link may point at
   const [photoVersion, setPhotoVersion] = useState(0) // bumps after a photo change so the picture reloads
@@ -389,7 +397,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
       <div className="flex items-center gap-3">
         <KidPicture kid={kid} size={64} version={photoVersion} />
         <div className="min-w-0">
-          <ViewHeading className="truncate text-2xl font-black">{kid.name}</ViewHeading>
+          <ViewHeading className="truncate text-3xl font-black">{kid.name}</ViewHeading>
           <p className="text-sm" style={muted}>{ageBandLabel(kid.ageBand)} · {AVATAR_LABELS[kid.avatar] || 'No avatar chosen'}</p>
         </div>
       </div>
@@ -399,22 +407,29 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
         <ClassCard key={c.code} kid={kid} cls={c} hosts={hosts} freshCode={codes[c.code]} onChanged={() => load(true)} onCode={(code, linkCode) => setCodes((v) => ({ ...v, [code]: linkCode }))} />
       ))}
       {classes.length > 0 && !joining ? (
-        <div><Btn onClick={() => setJoining(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Join another class</Btn></div>
+        <div><Btn ref={joinBtn} onClick={() => setJoining(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Join another class</Btn></div>
       ) : (
-        <Panel>
+        <Panel><div ref={joinForm}>
           <h3 className="mb-3 text-lg font-black">{classes.length ? 'Join another class' : 'Join a class'}</h3>
           <JoinClassForm kid={kid} onJoined={async (code, linkCode) => { setCodes((v) => ({ ...v, [code]: linkCode })); setJoining(false); await load(true) }} />
-        </Panel>
+        </div></Panel>
       )}
 
       <Panel data-testid="kid-progress">
         <h3 className="text-lg font-black">Learning progress</h3>
         {progress ? (
           <>
-            <dl className="mt-2 grid grid-cols-3 gap-2">
-              <Stat label="Letters learned" value={progress.letters ?? 0} />
-              <Stat label="Day streak" value={progress.streak ?? 0} />
-              <Stat label="Journey steps" value={`${progress.nodesDone ?? 0} of ${progress.nodesTotal ?? 0}`} />
+            <dl className="mt-3 grid grid-cols-2 gap-2">
+              <Reward label="Letters learned" value={progress.letters ?? 0} art={<span className="lt geez" style={{ width: 46, height: 46, fontSize: 24 }}>ፊ</span>} />
+              <Reward label="Day streak" value={progress.streak ?? 0} art={<Flame className="h-9 w-9" style={{ color: 'var(--accent-text)' }} />} />
+              <div className="col-span-2 rounded-2xl p-3" style={insetStyle}>
+                <dt className="text-xs font-bold" style={muted}>Journey steps</dt>
+                <dd className="mt-0.5 text-lg font-black tabular-nums">{progress.nodesDone ?? 0} of {progress.nodesTotal ?? 0}
+                  <span aria-hidden="true" className="mt-1.5 block h-3 overflow-hidden rounded-full" style={{ background: 'var(--card)', border: '1px solid var(--field-line)' }}>
+                    <span className="block h-full rounded-full" style={{ width: `${progress.nodesTotal ? Math.min(100, Math.round((100 * (progress.nodesDone || 0)) / progress.nodesTotal)) : 0}%`, background: 'var(--accent)' }} />
+                  </span>
+                </dd>
+              </div>
             </dl>
             <p className="mt-2 text-xs" style={muted}>Last update: <DualDate stamp={progress.day} /></p>
           </>
@@ -426,24 +441,21 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
       <Panel>
         <h3 className="text-lg font-black">Profile</h3>
         {editing ? (
-          <div className="mt-3">
+          <div ref={editForm} className="mt-3">
             <KidForm initial={kid} onCancel={() => setEditing(false)} onSave={async (v) => { await api.updateKid(kid.id, v); setEditing(false); await load(true) }} />
           </div>
         ) : (
           <>
             {kid.photo && <KidPhotoPanel kid={kid} onChanged={() => { setPhotoVersion((v) => v + 1); return load(true) }} />}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Btn onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile</Btn>
-              <Btn tone="danger" onClick={() => { setRemoveErr(null); setConfirmRemove(true) }}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove profile</Btn>
+              <Btn ref={editBtn} onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile</Btn>
+              <Btn tone="danger" onClick={() => setConfirmRemove(true)}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove profile</Btn>
             </div>
             {confirmRemove && (
-              <div className="mt-3 rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }} data-testid="remove-confirm">
-                <p className="text-sm font-bold">Remove {kid.name}&apos;s profile from your account? Their class seats{kid.photo?.hasPhoto ? ', their photo' : ''} and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.</p>
-                {removeErr && <div className="mt-2"><ErrorNote offline={removeErr.offline}>{removeErr.text}</ErrorNote></div>}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Btn tone="danger" disabled={removing} onClick={async () => { setRemoving(true); try { await api.removeKid(kid.id); onRemoved() } catch (x) { setRemoveErr({ text: humanError(x, 'Could not remove the profile. Try again.'), offline: api.isOffline(x) }); setRemoving(false) } }}>{removing ? 'Removing…' : `Yes, remove ${kid.name}`}</Btn>
-                  <Btn disabled={removing} onClick={() => setConfirmRemove(false)}>Keep profile</Btn>
-                </div>
+              <div className="mt-3">
+                <ConfirmBox data-testid="remove-confirm" text={`Remove ${kid.name}'s profile from your account? Their class seats${kid.photo?.hasPhoto ? ', their photo' : ''} and the progress saved here are deleted. This cannot be undone. Lessons on their own device are not touched.`}
+                  yes={`Yes, remove ${kid.name}`} no="Keep profile" onNo={() => setConfirmRemove(false)}
+                  onYes={async () => { try { await api.removeKid(kid.id) } catch (x) { throw new Error(humanError(x, 'Could not remove the profile. Try again.')) } onRemoved() }} />
               </div>
             )}
           </>

@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' })
 test('the Parents link and page exist because the classroom is on', async ({ page }) => {
   await page.goto(`${SITE}/`)
   await page.getByRole('button', { name: 'Open menu' }).click()
-  await page.getByRole('link', { name: 'Parents' }).click()
+  await page.getByRole('link', { name: 'Parent sign in' }).click()
   await expect(page).toHaveURL(`${SITE}/parent`)
   await expect(page.getByRole('heading', { level: 1, name: 'Parent account' })).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
@@ -107,7 +107,7 @@ test("a child's details: progress, class, schedule and class link", async ({ pag
   await expect(card).toContainText('Minutes practiced')
   const link = card.getByTestId('class-link')
   await expect(link).toHaveAttribute('href', MEET_URL)
-  await expect(link).toContainText('Open the class link (Google Meet)')
+  await expect(link).toContainText('Open Google Meet')
   await shot(page, 'web-12-child-details')
 
   await card.getByRole('button', { name: 'Make a new code' }).click()

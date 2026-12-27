@@ -1,5 +1,5 @@
-import { Check, Apple, Play, Ban, UserPlus } from 'lucide-react'
-import { Card, CtaButton, Faq, Picture, Reveal, Section } from '../components.jsx'
+import { Check, Ban, UserPlus } from 'lucide-react'
+import { Card, Faq, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import PricingFree from './PricingFree.jsx'
 import { FREE_PRICING, APP_PRICE, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
 import Seo from '../Seo.jsx'
@@ -26,7 +26,7 @@ const NEVER = [
   'No ads',
   'No subscriptions',
   'No account needed',
-  'No child data collected',
+  'Nothing shared unless you join a class',
 ]
 
 const PROFILES = [
@@ -119,14 +119,7 @@ export default function Pricing() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-auto grid gap-3 pt-6 sm:grid-cols-2">
-                <CtaButton href={APP_STORE_URL} tone="green" external>
-                  <Apple className="h-5 w-5" aria-hidden="true" /> {t('prIos', 'App Store')}
-                </CtaButton>
-                <CtaButton href={PLAY_STORE_URL} tone="green" external>
-                  <Play className="h-5 w-5" aria-hidden="true" /> {t('prAndroid', 'Google Play')}
-                </CtaButton>
-              </div>
+              <StoreButtons className="mt-auto pt-6" center />
               <p className="mt-3 text-center text-xs" style={{ color: 'var(--muted)' }}>
                 {t('prStoreNote', 'Paid and refunded through your App Store or Google Play account.')}
               </p>

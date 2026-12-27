@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Moon, Sun, Menu, X, ExternalLink } from 'lucide-react'
-import { btnCls } from './ui.jsx'
+import { btnCls, Mixed } from './ui.jsx'
 import { sessionRole, onSessionChange } from './auth.js'
 import { API_URL, APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME } from './config.js'
 import { t, currentLang, setLang } from './i18n.js'
@@ -124,15 +124,15 @@ export function StoreButtons({ className = '', center = false }) {
   const play = { key: 'android', href: PLAY_STORE_URL, top: t('getOn', 'Get it on'), name: 'Google Play', Icon: PlayGlyph }
   const list = store === 'android' ? [play, apple] : [apple, play]
   return (
-    <div className={`flex flex-wrap gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'} ${className}`}>
+    <div className={`flex flex-wrap gap-2 sm:gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'} ${className}`}>
       {list.map(({ key, href, top, name, Icon }) => {
         const mine = store === key
         return (
           <a key={key} href={href} target="_blank" rel="noreferrer" data-store={key}
-            className="inline-flex items-center gap-2.5 rounded-2xl px-4 py-2 hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-2xl px-3 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110"
             style={{ minHeight: 52, background: mine || !store ? '#000' : 'var(--card)', color: mine || !store ? '#fff' : 'var(--ink)', border: '2px solid ' + (mine || !store ? '#000' : 'var(--line)') }}>
             <Icon />
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold opacity-80">{top}</span><span className="block text-lg font-black">{name}</span></span>
+            <span className="text-left leading-tight"><span className="block text-[11px] font-bold opacity-80">{top}</span><span className="block whitespace-nowrap text-base font-black sm:text-lg">{name}</span></span>
           </a>
         )
       })}
@@ -150,7 +150,7 @@ export function Section({ eyebrow, title, children, center = false, className = 
   return (
     <section className={`watermark mx-auto w-full max-w-5xl px-5 py-9 sm:px-6 md:py-12 ${className}`} data-mark={mark}>
       <Reveal>
-        {eyebrow && <div className={`text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}>{eyebrow}</div>}
+        {eyebrow && <div className={`text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}><Mixed>{eyebrow}</Mixed></div>}
         {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''}`}>{title}</h2>}
       </Reveal>
       <div className="mt-5 md:mt-7">{children}</div>
@@ -170,11 +170,19 @@ const ALL_NAV = [['/', 'Home'], ...NAV]
 
 function useTheme() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme !== 'light')
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    try { localStorage.setItem('egz.site.theme', dark ? 'dark' : 'light') } catch { /* private mode */ }
-  }, [dark])
-  return [dark, setDark]
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
+  // Remembered only when the visitor chooses; until then the device decides.
+  const choose = (next) => {
+    setDark(next)
+    try { localStorage.setItem('egz.site.theme', next ? 'dark' : 'light') } catch { /* private mode */ }
+  }
+  return [dark, choose]
+}
+
+/** The app button in the header and menu. Someone signed in came to use their
+    account, so for them it is not the loudest thing on the screen. */
+function AppBtn({ mine, size, className = '' }) {
+  return <a href={APP_URL} className={btnCls(mine ? 'plain' : 'go', size, className)}>{mine ? t('openApp', 'Open the app') : t('tryFree', 'Try it free')}</a>
 }
 
 /** Full-screen mobile menu: scroll-locked, Escape closes, focus starts on
@@ -218,7 +226,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
     <>
       {open && (
         <div
-          className="menu-in fixed inset-0 z-50 flex flex-col lg:hidden"
+          className="menu-in fixed inset-0 z-50 flex flex-col overflow-y-auto lg:hidden [&>*]:shrink-0"
           style={{ background: 'var(--paper)' }}
           role="dialog" aria-modal="true" aria-label="Menu"
           ref={panelRef}
@@ -233,7 +241,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
               <X className="h-7 w-7" aria-hidden="true" />
             </button>
           </div>
-          <nav className="flex flex-1 flex-col justify-center gap-0.5 overflow-y-auto px-7" aria-label="Main">
+          <nav className="my-auto flex flex-col gap-0.5 px-7 py-2" aria-label="Main">
             {ALL_NAV.map(([to, label], i) => (
               <div key={to} className="menu-item" style={{ '--i': i }}>
                 <NavLink to={to} end={to === '/'} onClick={onClose} className="nav-link w-full" style={{ fontSize: '1.4rem', minHeight: 52 }}>{t(to, label)}</NavLink>
@@ -241,7 +249,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
             ))}
             {accounts.length > 0 && (
               <div className="menu-item mt-3 border-t pt-3" style={{ '--i': ALL_NAV.length, borderColor: 'var(--line)' }}>
-                <p className="px-3 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--muted)' }}>{accounts[0].mine ? 'Your account' : 'Sign in'}</p>
+                <p className="px-3 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--muted)' }}>{accounts[0].mine ? 'Your account' : 'Accounts'}</p>
                 {accounts.map(({ to, label }) => (
                   <NavLink key={to} to={to} onClick={onClose} className="nav-link w-full" style={{ fontSize: '1.15rem', minHeight: 48 }}>{label}</NavLink>
                 ))}
@@ -249,7 +257,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
             )}
           </nav>
           <div className="flex items-center gap-3 px-7 pb-8 pt-3">
-            <a href={APP_URL} className={btnCls('go', 'lg', 'flex-1')}>{t('tryFree', 'Try it free')}</a>
+            <AppBtn mine={Boolean(accounts[0]?.mine)} size="lg" className="flex-1" />
             <LangToggle className="border-2 p-3" />
             <button type="button" onClick={() => setDark(!dark)}
               aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -292,7 +300,7 @@ export function useAccounts() {
   if (!API_URL) return []
   if (role === 'teacher') return [{ to: '/classes', label: 'My classes', mine: true }]
   if (role === 'parent' && parents) return [{ to: '/parent', label: 'My children', mine: true }]
-  return [...(parents ? [{ to: '/parent', label: 'Parents' }] : []), { to: '/classes', label: 'Teacher dashboard' }]
+  return [...(parents ? [{ to: '/parent', label: 'Parent sign in' }] : []), { to: '/classes', label: 'Teacher sign in' }]
 }
 
 export function Header() {
@@ -302,7 +310,7 @@ export function Header() {
   const firstPath = useRef(true)
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
   // A deep link with a fragment (/teachers#apply) must not be yanked back
   // to the top; and because routes are lazy the target usually does not
   // exist yet on a cold load, so retry briefly until it mounts.
@@ -323,11 +331,18 @@ export function Header() {
       // is not a valid selector and used to throw on every tick (20x per load).
       let el = null
       try { el = document.getElementById(decodeURIComponent(hash.slice(1))) } catch { /* malformed escape: no target */ }
-      if (el) { el.scrollIntoView(); clearInterval(id) }
+      if (el) {
+        clearInterval(id)
+        el.scrollIntoView()
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1
+        el.style.outline = 'none'
+        el.focus({ preventScroll: true })
+      }
       else if (++tries > 20) clearInterval(id)
     }, 50)
     return () => clearInterval(id)
-  }, [pathname, hash])
+    // `key` changes on every tap, so the same jump link works twice.
+  }, [pathname, hash, hash && key])
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
     onScroll()
@@ -335,7 +350,8 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   // Signed out: one "Sign in" (the page itself offers parent or teacher).
-  const account = accounts[0] && { to: accounts[0].to, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
+  const account = accounts[0] && { to: accounts[0].to, mine: accounts[0].mine, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
+  const onAccount = accounts.some((x) => x.to === pathname)
   return (
     <header className="sticky top-0 z-40"
       style={{
@@ -356,12 +372,12 @@ export function Header() {
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
-          {account && <NavLink to={account.to} className="nav-link">{account.label}</NavLink>}
+          {account && <Link to={account.to} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
           <LangToggle />
           <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="inline-flex h-11 w-11 items-center justify-center rounded-xl" style={{ color: 'var(--muted)' }}>
             {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
           </button>
-          <a href={APP_URL} className={btnCls('go', 'sm', 'ml-1.5')}>{t('tryFree', 'Try it free')}</a>
+          <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
           className="ml-auto rounded-xl p-2.5 lg:hidden" style={{ color: 'var(--ink)' }}>
@@ -375,6 +391,19 @@ export function Header() {
 
 export function Footer() {
   const accounts = useAccounts()
+  const { pathname } = useLocation()
+  // Signing in and the signed-in tools: one short row, not the sales footer.
+  if (accounts.some((x) => x.to === pathname)) {
+    return (
+      <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 px-5 py-3 text-sm font-bold" aria-label="Footer" style={{ color: 'var(--muted)' }}>
+          {[['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded hover:underline">{label}</Link>)}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-[44px] items-center break-all rounded hover:underline">{CONTACT_EMAIL}</a>
+        </nav>
+        <Tibeb />
+      </footer>
+    )
+  }
   return (
     <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
       <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
@@ -390,7 +419,7 @@ export function Footer() {
           </div>
         </div>
         <nav className="grid grid-cols-2 gap-x-8 text-sm font-bold sm:grid-cols-3" aria-label="Footer" style={{ color: 'var(--muted)' }}>
-          {[...ALL_NAV, ...accounts.map((x) => [x.to, x.to === '/parent' && !x.mine ? 'Parent sign in' : x.mine ? x.label : 'Teacher sign in']), ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => (
+          {[...ALL_NAV, ...accounts.map((x) => [x.to, x.label]), ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => (
             <Link key={to} to={to} className="inline-flex min-h-[44px] items-center rounded hover:underline">{label}</Link>
           ))}
           <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>

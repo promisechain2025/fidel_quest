@@ -8,7 +8,7 @@
    Router-free on purpose: the parent and teacher screens are unit-tested
    from the root vitest run, which cannot resolve react-router-dom.
    ========================================================================== */
-import { useEffect, useRef, useState } from 'react'
+import { cloneElement, useEffect, useId, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, Check, Copy, RefreshCw, WifiOff } from 'lucide-react'
 
 export const muted = { color: 'var(--muted)' }
@@ -23,15 +23,50 @@ export function Card({ children, className = '', wash = false, ...rest }) {
   return <div className={`rounded-3xl p-5 sm:p-6 ${wash ? 'wash' : ''} ${className}`} style={cardStyle} {...rest}>{children}</div>
 }
 
-export function Field({ label, hint, children }) {
+/** A labelled field. `errId`: the id of the error message when this field is
+    the one to fix, so the two are read together. */
+export function Field({ label, hint, errId = '', children }) {
+  const hintId = useId()
+  const by = [errId, hint && hintId].filter(Boolean).join(' ') || undefined
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-bold">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs" style={muted}>{hint}</span>}
-    </label>
+    <div>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-bold">{label}</span>
+        {by ? cloneElement(children, { 'aria-describedby': by, 'aria-invalid': errId ? true : undefined }) : children}
+      </label>
+      {hint && <p id={hintId} className="mt-1 text-xs" style={muted}>{hint}</p>}
+    </div>
   )
 }
+
+/** Move to the field that needs fixing (by its name attribute). */
+export const focusField = (form, name) => form?.elements?.[name]?.focus?.()
+
+/** Keeps the keyboard's place when a button is swapped for a form: opening
+    moves to the form's first field, closing returns to what opened it.
+    Returns [ref for the opening button, ref for the form's wrapper]. */
+export function useToggleFocus(open) {
+  const opener = useRef(null)
+  const panel = useRef(null)
+  const was = useRef(open)
+  useEffect(() => {
+    if (open && !was.current) panel.current?.querySelector('input, select, textarea, button')?.focus()
+    if (!open && was.current) opener.current?.focus()
+    was.current = open
+  }, [open])
+  return [opener, panel]
+}
+
+/* Ethiopic text needs a language tag, or a screen reader reads it as English. */
+const ETHIOPIC = /([\u1200-\u139F\u2D80-\u2DDF\uAB00-\uAB2F]+(?:[\s·]+[\u1200-\u139F\u2D80-\u2DDF\uAB00-\uAB2F]+)*)/
+/** Text with any Ethiopic parts marked as such. Anything but a string passes through. */
+export function Mixed({ children, lang = 'am' }) {
+  if (typeof children !== 'string') return children
+  return children.split(ETHIOPIC).map((x, i) => (i % 2 ? <span key={i} className="geez" lang={lang}>{x}</span> : x))
+}
+
+/** One letter to stand for a child when there is no photo: 'Demo Kid A' -> 'A'. */
+export const initialOf = (name) => (String(name || '').trim().split(/\s+/).pop()[0] || '?').toUpperCase()
 
 /** Classes for anything that should look like a button (links included).
     tone: go (the main action), plain (everything else), danger, gold. */
@@ -55,9 +90,9 @@ export function CopyBtn({ text, label, tone = 'plain' }) {
   )
 }
 
-export function ErrorNote({ children, onRetry, offline = false }) {
+export function ErrorNote({ children, onRetry, offline = false, id }) {
   return (
-    <div role="alert" className="rounded-2xl p-4" style={{ border: '2px solid var(--danger)', background: 'var(--card)' }}>
+    <div id={id} role="alert" className="rounded-2xl p-4" style={{ border: '2px solid var(--danger)', background: 'var(--card)' }}>
       <p className="flex items-start gap-2 text-sm font-bold" style={{ color: 'var(--danger)' }}>
         {offline ? <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
         <span>{children}</span>
@@ -91,12 +126,19 @@ export function ViewHeading({ children, className = '' }) {
 /** Asks before something is deleted, in the page (no browser pop-up). */
 export function ConfirmBox({ text, yes, no = 'Keep it', busyText = 'Removing…', onYes, onNo, ...rest }) {
   const ref = useRef(null)
+  const [openedBy] = useState(() => document.activeElement)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => { ref.current?.focus() }, [])
+  const cancel = () => { openedBy?.focus?.(); onNo() }
   const run = async () => {
     setBusy(true); setErr('')
-    try { await onYes() } catch (x) { setErr(x?.message || 'That did not work. Try again.'); setBusy(false) }
+    const home = ref.current?.closest('[role="tabpanel"]') || document.getElementById('main')
+    try {
+      await onYes()
+      // What was here is gone: carry on from the section it was in.
+      setTimeout(() => { if (document.activeElement === document.body) home?.focus({ preventScroll: true }) }, 0)
+    } catch (x) { setErr(x?.message || 'That did not work. Try again.'); setBusy(false) }
   }
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label="Please confirm" className="view-heading rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }} {...rest}>
@@ -104,7 +146,7 @@ export function ConfirmBox({ text, yes, no = 'Keep it', busyText = 'Removing…'
       {err && <p role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--danger)' }}>{err}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Btn tone="danger" disabled={busy} onClick={run}>{busy ? busyText : yes}</Btn>
-        <Btn disabled={busy} onClick={onNo}>{no}</Btn>
+        <Btn disabled={busy} onClick={cancel}>{no}</Btn>
       </div>
     </div>
   )
@@ -143,7 +185,7 @@ export function Tabs({ tabs, value, onChange, label }) {
   )
 }
 export function TabPanel({ id, children }) {
-  return <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} className="grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0">{children}</div>
+  return <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} tabIndex={-1} className="view-heading grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0">{children}</div>
 }
 
 /** Questions and answers that open on tap. The answers stay in the page. */
@@ -152,8 +194,8 @@ export function Faq({ items }) {
     <div className="grid gap-3">
       {items.map(([q, a]) => (
         <details key={q} className="faq">
-          <summary>{q}</summary>
-          <div className="faq-a">{a}</div>
+          <summary><Mixed>{q}</Mixed></summary>
+          <div className="faq-a"><Mixed>{a}</Mixed></div>
         </details>
       ))}
     </div>

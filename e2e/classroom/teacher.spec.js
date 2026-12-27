@@ -5,12 +5,17 @@ import { SITE, PASSWORD, MEET_URL, setOnlySession } from './helpers.js'
 
 test('a teacher finds the dashboard from the teachers page, and a wrong password is announced', async ({ page }) => {
   await page.goto(`${SITE}/teachers`)
-  await page.getByRole('link', { name: 'Sign in or create an account' }).click()
-  await expect(page).toHaveURL(`${SITE}/classes`)
+  await page.getByRole('link', { name: 'Create a teacher account' }).click()
+  await expect(page.getByRole('heading', { name: 'Create a teacher account' })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: 'I have an account: sign in' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Teacher dashboard' })).toBeVisible()
   await page.getByLabel('Email').fill('teacher.demo@easygeez.com')
   await page.getByLabel('Password').fill('not-the-password')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(/wrong/i)
+  await expect(page.getByLabel('Password')).toBeFocused()
+  await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true')
 })
 
 test('an open class: students first, tabs, refresh and Back', async ({ page, request }) => {
@@ -34,10 +39,39 @@ test('an open class: students first, tabs, refresh and Back', async ({ page, req
   await expect(page.getByRole('button', { name: 'Copy invite link' })).toBeVisible()
 
   // Deleting asks first, in the page.
+  await page.getByText('Class settings').click()
   await page.getByRole('button', { name: 'Delete class' }).click()
   await page.getByRole('button', { name: 'Keep the class' }).click()
+  await expect(page.getByRole('button', { name: 'Delete class' })).toBeFocused()
 
   await page.goBack()
-  await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeFocused()
   await expect(page.getByRole('button', { name: /DEMO Saturday Beginners/ })).toBeVisible()
+})
+
+test('someone who signs in on the other page lands in the right place', async ({ page }) => {
+  await page.goto(`${SITE}/parent`)
+  await page.getByLabel('Username or email').fill('teacher.demo@easygeez.com')
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL(`${SITE}/classes`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Your classes' })).toBeVisible()
+})
+
+test('short screens: every menu link can be reached, and a jump link works twice', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 }) // a phone on its side
+  await page.goto(`${SITE}/teachers`)
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  for (const name of ['Home', 'For teachers', 'Help', 'Teacher sign in']) {
+    const link = menu.getByRole('link', { name, exact: true })
+    await link.scrollIntoViewIfNeeded()
+    await expect(link).toBeInViewport({ ratio: 0.9 })
+  }
+  await page.keyboard.press('Escape')
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.getByRole('link', { name: 'Questions' }).click()
+    await expect(page.getByRole('heading', { name: 'Teacher FAQ' })).toBeInViewport()
+  }
 })

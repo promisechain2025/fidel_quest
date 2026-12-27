@@ -58,7 +58,7 @@ export default function Verify() {
               {t('vrErrB2', 'Sign in and tap "Send the link again" to get a fresh link.')}
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">{ACCOUNTS}</div>
-            <p className="mt-3 text-sm"><Link to="/" className="underline" style={{ color: 'var(--muted)' }}>{t('vrHome', 'Back to home')}</Link></p>
+            <p className="mt-3 text-sm"><Link to="/" className="inline-flex min-h-[44px] items-center underline" style={{ color: 'var(--muted)' }}>{t('vrHome', 'Back to home')}</Link></p>
           </Card>
         )}
       </Reveal>

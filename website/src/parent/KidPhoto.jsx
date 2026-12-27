@@ -62,7 +62,7 @@ export function KidPicture({ kid, size = 64, version = 0 }) {
   if (has && url) {
     return <img src={url} width={size} height={size} alt={`${kid.name}'s photo`} data-testid="kid-photo" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size, background: 'var(--paper-2)' }} />
   }
-  return <KidAvatar avatar={kid?.avatar} size={size} />
+  return <KidAvatar avatar={kid?.avatar} name={kid?.name} size={size} />
 }
 
 export function KidPhotoPanel({ kid, onChanged }) {

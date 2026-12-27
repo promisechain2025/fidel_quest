@@ -9,17 +9,17 @@
    - VerifyEmailNotice: shown while the parent's email is not confirmed,
      because changes to children, classes and photos need a confirmed email. */
 import { useState } from 'react'
-import { Download, Mail, Trash2 } from 'lucide-react'
+import { ChevronDown, Download, Mail, Trash2 } from 'lucide-react'
 import { API_URL } from '../config.js'
 import { apiFetch } from '../auth.js'
 import * as api from './parentApi.js'
-import { Btn, Card as Panel, Field, cardStyle, inputCls, inputStyle, linkBtnCls, muted } from '../ui.jsx'
+import { Btn, Card as Panel, Field, cardStyle, inputCls, inputStyle, ViewHeading, focusField, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 
 const OFFLINE = 'You are offline or the server cannot be reached. Check your connection and try again.'
 const msg = (err, fallback) => (api.isOffline(err) ? OFFLINE : err?.message || fallback)
 
-function Note({ children, error = false }) {
-  return <p role={error ? 'alert' : 'status'} className="rounded-2xl p-3 text-sm font-bold" style={{ border: '2px solid ' + (error ? 'var(--danger)' : 'var(--line)'), color: error ? 'var(--danger)' : 'var(--ink)' }}>{children}</p>
+function Note({ children, error = false, id }) {
+  return <p id={id} role={error ? 'alert' : 'status'} className="rounded-2xl p-3 text-sm font-bold" style={{ border: '2px solid ' + (error ? 'var(--danger)' : 'var(--line)'), color: error ? 'var(--danger)' : 'var(--ink)' }}>{children}</p>
 }
 
 /** The reset token from the emailed link, or ''. */
@@ -42,12 +42,12 @@ export function ForgotPassword({ onBack }) {
   }
   return (
     <Panel data-testid="forgot-password">
-      <h2 className="text-xl font-black">Reset your password</h2>
+      <ViewHeading className="text-xl font-black">Reset your password</ViewHeading>
       <p className="mt-1 text-sm" style={muted}>Enter the email you used for your account. We will send a link to choose a new password.</p>
       {done ? <div className="mt-4"><Note>{done}</Note></div> : (
         <form onSubmit={submit} className="mt-4 grid gap-3">
-          <Field label="Email"><input required type="email" autoComplete="email" maxLength={254} className={inputCls} style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          {err && <Note error>{err}</Note>}
+          <Field label="Email" errId={err && 'forgot-err'}><input required type="email" autoComplete="email" maxLength={254} className={inputCls} style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          {err && <Note error id="forgot-err">{err}</Note>}
           <Btn type="submit" tone="go" disabled={busy}><Mail className="h-4 w-4" aria-hidden="true" /> {busy ? 'Sending…' : 'Send reset link'}</Btn>
         </form>
       )}
@@ -63,8 +63,8 @@ export function ResetPassword({ token, onDone }) {
   const [err, setErr] = useState('')
   const submit = async (e) => {
     e.preventDefault(); setErr('')
-    if (f.password.length < 8) { setErr('Use at least 8 characters.'); return }
-    if (f.password !== f.confirm) { setErr('The two passwords do not match.'); return }
+    if (f.password.length < 8) { setErr('Use at least 8 characters.'); focusField(e.currentTarget, 'password'); return }
+    if (f.password !== f.confirm) { setErr('The two passwords do not match.'); focusField(e.currentTarget, 'confirm'); return }
     setBusy(true)
     try {
       await apiFetch('/api/auth/reset', { method: 'POST', body: { token, password: f.password } })
@@ -81,9 +81,9 @@ export function ResetPassword({ token, onDone }) {
         </>
       ) : (
         <form onSubmit={submit} className="mt-4 grid gap-3" noValidate>
-          <Field label="New password" hint="8 or more characters."><input required type="password" autoComplete="new-password" maxLength={200} className={inputCls} style={inputStyle} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-          <Field label="New password again"><input required type="password" autoComplete="new-password" maxLength={200} className={inputCls} style={inputStyle} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
-          {err && <Note error>{err}</Note>}
+          <Field label="New password" hint="8 or more characters." errId={err && 'reset-err'}><input name="password" required type="password" autoComplete="new-password" maxLength={200} className={inputCls} style={inputStyle} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+          <Field label="New password again" errId={err && 'reset-err'}><input name="confirm" required type="password" autoComplete="new-password" maxLength={200} className={inputCls} style={inputStyle} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
+          {err && <Note error id="reset-err">{err}</Note>}
           <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</Btn>
           <button type="button" className={linkBtnCls} onClick={onDone}>Back to sign in</button>
         </form>
@@ -116,6 +116,7 @@ export function AccountPanel({ onDeleted }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   const [exported, setExported] = useState(false)
+  const [deleteBtn, deleteForm] = useToggleFocus(confirm)
 
   const download = async () => {
     setErr(''); setBusy('export')
@@ -144,7 +145,7 @@ export function AccountPanel({ onDeleted }) {
     <section className="mt-2 rounded-3xl p-5" style={cardStyle} aria-labelledby="account-data-title" data-testid="account-panel">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="account-data-title" className="text-base font-black">Your account and data</h2>
-        <button type="button" className={`ml-auto ${linkBtnCls}`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>
+        <button type="button" className={`ml-auto ${linkBtnCls}`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}<ChevronDown className={`h-5 w-5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
       </div>
       {open && (
         <div className="mt-3 grid gap-4">
@@ -156,11 +157,11 @@ export function AccountPanel({ onDeleted }) {
           <div className="border-t pt-4" style={{ borderColor: 'var(--line)' }}>
             <p className="text-sm" style={muted}>Deleting your account removes your children&apos;s profiles, class seats, device link codes, photos and saved progress. This cannot be undone. Lessons on a child&apos;s own device are not touched.</p>
             {!confirm ? (
-              <div className="mt-2"><Btn tone="danger" onClick={() => { setErr(''); setConfirm(true) }}><Trash2 className="h-4 w-4" aria-hidden="true" /> Delete my account</Btn></div>
+              <div className="mt-2"><Btn ref={deleteBtn} tone="danger" onClick={() => { setErr(''); setConfirm(true) }}><Trash2 className="h-4 w-4" aria-hidden="true" /> Delete my account</Btn></div>
             ) : (
-              <form onSubmit={remove} className="mt-3 grid gap-3" data-testid="delete-confirm">
-                <Field label="Enter your password to confirm"><input type="password" autoComplete="current-password" className={inputCls} style={inputStyle} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-                {err && <Note error>{err}</Note>}
+              <form ref={deleteForm} onSubmit={remove} className="mt-3 grid gap-3" data-testid="delete-confirm">
+                <Field label="Enter your password to confirm" errId={err && 'delete-err'}><input type="password" autoComplete="current-password" className={inputCls} style={inputStyle} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+                {err && <Note error id="delete-err">{err}</Note>}
                 <div className="flex flex-wrap gap-2">
                   <Btn type="submit" tone="danger" disabled={busy === 'delete'}>{busy === 'delete' ? 'Deleting…' : 'Yes, delete my account'}</Btn>
                   <Btn onClick={() => { setConfirm(false); setPassword(''); setErr('') }} disabled={busy === 'delete'}>Keep my account</Btn>
