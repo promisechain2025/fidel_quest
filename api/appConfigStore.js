@@ -21,6 +21,7 @@ const useMongo = Boolean(config.mongoURI)
 
 export const DEFAULTS = Object.freeze({
   'classroom.enabled': false,
+  'classroom.studentPhotos': false,
   'meetings.allowedHosts': Object.freeze(['zoom.us', 'meet.google.com']),
   'join.opensMinutesBefore': 10,
   'join.closesAtEnd': true,
@@ -34,6 +35,7 @@ const bool = (v) => (typeof v === 'boolean' ? v : undefined)
 // Each validator returns the cleaned value, or undefined to reject.
 const VALIDATORS = {
   'classroom.enabled': bool,
+  'classroom.studentPhotos': bool,
   'meetings.allowedHosts': (v) => {
     if (!Array.isArray(v) || v.length > 20) return undefined
     const hosts = v.map((h) => (typeof h === 'string' ? h.trim().toLowerCase() : ''))
@@ -128,6 +130,8 @@ export const appConfigStore = {
     const hosts = new Set(cfg['meetings.allowedHosts'])
     return {
       classroomEnabled: cfg['classroom.enabled'] === true,
+      // Optional student photos: only ever on while the classroom is on.
+      studentPhotos: cfg['classroom.enabled'] === true && cfg['classroom.studentPhotos'] === true,
       meetingProviders: [
         ...MEETING_PROVIDERS.filter((p) => hosts.has(p.host)).map(({ id, label }) => ({ id, label })),
         { id: 'other', label: 'Online class' },

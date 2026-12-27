@@ -8,7 +8,7 @@
    passkey method would call the same function with the token its own
    endpoint returns. */
 import { API_URL } from '../config.js'
-import { apiFetch, setToken, signOut } from '../auth.js'
+import { apiFetch, getToken, setToken, signOut } from '../auth.js'
 import { UNREACHABLE } from '../api.js'
 
 export const startSession = (token) => { if (token) setToken(token) }
@@ -46,7 +46,7 @@ export const isSignedOut = (err) => err?.status === 401
    in the build this resolves "off" and makes NO request, so the public site
    is unchanged. One request per page load otherwise; a failure reads as
    "off" with no hosts (fail closed). */
-const OFF = Object.freeze({ enabled: false, meetingHosts: [] })
+const OFF = Object.freeze({ enabled: false, studentPhotos: false, meetingHosts: [] })
 let cfg = null
 export function classroomConfig() {
   if (!API_URL) return Promise.resolve(OFF)
@@ -55,6 +55,7 @@ export function classroomConfig() {
       .then((r) => (r.ok ? r.json() : null))
       .then((b) => ({
         enabled: b?.classroomEnabled === true,
+        studentPhotos: b?.classroomEnabled === true && b?.studentPhotos === true,
         meetingHosts: Array.isArray(b?.meetingHosts) ? b.meetingHosts.filter((h) => typeof h === 'string' && /^[a-z0-9.-]{3,253}$/.test(h)).slice(0, 20) : [],
       }))
       .catch(() => OFF)
@@ -64,3 +65,48 @@ export function classroomConfig() {
 export const classroomEnabled = async () => (await classroomConfig()).enabled
 export const meetingHosts = async () => (await classroomConfig()).meetingHosts
 export const _resetClassroomFlag = () => { cfg = null }
+
+/* ---- optional student photos ---- */
+export const studentPhotosEnabled = async () => (await classroomConfig()).studentPhotos === true
+
+/** The photo bytes as an object URL (the caller revokes it), or null when
+    there is no photo. Sent with the bearer token: the photo is never at a
+    plain URL that could be shared. */
+async function photoObjectUrl(path) {
+  let res
+  try {
+    res = await fetch(`${API_URL}${path}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {}, cache: 'no-store' })
+  } catch { throw new Error(UNREACHABLE) }
+  if (res.status === 404) return null
+  if (res.status === 401) setToken('')
+  if (!res.ok) { const err = new Error(`Request failed (${res.status})`); err.status = res.status; throw err }
+  return URL.createObjectURL(await res.blob())
+}
+export const kidPhotoUrl = (id) => photoObjectUrl(`/api/classroom/parents/kids/${encodeURIComponent(id)}/photo`)
+export const rosterPhotoUrl = (code, studentId) => photoObjectUrl(`/api/classroom/classes/${encodeURIComponent(code)}/students/${encodeURIComponent(studentId)}/photo`)
+
+/** Upload (or replace) a photo. The file goes as raw bytes; consent is a
+    header, so nothing about it lands in a URL that a proxy might log. */
+export async function uploadKidPhoto(id, file, consent) {
+  let res
+  try {
+    res = await fetch(`${API_URL}/api/classroom/parents/kids/${encodeURIComponent(id)}/photo`, {
+      method: 'PUT',
+      headers: {
+        'content-type': file.type || 'application/octet-stream',
+        'x-photo-consent': consent ? 'yes' : 'no',
+        ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+      },
+      body: file,
+    })
+  } catch { throw new Error(UNREACHABLE) }
+  const json = await res.json().catch(() => ({}))
+  if (res.status === 401) setToken('')
+  if (!res.ok) {
+    const err = new Error(res.status === 413 ? 'That photo is too large. Please choose one under 5 MB.' : json.error || `Request failed (${res.status})`)
+    err.status = res.status
+    throw err
+  }
+  return json
+}
+export const removeKidPhoto = (id) => apiFetch(`/api/classroom/parents/kids/${encodeURIComponent(id)}/photo`, { method: 'DELETE' })

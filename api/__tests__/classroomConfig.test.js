@@ -23,6 +23,7 @@ test('GET /api/classroom/config returns the documented defaults, classroom off',
   const { serverNow, ...rest } = res.body
   assert.deepEqual(rest, {
     classroomEnabled: false,
+    studentPhotos: false,
     meetingProviders: [{ id: 'zoom', label: 'Zoom' }, { id: 'meet', label: 'Google Meet' }, { id: 'other', label: 'Online class' }],
     meetingHosts: ['zoom.us', 'meet.google.com'],
     join: { opensMinutesBefore: 10 },
@@ -38,7 +39,7 @@ test('the public config leaks no secrets and no server-only settings', async () 
   config.stripe.webhookSecret = 'whsec_sentinel'
   try {
     const res = await request(app).get('/api/classroom/config')
-    assert.deepEqual(Object.keys(res.body).sort(), ['classroomEnabled', 'join', 'meetingHosts', 'meetingProviders', 'serverNow'])
+    assert.deepEqual(Object.keys(res.body).sort(), ['classroomEnabled', 'join', 'meetingHosts', 'meetingProviders', 'serverNow', 'studentPhotos'])
     assert.deepEqual(Object.keys(res.body.join), ['opensMinutesBefore'])
     const text = JSON.stringify(res.body)
     for (const s of [config.jwtSecret, 'admin-token-sentinel', 'sk_test_sentinel', 'whsec_sentinel']) assert.ok(!text.includes(s))

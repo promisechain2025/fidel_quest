@@ -20,6 +20,7 @@ import { API_URL, APP_URL, CONTACT_EMAIL } from '../config.js'
 import { classInviteUrl, homeworkUrl } from '../classLinks.js'
 import { FAMILY_IDS, familyChar } from '../familyIds.js'
 import Seo from '../Seo.jsx'
+import { RosterPhoto } from '../parent/RosterPhoto.jsx'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
@@ -149,7 +150,7 @@ function ClassView({ cls, teacher, onBack, onChanged }) {
             <tbody>
               {(data?.students || []).map((s) => (
                 <tr key={s.id} style={{ borderTop: '1px solid var(--line)' }}>
-                  <td className="py-2 pr-2 font-black">{s.name}</td>
+                  <td className="py-2 pr-2 font-black">{data?.studentPhotos ? <span className="flex items-center gap-2"><RosterPhoto code={cls.code} student={s} /><span>{s.name}</span></span> : s.name}</td>
                   <td className="pr-2">{s.lastActive ? (s.lastActive === today() ? 'today' : s.lastActive) : <span style={muted}>not yet</span>}</td>
                   <td className="pr-2">{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<div className="text-xs" style={muted}>{s.week.daysMetGoal}/7 days at goal</div></td>
                   <td className="pr-2">{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</td>

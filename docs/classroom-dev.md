@@ -248,3 +248,59 @@ E2E_SHOTS=docs/pr-classroom-m1-screenshots npm run e2e:classroom   # also write 
 
 `e2e:classroom` starts the demo API, the app and the website itself
 (`e2e/classroom.config.js`); it needs `npm ci` in `api/` and `website/` too.
+
+## 8. Optional student photos
+
+A parent may add one photo of their child so the teacher can tell the
+children apart. It is off by default.
+
+**Switches.** The photo routes answer 404 unless the build has
+`VITE_API_URL`, `classroom.enabled` is on and `classroom.studentPhotos`
+(app config, default `false`) is on. `GET /api/classroom/config` returns
+`studentPhotos: true` only when both server flags are on. The local demo
+server (`npm run dev:classroom`) turns photos on for itself only.
+
+**Who can do what.**
+
+| Action | Who |
+| --- | --- |
+| Add, replace, remove | Only the signed-in parent who owns the child profile, from `/parent`. Adding or replacing needs the consent box; the consent time is stored. |
+| See | That parent, and the teacher of a class the child is enrolled in (the teacher dashboard roster). |
+| Never | Other parents, teachers of other classes, the child's device or the kids' app, signed-out visitors. |
+
+Another family's child answers 404, the same as a missing one.
+
+**Processing.** JPEG, PNG, WebP and HEIC up to 5 MB. The server checks the
+magic bytes, applies the EXIF orientation, crops to a 512 px square and
+re-encodes as JPEG, which drops EXIF, GPS and other metadata. Other types
+get "Please choose a photo in JPEG, PNG, WebP or HEIC format."
+
+**Serving.** Photos are read only through the API with the caller's
+sign-in token (`Cache-Control: private, no-store`). No public or signed URL
+is handed out. The website fetches them with `fetch` and shows them from an
+object URL.
+
+**Storage** (`api/photoStorage.js`), picked by environment:
+
+| Setting | Storage |
+| --- | --- |
+| `PHOTO_BUCKET` (+ `PHOTO_PREFIX`, default `student-photos`; `PHOTO_S3_REGION`/`AWS_REGION`; `PHOTO_S3_ENDPOINT` for S3-compatible servers) | Private S3 bucket/prefix, SigV4, SSE-S3, no ACL. |
+| `PHOTO_DIR` | Local folder (development). |
+| `MONGO_URI` set | GridFS in the API database (`kidphotos.files` / `kidphotos.chunks`). |
+| none | Memory (tests, demo server). |
+
+The photo record (child id, parent id, storage key, consent time) is in the
+`kidphotos` collection. Removing a photo deletes the stored object; deleting
+the child profile deletes the photo too. Photo actions are audited
+(`kid.photo.add`, `kid.photo.replace`, `kid.photo.remove`) with ids only.
+
+**Production setup (needs the owner's GO; nothing is created by this code):**
+a private bucket (Block Public Access on, default encryption on) or a
+prefix in an existing private bucket, and permission for the API's role to
+`s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on
+`arn:aws:s3:::<bucket>/<prefix>/*` only. Set `PHOTO_BUCKET` and
+`PHOTO_PREFIX` on the API. GridFS needs no AWS change.
+
+**Limits.** Lambda caps a request at 6 MB, and binary bodies arrive base64
+encoded (about 4.4 MB of file). Behind Lambda, uploads over that size are
+refused by the platform before the API sees them.

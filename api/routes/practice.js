@@ -29,6 +29,8 @@ import crypto from 'node:crypto'
 import { practiceStore, sha256 } from '../practiceStore.js'
 import { requireAuth, requireVerified, rateLimit, str } from '../middleware.js'
 import { classroomStore } from '../classroomStore.js'
+import { photoStore } from '../photoStore.js'
+import { studentPhotosOn, childIdsByStudent } from '../photoService.js'
 
 const router = Router()
 const teacherLimit = rateLimit({ max: 300, key: 'practice-teacher' })
@@ -249,8 +251,16 @@ router.get('/classes/:code/roster', ...teacher, async (req, res, next) => {
       practiceStore.listStudents(c.code), practiceStore.listDays(c.code, from, to),
       practiceStore.listDays(c.code, '0000-00-00', to), practiceStore.listHomework(c.code), practiceStore.listSubmissions(c.code),
     ])
+    // Optional student photos: the roster only says WHICH students have
+    // one (hasPhoto); the bytes come from the teacher photo route, which
+    // checks the teacher owns this class. Nothing is added while off.
+    const photos = await studentPhotosOn()
+    const childOf = photos ? await childIdsByStudent(students.map((s) => s.id)) : new Map()
+    const withPhoto = new Set()
+    for (const [sid, childId] of childOf) if (await photoStore.find(childId)) withPhoto.add(sid)
     res.json({
       class: publicClass(c), from, to,
+      ...(photos ? { studentPhotos: true } : {}),
       homework: homework.map((h) => {
         const got = subs.filter((s) => s.seed === h.seed)
         return { ...h, turnedIn: got.length, missing: students.length - got.length, overdue: h.due < to }
@@ -264,6 +274,7 @@ router.get('/classes/:code/roster', ...teacher, async (req, res, next) => {
         const done = subs.filter((x) => x.studentId === s.id)
         return {
           id: s.id, name: s.name,
+          ...(photos ? { hasPhoto: withPhoto.has(String(s.id)) } : {}),
           lastActive: ever[ever.length - 1] || null,
           week: {
             activeMin: sum('activeMin'), prayerMin: sum('prayerMin'), sessions: sum('sessions'), lessons: sum('lessons'),
