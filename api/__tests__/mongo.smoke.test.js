@@ -184,6 +184,9 @@ test('Mongo backend: classroom slice 1 (usernames, kid profiles, seats, schedule
   const cls = await practiceStore.createClass('teacher-smoke', { name: 'DEMO Saturday Beginners', goalMin: 15, demo: true })
   const student = await practiceStore.addStudent(cls.code, 'Demo Kid A', sha256('unused-placeholder'))
   const seat = await classroomStore.createEnrollment({ childId: kid.id, parentId, classCode: cls.code, studentId: student.id })
+  // The model is created on first use and builds its indexes in the
+  // background; wait for them before leaning on the unique index.
+  await mongoose.model('Enrollment').init()
   await assert.rejects(() => classroomStore.createEnrollment({ childId: kid.id, parentId, classCode: cls.code, studentId: 'other' }), /E11000|duplicate key/, 'one seat per child per class')
   assert.deepEqual([seat.status, seat.linkCodePending, seat.linkedAt], ['active', false, null])
   // Two seats with no pending code must not collide on the link-code index.
