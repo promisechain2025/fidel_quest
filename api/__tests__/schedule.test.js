@@ -88,3 +88,13 @@ test('meeting links: https, allow-listed host, provider matches', () => {
   // Removing a host from the allow-list closes it for every provider.
   assert.ok(cleanMeeting({ provider: 'zoom', joinUrl: 'https://zoom.us/j/1' }, ['meet.google.com']).error)
 })
+
+test('a weekly class whose first start has seconds in it still meets on its first day', () => {
+  const first = Date.parse('2027-01-09T17:00:01.791Z')
+  const session = { startsAt: new Date(first).toISOString(), endsAt: new Date(first + 3600000).toISOString(), timeZone: 'America/Chicago', recurrence: { freq: 'weekly', byWeekday: [6] } }
+  const occ = nextOccurrence(session, first - 5 * 60000)
+  assert.equal(new Date(occ.startsAt).toISOString(), '2027-01-09T17:00:00.000Z')
+  // and it is not pushed a week out once class is under way
+  assert.equal(new Date(nextOccurrence(session, first + 10 * 60000).startsAt).toISOString(), '2027-01-09T17:00:00.000Z')
+  assert.equal(new Date(nextOccurrence(session, first + 3600000).startsAt).toISOString(), '2027-01-16T17:00:00.000Z')
+})

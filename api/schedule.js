@@ -65,7 +65,9 @@ export function nextOccurrence(session, nowMs) {
     const local = { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() }
     if (DAY_RE.test(rec.until || '') && stamp(local) > rec.until) return null
     const startsAt = zonedToUtc({ ...local, h: wall.h, mi: wall.mi }, tz)
-    if (startsAt < first) continue
+    // Occurrences sit on the whole minute; a first meeting stored with
+    // seconds in it (12:00:01) must not make its own first day look early.
+    if (startsAt < first - (first % 60000)) continue
     if (startsAt + length > nowMs) return { startsAt, endsAt: startsAt + length }
   }
   return null

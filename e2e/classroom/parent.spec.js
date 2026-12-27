@@ -131,8 +131,10 @@ test('empty, loading, offline and error states of the dashboard', async ({ page,
   await shot(page, 'web-14-dashboard-empty')
 
   // Loading: hold the list request open.
+  // Hold the request until the loading state has been seen.
   let release
-  await page.route('**/api/classroom/parents/kids', async (route) => { await new Promise((r) => { release = r }); await route.continue() })
+  const held = new Promise((r) => { release = r })
+  await page.route('**/api/classroom/parents/kids', async (route) => { await held; await route.continue() })
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('Loading your children...')
   await shot(page, 'web-15-dashboard-loading')

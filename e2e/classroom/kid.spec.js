@@ -76,8 +76,10 @@ test('loading, no class, no link, error and offline states', async ({ page, cont
   const answer = (body) => (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
   // Loading
+  // Hold the request until the loading state has been seen.
   let release
-  await page.route(TODAY, async (route) => { await new Promise((r) => { release = r }); await route.continue() })
+  const held = new Promise((r) => { release = r })
+  await page.route(TODAY, async (route) => { await held; await route.continue() })
   await page.goto(APP)
   await expect(card).toContainText('Looking up your class...')
   await shot(page, 'app-04-today-class-loading')
