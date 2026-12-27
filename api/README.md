@@ -36,6 +36,13 @@ Copy `.env.example` to `.env` for production: MongoDB Atlas URI, a real
 `JWT_SECRET`, gmail app password for notifications, an `ADMIN_TOKEN`, and the
 website origin in `CORS_ORIGIN`.
 
+## Classroom (in progress, off by default)
+
+`GET /api/classroom/config` returns public classroom flags from the app
+config (`appConfigStore.js`, the `appconfig` collection). `lambda.js` wraps
+the app for AWS Lambda and is not deployed. Local setup:
+`../docs/classroom-dev.md`.
+
 ## Payments
 
 None. eGeez is paid upfront ($12.99 in the App Store and Google Play, no

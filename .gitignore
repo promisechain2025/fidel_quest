@@ -15,3 +15,9 @@ dist-artifact
 *.keystore
 keystore.properties
 key.properties
+
+# Playwright (e2e/) output
+e2e/test-results
+e2e/playwright-report
+test-results
+playwright-report
