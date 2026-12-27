@@ -295,6 +295,14 @@ test('parent dashboard: kid details, classes, schedule, join link, practice and 
   d = (await request(app).get(`/api/classroom/parents/kids/${kid.id}`).set(auth(parent))).body
   assert.deepEqual(d.classes[0].homework, { total: 1, done: 1, due: 0, missing: 0, todo: [] }) // reads "1 of 1", never "1 of 0"
 
+  // A child who missed many weeks still sees this week's homework first, then
+  // the most recent past-due ones.
+  const day = (n) => iso(Date.now() + n * 86400000).slice(0, 10)
+  for (const n of [-60, -50, -40, -30, -20, -10, 4]) await request(app).post(`/api/practice/classes/${code}/homework`).set(auth(teacher)).send({ title: `Day ${n}`, familyIds: ['ha'], count: 10, due: day(n) })
+  d = (await request(app).get(`/api/classroom/parents/kids/${kid.id}`).set(auth(parent))).body
+  assert.deepEqual(d.classes[0].homework.todo.map((h) => h.title), ['Day 4', 'Day -10', 'Day -20', 'Day -30', 'Day -40'])
+  assert.deepEqual([d.classes[0].homework.due, d.classes[0].homework.missing], [1, 6])
+
   // The list view counts the seat.
   assert.deepEqual((await request(app).get('/api/classroom/parents/kids').set(auth(parent))).body.kids, [{ id: kid.id, name: 'Demo Kid A', avatar: 'anbessa', ageBand: '6-7', classCount: 1 }])
   // No prices or payment words anywhere in what a parent or kid receives.

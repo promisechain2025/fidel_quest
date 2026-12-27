@@ -121,6 +121,7 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
         practiceStore.listSubmissions(cls.code),
       ])
       const mine = subs.filter((s) => s.studentId === e.studentId)
+      const open = homework.filter((h) => !mine.some((s) => s.seed === h.seed))
       const sum = (k) => week.reduce((n, d) => n + (d[k] || 0), 0)
       const answered = sum('answered')
       // The class link is shown to a family only once the teacher approved the seat.
@@ -142,11 +143,12 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
           done: homework.filter((h) => mine.some((s) => s.seed === h.seed)).length,
           due: homework.filter((h) => h.due >= to && !mine.some((s) => s.seed === h.seed)).length,
           missing: homework.filter((h) => h.due < to && !mine.some((s) => s.seed === h.seed)).length,
-          // What is still to do, soonest first, including homework past its due
-          // date (the page marks it as past due). Like the class link, only
-          // once the teacher approved the seat.
+          // What is still to do: homework not yet due (soonest first), then
+          // past due (most recent first; the page marks it), so old missed
+          // work never crowds out this week's. Like the class link, only once
+          // the teacher approved the seat.
           ...(approved ? {
-            todo: homework.filter((h) => !mine.some((s) => s.seed === h.seed)).slice(0, 5)
+            todo: [...open.filter((h) => h.due >= to), ...open.filter((h) => h.due < to).reverse()].slice(0, 5)
               .map(({ seed, title, familyIds, due, count, orders }) => ({ seed, title, familyIds, due, count, orders })),
           } : {}),
         },

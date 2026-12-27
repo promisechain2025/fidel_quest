@@ -170,7 +170,10 @@ function NextClassLine({ kid }) {
     let alive = true
     api.getKid(kid.id).then((d) => {
       const times = (d.classes || []).filter((c) => c.seat !== 'declined').map((c) => c.next?.session?.startsAt).filter(Boolean).sort()
-      const due = (d.classes || []).flatMap((c) => c.homework?.todo || []).sort((a, b) => a.due.localeCompare(b.due))
+      // Not yet due, soonest first; then past due, most recent first.
+      const today = localStamp(new Date().toISOString())
+      const all = (d.classes || []).flatMap((c) => c.homework?.todo || []).sort((a, b) => a.due.localeCompare(b.due))
+      const due = [...all.filter((h) => h.due >= today), ...all.filter((h) => h.due < today).reverse()]
       if (alive) { setNext(times[0] || null); setTodo(due) }
     }).catch(() => { /* the child's page shows load errors */ })
     return () => { alive = false }
