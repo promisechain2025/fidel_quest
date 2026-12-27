@@ -17,7 +17,9 @@ function boot() {
   }
   // One connection per container, reused across warm invocations. A failed
   // connect is not cached, so the next invocation retries.
-  if (!ready) ready = connect().then(() => serverless(createApp())).catch((err) => { ready = null; throw err })
+  // Student photos are served as image/jpeg bytes. Without this, serverless-http
+  // returns them as a UTF-8 string and the image is corrupted on the way out.
+  if (!ready) ready = connect().then(() => serverless(createApp(), { binary: ['image/*'] })).catch((err) => { ready = null; throw err })
   return ready
 }
 

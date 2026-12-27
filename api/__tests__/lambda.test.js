@@ -49,3 +49,34 @@ test('lambda handler serves the Express app', async () => {
   const login = await handler(event('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'wrong-password' }), {})
   assert.equal(login.statusCode, 401)
 })
+
+test('lambda handler returns a student photo as base64 image bytes, not a corrupted string', async () => {
+  process.env.ALLOW_EPHEMERAL_JWT_SECRET = '1'
+  const { default: sharp } = await import('sharp')
+  const { appConfigStore } = await import('../appConfigStore.js')
+  await appConfigStore.set('classroom.enabled', true)
+  await appConfigStore.set('classroom.studentPhotos', true)
+  try {
+    const call = (method, path, { body, headers = {}, token, raw = false } = {}) => handler({
+      ...event(method, path),
+      headers: { ...headers, ...(body !== undefined && !raw ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : raw ? body.toString('base64') : JSON.stringify(body),
+      isBase64Encoded: raw,
+    }, {})
+    const reg = await call('POST', '/api/auth/register', { body: { name: 'Lambda Parent', email: 'lambda-photo@example.com', password: 'password123', role: 'parent' } })
+    assert.equal(reg.statusCode, 201)
+    const token = JSON.parse(reg.body).token
+    const kid = JSON.parse((await call('POST', '/api/children', { token, body: { name: 'Kid' } })).body).child
+    const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#c33' } }).png().toBuffer()
+    const put = await call('PUT', `/api/classroom/parents/kids/${kid.id}/photo`, { token, body: png, raw: true, headers: { 'content-type': 'image/png', 'x-photo-consent': 'yes' } })
+    assert.equal(put.statusCode, 201)
+    const get = await call('GET', `/api/classroom/parents/kids/${kid.id}/photo`, { token })
+    assert.equal(get.statusCode, 200)
+    assert.equal(get.isBase64Encoded, true)
+    const meta = await sharp(Buffer.from(get.body, 'base64')).metadata()
+    assert.equal(meta.format, 'jpeg')
+    assert.equal(meta.width, 512)
+  } finally {
+    appConfigStore._reset()
+  }
+})

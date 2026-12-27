@@ -177,7 +177,7 @@ export function KidForm({ initial = null, onSave, onCancel }) {
         <legend className="mb-1.5 text-sm font-bold">Avatar</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {AVATARS.map((a) => (
-            <label key={a} className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
+            <label key={a} className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
               <input type="radio" name="avatar" className="sr-only" checked={f.avatar === a} onChange={() => setF({ ...f, avatar: a })} />
               <KidAvatar avatar={a} size={28} />{AVATAR_LABELS[a]}
             </label>

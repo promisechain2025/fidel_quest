@@ -20,7 +20,7 @@ const muted = { color: 'var(--muted)' }
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
 export const TYPE_ERROR = 'Please choose a photo in JPEG, PNG, WebP or HEIC format.'
 export const SIZE_ERROR = TOO_LARGE
-export const CONSENT_TEXT = "I'm this child's parent or guardian and I agree that their teacher can see this photo."
+export const CONSENT_TEXT = "I'm this child's parent or guardian and I agree that this photo is stored and shown only to me and my child's class teacher. I can remove it at any time."
 
 const ext = (name) => String(name || '').toLowerCase().split('.').pop()
 

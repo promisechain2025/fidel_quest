@@ -58,10 +58,18 @@ export default function Privacy() {
       <P>
         We deliberately minimize this. There are no child accounts. The only
         child information we hold is what a parent enters in their own dashboard
-        - a first name and learning counts - all under the parent's control. A
-        parent can delete a child profile and all of its saved snapshots at any
-        time from the family dashboard. We do not knowingly collect personal
-        information directly from children.
+        - a first name or nickname, an optional avatar, an optional age range,
+        and learning counts - all under the parent's control. If a parent joins
+        a child to a class, the class teacher sees that first name or nickname
+        and the child's class practice and homework results. A parent may also
+        choose to add one photo of their child so the teacher can recognise
+        them. The photo is optional, needs the parent's agreement, is stored
+        without location or camera details, and only that parent and the
+        child's class teacher can see it. It is never public and never shown in
+        the kids' app. A parent can remove the photo, or delete a child profile
+        and all of its saved snapshots and photo, at any time from the parent
+        dashboard. We do not knowingly collect personal information directly
+        from children.
       </P>
 
       <H2>How we use it</H2>
