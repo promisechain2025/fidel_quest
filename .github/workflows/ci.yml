@@ -74,3 +74,40 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  api-test:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install API dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run API tests (in-memory store)
+        run: npm test
+
+      - name: Run API tests with the Mongo smoke test
+        env:
+          # Throwaway database on the job's own Mongo service; the smoke test drops it.
+          TEST_MONGO_URI: mongodb://localhost:27017/egeez_smoke
+        run: npm test
