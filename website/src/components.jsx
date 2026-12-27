@@ -390,6 +390,7 @@ export function Header() {
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {/* Signed in: their own page first. The rest is in the footer. */}
           {account?.mine && <Link to={account.to} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+          {account?.mine && account.to === '/classes' && <NavLink to="/teachers/guide" className="nav-link">Teacher guide</NavLink>}
           {NAV.filter(([to]) => !account?.mine || to === '/help').map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
           {account && !account.mine && <Link to={account.to} onClick={toAccount} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
           <LangToggle />

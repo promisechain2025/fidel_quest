@@ -18,7 +18,7 @@
    the Ethiopian date first with a small Gregorian label.
    ========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Video } from 'lucide-react'
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
 import { localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
@@ -45,7 +45,8 @@ export function KidAvatar({ avatar, size = 48 }) {
 export function ParentSignIn({ onDone }) {
   // Sign-up is /parent?new=1, so it can be linked to and Back leaves it.
   const mode = useUrlParam('new') ? 'signup' : 'signin'
-  const [forgot, setForgot] = useState(false)
+  const forgot = Boolean(useUrlParam('forgot'))
+  const setForgot = (on) => setUrlParams({ forgot: on ? '1' : '' }, { replace: !on })
   const [f, setF] = useState({ name: '', email: '', username: '', login: '', password: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -75,7 +76,7 @@ export function ParentSignIn({ onDone }) {
   }
   const signup = mode === 'signup'
   const heading = useHeadingFocus(signup)
-  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
+  if (forgot) return <ForgotPassword email={f.login.includes('@') ? f.login : ''} onBack={() => setForgot(false)} />
   return (
     <Panel className="mx-auto max-w-md" data-testid="parent-signin">
       <h2 ref={heading} tabIndex={-1} className="view-heading text-xl font-black">{signup ? 'Create a parent account' : 'Sign in'}</h2>
@@ -269,10 +270,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           <>
             <p className="mt-1 text-sm" style={muted}>
               {cls.deviceLinked ? 'Practice from the app shows up here. Changed phones or tablets? Make a new code.'
-                : cls.linkCodePending ? 'A code was made but has not been used yet. Lost it? Make a new one; the old one stops working.'
+                : cls.linkCodePending ? <><b style={{ color: 'var(--ink)' }}>You have a code that has not been used yet.</b> In the eGeez app, open Backpack, then Parents, then Practice report, and type it. Lost it? Make a new one; the old one stops working.</>
                   : 'Make a one-time code and type it into the eGeez app on your child\'s device.'}
             </p>
-            <Btn tone={cls.deviceLinked ? 'plain' : 'go'} className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
+            <Btn tone={cls.deviceLinked || cls.linkCodePending ? 'plain' : 'go'} className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
               <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : cls.deviceLinked || cls.linkCodePending ? 'Make a new code' : 'Make a code'}
             </Btn>
           </>
@@ -294,11 +295,11 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       )}
 
       <div className="mt-3 rounded-2xl p-3" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
-        <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</h4>
+        <h4 className="flex items-center gap-2 note font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</h4>
         {s ? (
           <>
             <p className="mt-1">{weekdayLabel(localStamp(s.startsAt))}, <DualDate stamp={localStamp(s.startsAt)} /></p>
-            <p className="text-sm font-bold tabular-nums">{clockLabel(s.startsAt)} - {clockLabel(s.endsAt)} <span className="font-semibold" style={muted}>your time</span></p>
+            <p className="text-sm font-bold tabular-nums">{clockLabel(s.startsAt)} to {clockLabel(s.endsAt)} <span className="font-semibold" style={muted}>your time</span></p>
             {s.title && <p className="text-sm" style={muted}>{s.title}</p>}
             {joinUrl ? (
               <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-testid="class-link" className={btnCls(joinSoon ? 'go' : 'plain', 'sm', 'mt-3 px-3')}>
@@ -318,7 +319,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
 
       {hw.todo?.length > 0 && (
         <div className="mt-3 rounded-2xl p-3" style={insetStyle} data-testid="homework-todo">
-          <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
+          <h4 className="flex items-center gap-2 note font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
           {!cls.deviceLinked && <p className="mt-1 text-sm font-bold">{`Connect ${kid.name}'s app first, then open the homework on that same device. Without it, the teacher does not get the result.`}</p>}
           <ul className="mt-1 grid gap-1">
             {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b><Mixed>{h.familyIds.length ? weekName(h.title) : h.title}</Mixed></b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
@@ -353,8 +354,8 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   )
 }
 
-function JoinClassForm({ kid, onJoined }) {
-  const [code, setCode] = useState('')
+function JoinClassForm({ kid, onJoined, onCancel }) {
+  const [code, setCode] = useState(useUrlParam('join').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const submit = async (e) => {
@@ -372,6 +373,7 @@ function JoinClassForm({ kid, onJoined }) {
     <form onSubmit={submit} className="grid gap-3 sm:flex sm:items-end" data-testid="join-class">
       <div className="flex-1"><Field label="Class code from the teacher" errId={err && 'join-err'}><input name="code" maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} className={`${inputCls} font-black tracking-widest`} style={inputStyle} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field></div>
       <Btn type="submit" tone="go" disabled={busy}>{busy ? 'Joining…' : 'Join class'}</Btn>
+      {onCancel && <Btn onClick={onCancel} disabled={busy}>Cancel</Btn>}
       {err && <div className="sm:basis-full"><ErrorNote id="join-err" offline={err.offline}>{err.text}</ErrorNote></div>}
     </form>
   )
@@ -379,8 +381,13 @@ function JoinClassForm({ kid, onJoined }) {
 
 export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [state, setState] = useState({ phase: 'loading' })
-  const [editing, setEditing] = useState(false)
-  const [joining, setJoining] = useState(false)
+  // Editing and joining are Back steps: Back closes the form, not the child.
+  const form = useUrlParam('form')
+  const editing = form === 'edit'
+  const setEditing = (on) => setUrlParams({ form: on ? 'edit' : '' }, { replace: !on })
+  const invited = useUrlParam('join') // from the teacher's parent link
+  const joining = form === 'join' || Boolean(invited)
+  const setJoining = (on) => setUrlParams({ form: on ? 'join' : '', join: '' }, { replace: !on })
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [editBtn, editForm] = useToggleFocus(editing)
   const [joinBtn, joinForm] = useToggleFocus(joining)
@@ -438,10 +445,18 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
-      {classes.length === 0 && <Panel data-testid="classes-empty"><p className="text-sm" style={muted}>{kid.name} is not in a class yet. When a teacher gives you a class code, type it below.</p></Panel>}
       {classes.map((c) => (
         <ClassCard key={c.code} kid={kid} cls={c} hosts={hosts} freshCode={codes[c.code]} onChanged={() => load(true)} onCode={(code, linkCode) => setCodes((v) => ({ ...v, [code]: linkCode }))} />
       ))}
+      {classes.length > 0 && !joining ? (
+        <div><Btn ref={joinBtn} onClick={() => setJoining(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Join another class</Btn></div>
+      ) : (
+        <Panel className={invited ? '-order-1' : ''}><div ref={joinForm}>
+          <h3 className="mb-1 text-lg font-black">{classes.length ? 'Join another class' : 'Join a class'}</h3>
+          <p className="mb-3 text-sm" style={muted} data-testid={classes.length ? undefined : 'classes-empty'}>{invited ? 'The code from your teacher is filled in. Tap Join class.' : classes.length ? 'Type the class code from the teacher.' : `${kid.name} is not in a class yet. When a teacher gives you a class code, type it here.`}</p>
+          <JoinClassForm kid={kid} onCancel={classes.length ? () => setJoining(false) : undefined} onJoined={async (code, linkCode) => { setCodes((v) => ({ ...v, [code]: linkCode })); setJoining(false); joined.current = code; await load(true) }} />
+        </div></Panel>
+      )}
       </div>
       <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
       <Panel data-testid="kid-progress">
@@ -467,16 +482,6 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
         )}
       </Panel>
 
-      {classes.length > 0 && !joining ? (
-        <div><Btn ref={joinBtn} onClick={() => setJoining(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Join another class</Btn></div>
-      ) : (
-        <Panel><div ref={joinForm}>
-          <h3 className="mb-3 text-lg font-black">{classes.length ? 'Join another class' : 'Join a class'}</h3>
-          <JoinClassForm kid={kid} onJoined={async (code, linkCode) => { setCodes((v) => ({ ...v, [code]: linkCode })); setJoining(false); joined.current = code; await load(true) }} />
-        </div></Panel>
-      )}
-
-
       <Panel>
         <h3 className="text-lg font-black">Profile</h3>
         {editing ? (
@@ -488,7 +493,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
             {kid.photo && <KidPhotoPanel kid={kid} onChanged={() => { setPhotoVersion((v) => v + 1); return load(true) }} />}
             <div className="mt-3 flex flex-wrap gap-2">
               <Btn ref={editBtn} onClick={() => setEditing(true)}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile</Btn>
-              <Btn tone="danger" onClick={() => setConfirmRemove(true)}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove profile</Btn>
+              <button type="button" className={linkBtnCls} style={muted} onClick={() => setConfirmRemove(true)}>Remove profile</button>
             </div>
             {confirmRemove && (
               <div className="mt-3">
@@ -512,9 +517,10 @@ export default function ParentDashboard({ onSignedOut }) {
   const [state, setState] = useState({ phase: 'loading' })
   // The open screen is in the address, so Back and refresh work.
   const child = useUrlParam('child')
+  const invited = useUrlParam('join') // from the teacher's parent link
   const adding = useUrlParam('view') === 'add'
   const view = child ? { name: 'kid', id: child } : { name: adding ? 'add' : 'list' }
-  const setView = (v, opts) => setUrlParams({ child: v.name === 'kid' ? v.id : '', view: v.name === 'add' ? 'add' : '' }, opts)
+  const setView = (v, opts) => setUrlParams({ child: v.name === 'kid' ? v.id : '', view: v.name === 'add' ? 'add' : '', form: '' }, opts)
   const alive = useRef(true)
   const load = useCallback(async () => {
     setState({ phase: 'loading' })
@@ -547,6 +553,7 @@ export default function ParentDashboard({ onSignedOut }) {
         {signOutBtn}
       </div>}
       <VerifyEmailNotice me={state.me} onRefresh={load} />
+      {invited && view.name !== 'kid' && <Panel><p className="font-bold" data-testid="class-invite">Your teacher&apos;s class code is ready.</p><p className="mt-1 text-sm" style={muted}>{view.name === 'add' || !state.kids.length ? 'Add your child, and the code is filled in for you on the next page.' : 'Open the child who joins the class. The code is filled in for you.'}</p></Panel>}
       {view.name === 'list' && <KidList kids={state.kids} onOpen={(id) => setView({ name: 'kid', id })} onAdd={() => setView({ name: 'add' })} />}
       {view.name === 'add' && (
         <Panel>

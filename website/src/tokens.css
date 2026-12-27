@@ -57,12 +57,12 @@
   --glyph: #704700;
   --danger: #b23b2e;
   --field-line: #8f7f52;
-  --btn-edge: #a8925a;
+  --btn-edge: #8f7f52;
   --wash: rgba(124, 79, 0, 0.05);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    color-scheme: light; --field-line: #8f7f52; --btn-edge: #a8925a;
+    color-scheme: light; --field-line: #8f7f52; --btn-edge: #8f7f52;
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
@@ -111,7 +111,7 @@
 }
 
 /* The sticky header must not cover what a jump link or Shift+Tab lands on. */
-html { scroll-padding-top: 88px; scroll-behavior: smooth; background: var(--paper-2); }
+html { scroll-padding-top: max(88px, 5rem); scroll-behavior: smooth; background: var(--paper-2); }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -248,6 +248,9 @@ select { appearance: none; padding-right: 2.75rem !important; background-repeat:
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
+/* A picture cut on purpose fades out, so it does not look broken off. */
+.phone-fade { mask-image: linear-gradient(#000 78%, transparent); }
+@media (max-width: 767px) { .phone-cut { mask-image: linear-gradient(#000 78%, transparent); } }
 .phone img { display: block; border-radius: 32px; width: 100%; height: auto; }
 
 .phone-sm { border-radius: 26px; padding: 6px; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.5); }

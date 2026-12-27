@@ -173,7 +173,7 @@ export function NextClassBar({ code, onSetUp }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-3xl p-3 pl-4 sm:p-4 sm:px-6" style={cardStyle} data-testid="next-class">
       <div className="min-w-0 flex-1 basis-32">
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
+        <p className="flex items-center gap-2 note font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
         {next
           ? <p className="mt-0.5">{weekdayLabel(stamp)}, <DualDate stamp={stamp} /> <span className="sm:whitespace-nowrap max-sm:block"><b>{clockLabel(new Date(next.start).toISOString())}</b> your time</span></p>
           : <p className="mt-0.5 text-sm" style={muted}>No class time is set.</p>}
@@ -309,7 +309,7 @@ export default function ClassSchedule({ code }) {
               </div>
               <button type="button" onClick={() => startEdit(s)} className={btnCls('plain')} aria-label={'Edit ' + d.title + ', ' + d.when}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
               <BinBtn label={'Remove ' + d.title + ', ' + d.when} onClick={() => setAsk(s.id)} />
-              {ask === s.id && <div className="basis-full"><ConfirmBox text={`Remove ${d.title} (${d.repeat.toLowerCase()})?`} yes="Yes, remove" onYes={() => removeSession(s)} onNo={() => setAsk('')} /></div>}
+              {ask === s.id && <div className="basis-full"><ConfirmBox text={`Remove ${d.title} (${d.repeat[0].toLowerCase()}${d.repeat.slice(1)})?`} yes="Yes, remove" onYes={() => removeSession(s)} onNo={() => setAsk('')} /></div>}
             </li>
           )
         })}

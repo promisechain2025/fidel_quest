@@ -44,7 +44,7 @@ function NameWidget() {
       </p>
       {name && ok && (
         <div className="mt-4">
-          <CtaButton to="/pricing" tone="green">{t('nwCta', 'Let them write it for real')}</CtaButton>
+          <CtaButton href={APP_URL} tone="green">{t('nwCta2', 'Try the letters free')}</CtaButton>
         </div>
       )}
     </Card>
@@ -72,17 +72,17 @@ export default function Home() {
             </p>
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
               <CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton>
-              <CtaButton to="/pricing" className="max-sm:!hidden">{t('buyCta3', `See what ${APP_PRICE} includes`)}</CtaButton>
+              <Link to="/pricing" className="inline-flex min-h-[44px] items-center px-2 font-bold underline underline-offset-4 max-sm:hidden">{t('buyCta3', `See what ${APP_PRICE} includes`)}</Link>
             </div>
             <StoreButtons className="mt-5" />
-            <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
+            <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('heroNote4', `${WEB_TRIAL_SESSIONS} free sessions in your browser, no account. Then ${APP_PRICE} once. Ages 3-9.`)}</p>
           </Reveal>
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
           <Picture src="/art/anbessa-cheer.png" width={150} height={150} alt="" aria-hidden="true"
             className="absolute -left-20 -top-5 z-10 hidden w-[124px] lg:block" />
           {/* On a phone the top of the screen makes the point; the rest is scrolling. */}
-          <div className="phone max-md:max-h-[400px] max-md:overflow-hidden">
+          <div className="phone phone-cut max-md:max-h-[400px] max-md:overflow-hidden">
             <Picture src="/shots/app-journey.png" fetchPriority="high" width={780} height={1688} alt={t('heroShotAlt', 'The eGeez home screen in Amharic: finished letter tiles in gold, and the next step marked Start')} loading="eager" />
           </div>
         </Reveal>
@@ -182,7 +182,7 @@ export default function Home() {
       {/* Prayer book: ጸሎት ዘዘወትር and ውዳሴ ማርያም with reading marks. */}
       <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')}>
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1fr]">
-          <div className="phone mx-auto max-h-[400px] w-full max-w-[270px] overflow-hidden">
+          <div className="phone phone-fade mx-auto max-h-[400px] w-full max-w-[270px] overflow-hidden">
             <Picture src="/shots/app-prayer.png" loading="lazy" decoding="async" width={520} height={1125} alt={t('prayShot', 'The prayer book in the app: the daily prayer in Ge’ez with the traditional reading marks')} />
           </div>
           <div className="space-y-3 text-left">

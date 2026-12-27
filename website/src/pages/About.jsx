@@ -37,7 +37,7 @@ export default function About() {
           </Card>
         </div>
         <figure className="m-0 mx-auto w-full max-w-[250px]">
-          <div className="phone max-md:max-h-[380px] max-md:overflow-hidden"><Picture src="/shots/app-prayer.png" loading="lazy" decoding="async" width={520} height={1125} alt={t('abShotAlt', 'The prayer book in the app: the daily prayer in Ge’ez with the traditional reading marks')} /></div>
+          <div className="phone phone-cut max-md:max-h-[380px] max-md:overflow-hidden"><Picture src="/shots/app-prayer.png" loading="lazy" decoding="async" width={520} height={1125} alt={t('abShotAlt', 'The prayer book in the app: the daily prayer in Ge’ez with the traditional reading marks')} /></div>
           <figcaption className="note mt-2 text-center font-bold" style={{ color: 'var(--muted)' }}>{t('abShotCap', 'The prayer book in the app, with the reading marks on')}</figcaption>
         </figure>
         </div>

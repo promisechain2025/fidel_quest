@@ -47,7 +47,8 @@ const lastSeen = (d) => (!d ? <span style={muted}>not yet</span> : d === today()
 function SignIn({ onDone, classroom }) {
   // Sign-up is /classes?new=1, so it can be linked to and Back leaves it.
   const creating = Boolean(useUrlParam('new'))
-  const [forgot, setForgot] = useState(false)
+  const forgot = Boolean(useUrlParam('forgot'))
+  const setForgot = (on) => setUrlParams({ forgot: on ? '1' : '' }, { replace: !on })
   const mode = forgot ? 'forgot' : creating ? 'signup' : 'signin'
   const [forgotBtn] = useToggleFocus(mode === 'forgot')
   const [wrong, setWrong] = useState(false)
@@ -69,7 +70,7 @@ function SignIn({ onDone, classroom }) {
       if (!signup && x.status === 401) { setWrong(true); focusField(form, 'password') }
     }
   }
-  if (mode === 'forgot') return <div className="mx-auto max-w-md"><ForgotPassword onBack={() => setForgot(false)} /></div>
+  if (mode === 'forgot') return <div className="mx-auto max-w-md"><ForgotPassword email={f.email.includes('@') ? f.email : ''} onBack={() => setForgot(false)} /></div>
   return (
     <Card className="mx-auto max-w-md">
       <h2 ref={heading} tabIndex={-1} className="view-heading text-xl font-black">{signup ? 'Create a teacher account' : 'Sign in'}</h2>
@@ -94,7 +95,7 @@ function SignIn({ onDone, classroom }) {
 function StatusChip({ h }) {
   const s = h.status === 'done'
     ? { bg: 'var(--go-deep)', fg: '#fff', t: `${h.score}/${h.total}` }
-    : h.status === 'missing' ? { bg: 'var(--danger-fill)', fg: '#fff', t: 'Missing' } : { bg: 'var(--card)', fg: 'var(--muted)', t: 'Not yet' }
+    : h.status === 'missing' ? { bg: 'var(--danger-fill)', fg: '#fff', t: 'Missing' } : { bg: 'var(--tile)', fg: '#3a2a00', t: 'Not yet' }
   return <span className="inline-block rounded-md px-1.5 py-0.5 note font-black" style={{ background: s.bg, color: s.fg, border: '1px solid var(--line)' }}>{s.t}</span>
 }
 
@@ -218,7 +219,7 @@ function Students({ cls, data, load, onInvite }) {
                 {data.studentPhotos && <RosterPhoto code={cls.code} student={s} />}
                 <button type="button" aria-expanded={open === s.id} onClick={() => { setOpen(open === s.id ? '' : s.id); setAsk(null) }} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 text-left">
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2"><span className="min-w-0 flex-1 basis-24"><span className="block font-black">{s.name}</span><span className="block note" style={muted}>{s.week.activeMin ? `${s.week.activeMin} min this week` : 'No practice this week'}</span></span>
-                  {newest[0] && s.homework[newest[0].i] && <span className="shrink-0"><span className="sr-only">Latest homework: </span><StatusChip h={s.homework[newest[0].i]} /></span>}</span>
+                  {newest[0] && s.homework[newest[0].i] && <span className="shrink-0 note"><span className="block" style={muted}>Homework</span><StatusChip h={s.homework[newest[0].i]} /></span>}</span>
                   <ChevronDown className={`h-5 w-5 ${open === s.id ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
               </div>
@@ -326,6 +327,9 @@ function Homework({ cls, teacher, classroom, data, load }) {
   const [ask, setAsk] = useState('')
   const formOpen = adding || !hw.length
   const [addBtn, addForm] = useToggleFocus(adding)
+  // Opened straight from the class list: start in the form, not at the title.
+  const direct = useRef(adding)
+  useEffect(() => { if (direct.current) addForm.current?.querySelector('select')?.focus({ preventScroll: true }) }, [addForm])
   return (
     <Card>
       <h3 className="flex items-center gap-2 text-lg font-black"><BookOpen className="h-5 w-5" aria-hidden="true" /> Homework</h3>
@@ -375,8 +379,9 @@ function Invite({ cls, teacher, classroom }) {
         {classroom && <p className="mt-2 text-sm font-bold">These families do not see class times or the class link in eGeez. Send those in your group, or give them the class code below.</p>}
         <div className="mt-3"><ShareLink tone="go" url={invite} text={`Join ${cls.name} on eGeez. Open this on your child’s device, type a nickname and tap Join.`} label="Copy invite link" /></div>
         <h4 className="mt-6 border-t pt-4 font-bold" style={{ borderColor: 'var(--line)' }}>Class code: for parents with an eGeez account</h4>
-        <p className="mt-1 text-sm" style={muted}>They type it on their child’s page. You approve each child, and the parent sees class times and progress.</p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
+        <p className="mt-1 text-sm" style={muted}>Send the parent link, or read the code out. You approve each child, and the parent sees class times and progress.</p>
+        {classroom && <div className="mt-3"><ShareLink url={`${window.location.origin}/parent?new=1&join=${cls.code}`} text={`Join ${cls.name} on eGeez with a parent account. The class code is filled in for you.`} label="Copy parent link" /></div>}
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <span className="max-w-full break-all rounded-2xl px-4 py-2 text-3xl font-black tabular-nums tracking-[0.18em]" style={insetStyle}>{cls.code}</span>
           <CopyBtn text={cls.code} label="Copy code" />
         </div>
@@ -510,14 +515,14 @@ function ClassView({ cls, teacher, classroom, onBack, onSaved, onDeleted }) {
           <div className="min-w-0 flex-1 basis-44"><ViewHeading className="break-words text-[length:min(1.5rem,9.5vw)] font-black leading-tight sm:text-3xl">{cls.name}</ViewHeading>
           <span className="note" style={muted}>{at ? `Updated ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Updating…'}</span></div>
           <span role="status" className="sr-only">{said}</span>
-          <button type="button" onClick={refresh} aria-label="Refresh" aria-busy={spin} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ border: '2px solid var(--btn-edge)' }}><RefreshCw className={`h-4 w-4 ${spin ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /></button>
+          <button type="button" onClick={refresh} aria-label="Refresh" aria-busy={spin} className={btnCls('plain', 'sm', 'shrink-0 !px-3')}><RefreshCw className={`h-4 w-4 ${spin ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /></button>
         </div>
       </div>
-      {/* On a phone it steps aside where the tab has its own work to do. */}
-      <div className={tab === 'homework' || tab === 'invite' ? 'max-sm:hidden' : ''}><NextClassBar key={tab === 'schedule' ? 'editing' : 'view'} code={cls.code} onSetUp={() => setTab('schedule')} /></div>
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Class sections" />
       {err && <ErrorNote onRetry={load}>{err}</ErrorNote>}
       <TabPanel id={tab}>
+        {/* Below the tabs, so they stay where the thumb left them. */}
+        {(tab === 'students' || tab === 'schedule') && <NextClassBar key={tab === 'schedule' ? 'editing' : 'view'} code={cls.code} onSetUp={() => setTab('schedule')} />}
         {tab === 'students' && (data ? <Students cls={cls} data={data} load={load} onInvite={() => setTab('invite')} /> : loading)}
         {tab === 'homework' && (data ? <Homework cls={cls} teacher={teacher} classroom={classroom} data={data} load={load} /> : loading)}
         {tab === 'schedule' && <ClassSchedule code={cls.code} />}

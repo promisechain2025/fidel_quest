@@ -28,8 +28,8 @@ export function resetTokenFromHash(hash = typeof window !== 'undefined' ? window
   return m ? m[1] : ''
 }
 
-export function ForgotPassword({ onBack }) {
-  const [email, setEmail] = useState('')
+export function ForgotPassword({ onBack, email: typed = '' }) {
+  const [email, setEmail] = useState(typed)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [err, setErr] = useState('')
