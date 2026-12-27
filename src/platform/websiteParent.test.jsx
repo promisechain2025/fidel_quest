@@ -367,6 +367,21 @@ describe('KidDetails', () => {
   beforeEach(() => localStorage.setItem(TOKEN_KEY, 'tok-1'))
   const mount = (props = {}) => render(<KidDetails kidId="k1" onBack={vi.fn()} onRemoved={vi.fn()} onSignedOut={vi.fn()} {...props} />)
 
+  it('shows the approval when the parent comes back to the page, and survives a failed refresh', async () => {
+    const seat = (v) => json(200, { ...DETAIL_A, classes: [{ ...DETAIL_A.classes[0], seat: v }] })
+    routes['GET /api/classroom/parents/kids/k1'] = seat('pending')
+    mount()
+    await screen.findByTestId('seat-pending')
+    routes['GET /api/classroom/parents/kids/k1'] = seat('approved')
+    fireEvent(document, new Event('visibilitychange'))
+    await waitFor(() => expect(screen.queryByTestId('seat-pending')).toBe(null))
+    routes['GET /api/classroom/parents/kids/k1'] = json(500, { error: 'down' })
+    fireEvent(document, new Event('visibilitychange'))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.getByTestId('kid-details')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBe(null)
+  })
+
   it('shows the profile, progress, class schedule (Ethiopian date first) and the class link', async () => {
     routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
     mount()

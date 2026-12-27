@@ -22,7 +22,7 @@ import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, 
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
 import { localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
-import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, ChosenBadge, CopyBtn, DualDate, ErrorNote, Field, Loading, PasswordField, ShareLink, Stat, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
+import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, ChosenBadge, CopyBtn, DualDate, ErrorNote, Field, Loading, PasswordField, ShareLink, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, Mixed, useHeadingFocus, useToggleFocus, weekName } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
 import { familyChar } from '../familyIds.js'
 import { homeworkUrl } from '../classLinks.js'
@@ -74,10 +74,11 @@ export function ParentSignIn({ onDone }) {
     } finally { setBusy(false) }
   }
   const signup = mode === 'signup'
+  const heading = useHeadingFocus(signup)
   if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />
   return (
     <Panel className="mx-auto max-w-md" data-testid="parent-signin">
-      <h2 className="text-xl font-black">{signup ? 'Create a parent account' : 'Sign in'}</h2>
+      <h2 ref={heading} tabIndex={-1} className="view-heading text-xl font-black">{signup ? 'Create a parent account' : 'Sign in'}</h2>
       <p className="mt-1 text-sm" style={muted}>
         {signup ? 'For parents and guardians. You add your children after this step; children do not make accounts.' : 'For parents and guardians. Use your username or your email.'}
       </p>
@@ -97,7 +98,7 @@ export function ParentSignIn({ onDone }) {
         {err && <ErrorNote id="signin-err" offline={err.offline}>{err.text}</ErrorNote>}
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
-      <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={() => { setErr(null); setUrlParams({ new: signup ? '' : '1' }) }}>
+      <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={() => { setErr(null); setF({ ...f, password: '' }); setUrlParams({ new: signup ? '' : '1' }) }}>
         {signup ? 'I already have an account' : 'New here? Create a parent account'}
       </button>
       {!signup && (
@@ -174,7 +175,7 @@ function NextClassLine({ kid }) {
     return () => { alive = false }
   }, [kid.id, kid.classCount])
   return <>{next && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <span>{weekdayLabel(localStamp(next))}, <DualDate stamp={localStamp(next)} /></span> <span><b>{clockLabel(next)}</b> your time</span></span>}
-    {todo[0] && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><BookOpen className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Homework:</span> <span>{todo[0].title}, due <DualDate stamp={todo[0].due} /></span>{todo.length > 1 && <span>and {todo.length - 1} more</span>}</span>}</>
+    {todo[0] && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><BookOpen className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Homework:</span> <span><Mixed>{todo[0].title}</Mixed>, due <DualDate stamp={todo[0].due} /></span>{todo.length > 1 && <span>and {todo.length - 1} more</span>}</span>}</>
 }
 
 export function KidList({ kids, onOpen, onAdd }) {
@@ -222,6 +223,11 @@ function Reward({ label, value, art }) {
   )
 }
 
+/** One quiet line of the week. */
+const Line = ({ label, value }) => (
+  <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-b py-1.5 last:border-0" style={{ borderColor: 'var(--line)' }}><dt style={muted}>{label}</dt><dd className="font-black tabular-nums">{value}</dd></div>
+)
+
 function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState(null)
@@ -249,8 +255,8 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   // Homework only reaches the teacher from a connected app, so until then
   // this box comes first.
   const deviceBox = !waiting && !declined && (
-      <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--field-line)' }} data-testid="device-box">
-        <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Connect ${kid.name}'s app`}</p>
+      <div className="mt-4 rounded-2xl p-3" style={cls.deviceLinked ? { border: '1px dashed var(--field-line)' } : { border: '2px solid var(--go)', background: 'var(--go-soft)' }} data-testid="device-box">
+        <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Next step: connect ${kid.name}'s app`}</p>
         {freshCode ? (
           <div ref={codeBox} tabIndex={-1} className="view-heading mt-2" role="status">
             <p className="text-sm" style={muted}>One-time code. It works once, for 7 days. We only show it now.</p>
@@ -266,7 +272,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                 : cls.linkCodePending ? 'A code was made but has not been used yet. Lost it? Make a new one; the old one stops working.'
                   : 'Make a one-time code and type it into the eGeez app on your child\'s device.'}
             </p>
-            <Btn className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
+            <Btn tone={cls.deviceLinked ? 'plain' : 'go'} className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
               <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : cls.deviceLinked || cls.linkCodePending ? 'Make a new code' : 'Make a code'}
             </Btn>
           </>
@@ -275,7 +281,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   )
   return (
     <Panel data-testid="class-card">
-      <h3 className="text-lg font-black">{cls.name}</h3>
+      <h3 id={`class-${cls.code}`} tabIndex={-1} className="view-heading text-lg font-black">{cls.name}</h3>
       {waiting && (
         <p className="mt-3 rounded-2xl p-3 text-sm font-bold" style={{ background: 'var(--paper)', border: '1px dashed var(--line)' }} data-testid="seat-pending" role="status">
           Waiting for the teacher to approve {kid.name}&apos;s seat. The class link and the code to connect {kid.name}&apos;s app appear here after the teacher approves.
@@ -313,22 +319,23 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       {hw.todo?.length > 0 && (
         <div className="mt-3 rounded-2xl p-3" style={insetStyle} data-testid="homework-todo">
           <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
+          {!cls.deviceLinked && <p className="mt-1 text-sm font-bold">{`Connect ${kid.name}'s app first, then open the homework on that same device. Without it, the teacher does not get the result.`}</p>}
           <ul className="mt-1 grid gap-1">
-            {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b>{h.title}</b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
+            {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b><Mixed>{h.familyIds.length ? weekName(h.title) : h.title}</Mixed></b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
               <div className="flex flex-wrap gap-2"><a href={homeworkUrl({ code: cls.code, homework: h })} target="_blank" rel="noopener noreferrer" className={btnCls(cls.deviceLinked ? 'go' : 'plain', 'sm')}>Open homework</a>
-              <ShareLink url={homeworkUrl({ code: cls.code, homework: h })} text={`${h.title}: homework for ${kid.name}`} label="Copy homework link" /></div></li>)}
+              {cls.deviceLinked && <ShareLink url={homeworkUrl({ code: cls.code, homework: h })} text={`${h.title}: homework for ${kid.name}`} label="Copy homework link" />}</div></li>)}
           </ul>
-          <p className="mt-1 text-sm" style={muted}>{cls.deviceLinked ? `Does ${kid.name} use another device? Send the link there.` : `Connect ${kid.name}'s app first, then open the homework on that same device. Without it, the teacher does not get the result.`}</p>
+          {cls.deviceLinked && <p className="mt-1 text-sm" style={muted}>{`Does ${kid.name} use another device? Send the link there.`}</p>}
         </div>
       )}
 
       <h4 className="mt-4 text-sm font-black">This week in class</h4>
       {w.from && <p className="note" style={muted}><DualDate stamp={w.from} /> to <DualDate stamp={w.to} /></p>}
-      <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Minutes practiced" value={w.minutes ?? 0} />
-        <Stat label={`Days at ${w.goalMin || cls.goalMin || 15} min goal`} value={w.daysMetGoal ?? 0} />
-        <Stat label="Accuracy" value={w.accuracy == null ? 'No answers yet' : `${w.accuracy}%`} />
-        <Stat label="Homework done" value={hwTotal ? `${hw.done ?? 0} of ${hwTotal}` : 'None set yet'} />
+      <dl className="mt-1 text-sm">
+        <Line label="Minutes practiced" value={w.minutes ?? 0} />
+        <Line label={`Days at ${w.goalMin || cls.goalMin || 15} min goal`} value={w.daysMetGoal ?? 0} />
+        <Line label="Accuracy" value={w.accuracy == null ? 'No answers yet' : `${w.accuracy}%`} />
+        <Line label="Homework done" value={hwTotal ? `${hw.done ?? 0} of ${hwTotal}` : 'None set yet'} />
       </dl>
       {hw.missing > 0 && <p className="mt-2 text-sm" style={muted} data-testid="homework-missing">{hw.missing === 1 ? '1 homework assignment is past its due date.' : `${hw.missing} homework assignments are past their due date.`}</p>}
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
@@ -354,9 +361,11 @@ function JoinClassForm({ kid, onJoined }) {
     e.preventDefault()
     const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
     if (c.length < 4) { setErr({ text: 'Type the class code from the teacher.' }); focusField(e.currentTarget, 'code'); return }
+    const form = e.currentTarget
     setBusy(true); setErr(null)
     try { const r = await api.enrolKid(kid.id, c); setCode(''); onJoined(r.class?.code || c, r.linkCode) } catch (x) {
       setErr({ text: humanError(x, 'Could not join that class. Try again.'), offline: api.isOffline(x) })
+      focusField(form, 'code')
     } finally { setBusy(false) }
   }
   return (
@@ -380,7 +389,8 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   const [photoVersion, setPhotoVersion] = useState(0) // bumps after a photo change so the picture reloads
   useEffect(() => { let on = true; api.meetingHosts().then((h) => { if (on) setHosts(h) }); return () => { on = false } }, [])
   const alive = useRef(true)
-  const load = useCallback(async (quiet) => {
+  // `poll`: nobody asked, so a failure leaves the page as it is.
+  const load = useCallback(async (quiet, poll) => {
     if (!quiet) setState({ phase: 'loading' })
     try {
       const data = await api.getKid(kidId)
@@ -388,10 +398,25 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
     } catch (x) {
       if (!alive.current) return
       if (api.isSignedOut(x)) { onSignedOut(); return }
+      if (poll) return
       setState({ phase: 'error', offline: api.isOffline(x), notFound: x?.status === 404, text: humanError(x, 'Could not load this profile.') })
     }
   }, [kidId, onSignedOut])
   useEffect(() => { alive.current = true; load(false); return () => { alive.current = false } }, [load])
+  // The teacher's approval, a new class link and the time to join show by
+  // themselves: on coming back to the page, and once a minute while it is open.
+  useEffect(() => {
+    const fresh = () => { if (!document.hidden) load(true, true) }
+    const iv = setInterval(fresh, 60000)
+    document.addEventListener('visibilitychange', fresh)
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', fresh) }
+  }, [load])
+  // After joining, go to the new class card.
+  const joined = useRef('')
+  useEffect(() => {
+    const el = joined.current && document.getElementById(`class-${joined.current}`)
+    if (el) { joined.current = ''; el.focus() }
+  }, [state])
 
   const back = <BackBtn onClick={onBack}>All children</BackBtn>
   if (state.phase === 'loading') return <div>{back}<Loading>Loading this profile…</Loading></div>
@@ -407,6 +432,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
         <div className="min-w-0">
           <ViewHeading className="break-words text-2xl font-black sm:text-3xl">{kid.name}</ViewHeading>
           <p className="text-sm" style={muted}>{ageBandLabel(kid.ageBand)} · {AVATAR_LABELS[kid.avatar] || 'No avatar chosen'}</p>
+          {progress && <p className="mt-0.5 text-sm font-bold" data-testid="kid-glance">{progress.letters === 1 ? '1 letter' : `${progress.letters ?? 0} letters`} learned · {progress.streak ?? 0} day streak</p>}
         </div>
       </div>
 
@@ -446,7 +472,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
       ) : (
         <Panel><div ref={joinForm}>
           <h3 className="mb-3 text-lg font-black">{classes.length ? 'Join another class' : 'Join a class'}</h3>
-          <JoinClassForm kid={kid} onJoined={async (code, linkCode) => { setCodes((v) => ({ ...v, [code]: linkCode })); setJoining(false); await load(true) }} />
+          <JoinClassForm kid={kid} onJoined={async (code, linkCode) => { setCodes((v) => ({ ...v, [code]: linkCode })); setJoining(false); joined.current = code; await load(true) }} />
         </div></Panel>
       )}
 

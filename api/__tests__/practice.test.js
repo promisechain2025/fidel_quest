@@ -140,3 +140,12 @@ test('a teacher can move a homework due date without losing results', async () =
   assert.equal((await request(app).patch(url).set(auth(other)).send({ due: today() })).status, 404)
   assert.equal((await request(app).patch(`/api/practice/classes/${code}/homework/999999999`).set(auth(t)).send({ due: today() })).status, 404)
 })
+
+test('homework due the same day is listed in the order it was set', async () => {
+  const t = await account('order@example.com')
+  const { code } = (await request(app).post('/api/practice/classes').set(auth(t)).send({ name: 'A' })).body.class
+  const titles = Array.from({ length: 8 }, (_, i) => `Week ${i + 1}`)
+  for (const title of titles) await request(app).post(`/api/practice/classes/${code}/homework`).set(auth(t)).send({ title, familyIds: ['ha'], count: 5, due: '2027-02-06' })
+  const roster = (await request(app).get(`/api/practice/classes/${code}/roster`).set(auth(t))).body
+  assert.deepEqual(roster.homework.map((h) => h.title), titles)
+})

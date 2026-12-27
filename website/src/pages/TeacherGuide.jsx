@@ -11,7 +11,7 @@ export default function TeacherGuide() {
   return (
     <div className="teacher-guide mx-auto max-w-3xl px-6 pt-10">
       <Seo title="Printable teacher guide - eGeez" description="A printable week-by-week guide for teaching the fidel, words, reading and ጸሎት with reading marks in live video lessons, using eGeez class tools." path="/teachers/guide" />
-      <style>{`@media print { header, footer, .no-print { display: none !important } .teacher-guide { max-width: none; padding: 0 } .tg-week { break-inside: avoid } body { background: #fff; color: #000 } }`}</style>
+      <style>{`@media print { header, footer, .no-print { display: none !important } .teacher-guide { max-width: none; padding: 0 } .tg-week { break-inside: avoid } body { background: #fff !important } .teacher-guide, .teacher-guide * { color: #000 !important } .tg-week { background: #fff !important; border-color: #999 !important } }`}</style>
       <div className="no-print mb-6 flex flex-wrap gap-3">
         <CtaButton onClick={() => window.print()} tone="green"><Printer className="h-4 w-4" aria-hidden="true" /> Print / Save as PDF</CtaButton>
         <CtaButton to="/teachers" tone="ghost">Back to the teachers page</CtaButton>

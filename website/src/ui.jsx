@@ -15,26 +15,28 @@ import { ethiopicLabel, gregorianLabel } from './parent/ethioDate.js'
 export const muted = { color: 'var(--muted)' }
 /* 16px font prevents iOS zoom-on-focus; generous padding for touch. */
 export const inputCls = 'w-full rounded-xl px-4 py-3 text-base'
-export const inputStyle = { background: 'var(--paper)', border: '2px solid var(--field-line)', color: 'var(--ink)' }
+export const inputStyle = { backgroundColor: 'var(--paper)', border: '2px solid var(--field-line)', color: 'var(--ink)' }
 export const cardStyle = { background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }
 export const insetStyle = { background: 'var(--paper)', border: '1px solid var(--line)' }
 export const linkBtnCls = 'inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold underline underline-offset-4'
 
 export function Card({ children, className = '', wash = false, ...rest }) {
-  return <div className={`rounded-3xl p-5 sm:p-6 ${wash ? 'wash' : ''} ${className}`} style={cardStyle} {...rest}>{children}</div>
+  return <div className={`rounded-3xl p-[min(1.25rem,5.2vw)] sm:p-6 ${wash ? 'wash' : ''} ${className}`} style={cardStyle} {...rest}>{children}</div>
 }
 
 /** A labelled field. `errId`: the id of the error message when this field is
-    the one to fix, so the two are read together. */
-export function Field({ label, hint, errId = '', children }) {
+    the one to fix, so the two are read together. `error` prints that message
+    right under the field, where a phone keyboard does not cover it. */
+export function Field({ label, hint, errId = '', error = '', children }) {
   const hintId = useId()
   const by = [errId, hint && hintId].filter(Boolean).join(' ') || undefined
   return (
     <div>
       <label className="block">
         <span className="mb-1.5 block text-sm font-bold">{label}</span>
-        {by ? cloneElement(children, { 'aria-describedby': by, 'aria-invalid': errId ? true : undefined }) : children}
+        {by ? cloneElement(children, { 'aria-describedby': by, 'aria-invalid': errId ? true : undefined, style: errId ? { ...children.props.style, borderColor: 'var(--danger)' } : children.props.style }) : children}
       </label>
+      {error && <p id={errId} role="alert" className="mt-1 text-sm font-bold" style={{ color: 'var(--danger)' }}>{error}</p>}
       {hint && <p id={hintId} className="mt-1 note" style={muted}>{hint}</p>}
     </div>
   )
@@ -60,6 +62,14 @@ export function PasswordField({ label, errId = '', ...rest }) {
 
 /** Move to the field that needs fixing (by its name attribute). */
 export const focusField = (form, name) => form?.elements?.[name]?.focus?.()
+
+/** Moves to the card's heading when sign-in turns into sign-up or back. */
+export function useHeadingFocus(what) {
+  const ref = useRef(null)
+  const was = useRef(what)
+  useEffect(() => { if (was.current !== what) ref.current?.focus(); was.current = what }, [what])
+  return ref
+}
 
 /** Keeps the keyboard's place when a button is swapped for a form: opening
     moves to the form's first field, closing returns to what opened it.
@@ -155,6 +165,9 @@ export function Tiles({ letters, size = 28 }) {
     </span>
   )
 }
+
+/** 'Week 2 · ሐ መ' -> 'Week 2', for where gold tiles already show the letters. */
+export const weekName = (title) => String(title || 'Homework').replace(/^(Week \d+) · [\u1200-\u137F ]+$/, '$1')
 
 export function ErrorNote({ children, onRetry, offline = false, id }) {
   return (

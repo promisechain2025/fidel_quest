@@ -5,7 +5,7 @@
    code to connect the child's app. Shown only while classroom.enabled is on
    (the API answers 404 otherwise, and the card then stays hidden). No
    react-router here, so the root test run can load it. */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { UserCheck } from 'lucide-react'
 import { apiFetch } from '../auth.js'
 import { classroomConfig } from '../parent/parentApi.js'
@@ -17,6 +17,15 @@ export default function SeatApprovals({ code, onChanged }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   const [note, setNote] = useState('')
+  // The answered row goes away: carry the keyboard to the next one, or to the
+  // result when nobody is left.
+  const card = useRef(null)
+  const moveOn = useRef(false)
+  useEffect(() => {
+    if (!moveOn.current || busy) return
+    moveOn.current = false
+    ;(card.current?.querySelector('li button') || card.current)?.focus()
+  }, [busy, seats])
 
   useEffect(() => {
     let alive = true
@@ -45,18 +54,19 @@ export default function SeatApprovals({ code, onChanged }) {
       await apiFetch(base + '/' + encodeURIComponent(s.studentId) + '/' + action, { method: 'POST' })
       setNote(action === 'approve' ? s.name + ' is approved. Their family can now see the class link.' : s.name + ' was not approved. Their family does not see the class link.')
       await load()
+      moveOn.current = true
       if (onChanged) onChanged()
     } catch (x) {
       setErr(x.message || 'That did not work. Try again.')
     } finally { setBusy('') }
   }
 
+  if (!pending.length) return <div ref={card} tabIndex={-1} className="view-heading" data-testid="seat-approvals"><Card><div data-testid="seat-note"><OkNote>{note}</OkNote></div></Card></div>
   return (
-    <Card data-testid="seat-approvals">
+    <div ref={card} tabIndex={-1} className="view-heading"><Card data-testid="seat-approvals">
       <h3 className="flex items-center gap-2 font-black"><UserCheck className="h-5 w-5" aria-hidden="true" /> Waiting for your approval · {pending.length}</h3>
       <p className="mt-1 text-sm" style={muted}>A family that joins with your class code waits here. They see the class link and can connect their child&apos;s app only after you approve.</p>
-      {pending.length > 0 && (
-        <ul className="mt-3 grid gap-2">
+      <ul className="mt-3 grid gap-2">
           {pending.map((s) => (
             <li key={s.studentId} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="seat-pending-row">
               <span className="min-w-0 break-words font-black">{s.name}</span>
@@ -71,9 +81,8 @@ export default function SeatApprovals({ code, onChanged }) {
             </li>
           ))}
         </ul>
-      )}
       {note && <div className="mt-2" data-testid="seat-note"><OkNote>{note}</OkNote></div>}
       {err && <div className="mt-2"><ErrorNote>{err}</ErrorNote></div>}
-    </Card>
+    </Card></div>
   )
 }

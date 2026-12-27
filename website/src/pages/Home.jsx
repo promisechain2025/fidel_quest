@@ -182,9 +182,8 @@ export default function Home() {
       {/* Prayer book: ጸሎት ዘዘወትር and ውዳሴ ማርያም with reading marks. */}
       <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')}>
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1fr]">
-          <div className="night px-6 pb-8 pt-10">
-            <p className="geez text-center text-3xl font-black leading-snug sm:text-4xl" lang="gez">ጸሎት ዘዘወትር<br />ውዳሴ ማርያም</p>
-            <p className="mt-3 text-center text-sm" style={{ color: 'var(--muted)' }}><Mixed lang="gez">{t('prayDays', 'ዘሰኑይ · ዘሠሉስ · ዘረቡዕ · ዘሐሙስ · ዘዓርብ · ዘቀዳሚት · ዘእሁድ')}</Mixed></p>
+          <div className="phone mx-auto max-h-[400px] w-full max-w-[270px] overflow-hidden">
+            <Picture src="/shots/app-prayer.png" loading="lazy" decoding="async" width={520} height={1125} alt={t('prayShot', 'The prayer book in the app: the daily prayer in Ge’ez with the traditional reading marks')} />
           </div>
           <div className="space-y-3 text-left">
             {[

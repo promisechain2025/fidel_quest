@@ -125,7 +125,10 @@ body {
 }
 /* With very large text a long word may break rather than widen the page. */
 h1, h2, h3 { overflow-wrap: break-word; }
-.btn, .faq, main p { overflow-wrap: anywhere; }
+.faq, main p { overflow-wrap: anywhere; }
+.btn { overflow-wrap: break-word; }
+/* An icon keeps its size beside large text. */
+:where(svg) { flex-shrink: 0; }
 .btn, .faq { max-width: 100%; }
 @layer base { main .grid > * { min-width: 0; } }
 /* Fidel needs no wide capitals spacing, and more size than small capitals. */
@@ -184,7 +187,7 @@ h1, h2, h3 { overflow-wrap: break-word; }
   .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); box-shadow: none; }
 
   /* A chosen option in a form (weekday, avatar). Letters use gold tiles. */
-  .choice { position: relative; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--ink); font-weight: 700; }
+  .choice { position: relative; border-radius: 12px; border: 2px solid var(--field-line); background: transparent; color: var(--ink); font-weight: 700; }
   .choice.is-on { border-color: var(--go); background: var(--go-soft); color: var(--go-ink); }
 
   /* Tabs in the teacher dashboard: a segmented control on every width. */
@@ -209,6 +212,12 @@ h1, h2, h3 { overflow-wrap: break-word; }
 /* older pages that are closed today (Family, Teach) still use this */
 .chunk { border-radius: 16px; font-weight: 900; min-height: 48px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
+/* One arrow for every select, clear of the edge. */
+select { appearance: none; padding-right: 2.75rem !important; background-repeat: no-repeat; background-position: right 1rem center; background-size: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9' fill='none' stroke='%23877650' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E"); }
+/* The visitor's own store: black on parchment, white on the night sky. */
+.store-mine { background: #000; color: #fff; border-color: #000; }
+[data-theme="dark"] .store-mine, .night .store-mine { background: #fff; color: #000; border-color: #fff; }
 ::placeholder { color: var(--muted); opacity: 1; }
 /* A phone on its side is short: let the header scroll away. */
 @media (max-height: 480px) { .site-header { position: static; } html { scroll-padding-top: 16px; } }

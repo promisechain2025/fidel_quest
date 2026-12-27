@@ -41,15 +41,21 @@ const STEPS = [
 ]
 
 const FEATURES = [
-  ...(API_URL ? ['Teacher dashboard on the web: live roster, homework and class code in one place'] : []),
-  'Class code + invite link and QR code',
-  'Class unlock code (30/90/180 days) that opens the full web app for students',
-  'Term plan with weekly due dates, at your pace',
-  'TV lesson board: chant with “Say after me” and number quiz, keyboard or remote',
-  'Weekly homework links, plus extra assignments on any letter families',
-  'Result links back to the teacher: roster, turned in / missing, class trouble letters',
-  'Parent practice reports (signed links, 7 days of minutes including prayer time)',
-  'Tigrinya and Amharic learning packs; prayer book with reading marks',
+  ['Teach', [
+    'TV lesson board: chant with “Say after me”, and a number quiz, by keyboard or remote',
+    'Tigrinya and Amharic letters, and the prayer book with reading marks',
+    'A class unlock code opens the full web app for your students',
+  ]],
+  ['Set homework', [
+    'A term plan with weekly due dates, at your pace',
+    'Weekly homework links, plus extra homework on any letters',
+    'Invite families by link, class code or QR code',
+  ]],
+  ['Follow progress', [
+    ...(API_URL ? ['Teacher dashboard on the web, with a live roster'] : []),
+    'Who turned homework in, what is missing, and which letters the class misses',
+    'Practice reports that parents can send you for the last 7 days',
+  ]],
 ]
 
 const COMING = [
@@ -247,7 +253,14 @@ export default function Teachers() {
         <div className="grid gap-3">
           <Card>
             <h3 className="font-black">{t('tcNow', 'Available now')}</h3>
-            <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">{FEATURES.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
+            <div className="mt-3 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {FEATURES.map(([group, items]) => (
+                <div key={group}>
+                  <h4 className="font-black" style={{ color: 'var(--accent-text)' }}>{group}</h4>
+                  <ul className="mt-2 grid gap-2.5">{items.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
+                </div>
+              ))}
+            </div>
           </Card>
           <details className="faq">
             <summary>{t('tcWhoT2', 'Who teaches with it: parishes, Sunday schools, families')}</summary>

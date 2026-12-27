@@ -119,4 +119,13 @@ test('homework starts from the next week of the plan', async ({ page }) => {
   await page.getByLabel('New due date').fill('2027-02-06')
   await page.getByRole('button', { name: 'Save date' }).click()
   await expect(page.getByText('(Feb 6, 2027)')).toBeVisible()
+  // Deleted homework is no longer offered for sending.
+  const title = await page.getByTestId('homework-made').innerText()
+  const week = /Week \d+/.exec(title)[0]
+  await page.getByRole('button', { name: new RegExp(`^Delete homework ${week} `) }).click()
+  await page.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(page.getByTestId('homework-made')).toHaveCount(0)
+  // Families who joined by link cannot see class times: the teacher is told.
+  await page.getByRole('tab', { name: 'Invite' }).click()
+  await expect(page.getByText('These families do not see class times')).toBeVisible()
 })

@@ -100,7 +100,7 @@ export default function Pricing() {
                 <span className="min-w-0 text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('prOnce', 'one time, on the App Store and Google Play')}</span>
               </div>
               <StoreButtons className="mt-4" />
-              <CtaButton href={APP_URL} className="mt-4 self-center md:self-start">{t('prTry', 'Try it free first')}</CtaButton>
+              <CtaButton href={APP_URL} tone="green" className="mt-4 self-center md:self-start">{t('prTry', 'Try it free first')}</CtaButton>
               <p className="note mt-1.5 max-md:text-center" style={{ color: 'var(--muted)' }}>{t('prTryB', `${WEB_TRIAL_SESSIONS} full sessions in your browser, no account.`)}</p>
               <h3 className="mt-5 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--accent-text)' }}>{t('prIncl', 'Everything included')}</h3>
               <ul className="mt-3 space-y-3 leading-relaxed">
@@ -111,21 +111,10 @@ export default function Pricing() {
                   </li>
                 ))}
               </ul>
-              <ul className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2 text-sm sm:grid-cols-2 font-bold">
-                {NEVER.map((s, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    {s.startsWith('No ') ? <Ban className="h-4 w-4 shrink-0" style={{ color: 'var(--muted)' }} aria-hidden="true" /> : <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />}
-                    <span>{t(`prM${i}`, s)}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-auto pt-5 note" style={{ color: 'var(--muted)' }}>
-                {t('prStoreNote', 'Paid and refunded through your App Store or Google Play account.')}
-              </p>
             </Card>
           </Reveal>
           <Reveal delay={0.08}>
-            <Card className="flex h-full flex-col">
+            <Card className="flex flex-col">
               <h2 className="display-3 flex items-center gap-2"><UserPlus className="h-6 w-6" aria-hidden="true" /> {t('prKidsT', 'More children')}</h2>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('prKidsB2', `Optional in-app purchases, one per child. Each child gets their own journey, streak and closet on the device.`)}
@@ -138,6 +127,19 @@ export default function Pricing() {
               </ul>
               <p className="mt-4 note leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('prKidsNote', 'One-time purchases, no subscription. Unlocked in order from the grown-ups area, behind a parental gate, and restorable with Restore purchases. Already bought the Family Pack? All 6 profiles stay unlocked.')}
+              </p>
+            </Card>
+            <Card className="mt-6">
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2 text-sm sm:grid-cols-2 font-bold">
+                {NEVER.map((s, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    {s.startsWith('No ') ? <Ban className="h-4 w-4 shrink-0" style={{ color: 'var(--muted)' }} aria-hidden="true" /> : <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />}
+                    <span>{t(`prM${i}`, s)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 note" style={{ color: 'var(--muted)' }}>
+                {t('prStoreNote', 'Paid and refunded through your App Store or Google Play account.')}
               </p>
             </Card>
           </Reveal>

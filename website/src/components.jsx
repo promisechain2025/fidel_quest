@@ -130,8 +130,8 @@ export function StoreButtons({ className = '', center = false }) {
         const mine = store === key
         return (
           <a key={key} href={href} target="_blank" rel="noreferrer" data-store={key}
-            className="inline-flex items-center gap-2 rounded-2xl px-2.5 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110"
-            style={{ minHeight: 52, background: mine || !store ? '#000' : 'var(--card)', color: mine || !store ? '#fff' : 'var(--ink)', border: '2px solid ' + (mine || !store ? '#000' : 'var(--line)') }}>
+            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110 ${mine || !store ? 'store-mine' : ''}`}
+            style={{ minHeight: 52, ...(mine || !store ? {} : { background: 'var(--card)', color: 'var(--ink)', borderColor: 'var(--field-line)' }) }}>
             <Icon />
             <span className="text-left leading-tight"><span className="block text-xs font-bold opacity-80">{top}</span><span className="block whitespace-nowrap text-base font-black sm:text-lg">{name}</span></span>
           </a>
@@ -398,7 +398,7 @@ export function Header() {
           </button>
           <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
-        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto min-w-0 text-center leading-tight lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto min-w-0 !text-[length:min(1rem,5vw)] text-center leading-tight lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
           className={`${account ? '' : 'ml-auto'} shrink-0 rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />
@@ -417,7 +417,7 @@ export function Footer() {
     return (
       <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 px-5 py-3 text-sm font-bold" aria-label="Footer" style={{ color: 'var(--muted)' }}>
-          {[['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded hover:underline">{label}</Link>)}
+          {[...(pathname === '/classes' ? [['/teachers/guide', 'Teacher guide']] : []), ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded hover:underline">{label}</Link>)}
           <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-[44px] items-center break-all rounded hover:underline">{CONTACT_EMAIL}</a>
         </nav>
         <Tibeb />
@@ -426,7 +426,7 @@ export function Footer() {
   }
   return (
     <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
-      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
+      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-start">
         <div className="flex min-w-0 items-start gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-lg font-black">
@@ -437,9 +437,15 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <nav className="grid grid-cols-2 gap-x-8 text-sm font-bold sm:grid-cols-3" aria-label="Footer" style={{ color: 'var(--muted)' }}>
-          {[...ALL_NAV, ...accounts.map((x) => [x.to, x.label]), ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => (
-            <Link key={to} to={to} className="inline-flex min-h-[44px] items-center rounded hover:underline">{label}</Link>
+        <nav className="grid grid-cols-2 gap-x-10 text-sm font-bold sm:grid-cols-3" aria-label="Footer" style={{ color: 'var(--muted)' }}>
+          {[
+            [['/', 'Home'], ['/pricing', 'Pricing'], ['/teachers', 'For teachers']],
+            [['/help', 'Help'], ...accounts.map((x) => [x.to, x.label])],
+            [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']],
+          ].map((group) => (
+            <ul key={group[0][0]}>{group.map(([to, label]) => (
+              <li key={to}><Link to={to} className="inline-flex min-h-[44px] items-center rounded hover:underline">{t(to, label)}</Link></li>
+            ))}</ul>
           ))}
           <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>
         </nav>

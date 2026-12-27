@@ -193,11 +193,11 @@ export default function ClassSchedule({ code }) {
   const [form, setForm] = useState(blankForm)
   // The open form is a Back step: &add=1 for a new time, &add=edit for a change.
   const add = useUrlParam('add')
+  const [zoneOpen, setZoneOpen] = useState(false)
   const [editId, setEditId] = useState(null)
   const editing = add === 'edit' ? editId : null
   const adding = add === '1'
-  const closeForm = () => { setEditId(null); setUrlParams({ add: '' }, { replace: true }) }
-  const [zoneOpen, setZoneOpen] = useState(false)
+  const closeForm = () => { setEditId(null); setZoneOpen(false); setUrlParams({ add: '' }, { replace: true }) }
   const [formErr, setFormErr] = useState('')
   const [badField, setBadField] = useState('')
   const [formOk, setFormOk] = useState('')
@@ -293,7 +293,7 @@ export default function ClassSchedule({ code }) {
   return (
     <div data-testid="class-schedule" className="grid gap-4"><Card>
       <h3 className="flex items-center gap-2 text-lg font-black"><CalendarDays className="h-5 w-5" aria-hidden="true" /> Class times</h3>
-      <p className="mt-1 text-sm" style={muted}>Parents see the next class time and the class link in their account. The child’s app shows a Join button shortly before class.</p>
+      <p className="mt-1 text-sm" style={muted}>Parents see the next class time and the class link in their account. A child whose app is connected through that account also sees a Join button shortly before class. Families who only used your invite link do not see any of this: send them the times in your group.</p>
       {loadErr && <div className="mt-3"><ErrorNote onRetry={load} offline={isOffline({ message: loadErr })}>{loadErr}</ErrorNote></div>}
       <ul className="mt-3 grid gap-2" data-testid="session-list">
         {sessions.map((s) => {
@@ -317,18 +317,18 @@ export default function ClassSchedule({ code }) {
       </ul>
 
       {formOk && !formErr && <div className="mt-3"><OkNote>{formOk}</OkNote></div>}
-      {data && !formOpen && <Btn ref={addBtn} className="mt-4" onClick={() => { setFormOk(''); setFormErr(''); setForm(blankForm()); setUrlParams({ add: '1' }) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add another class time</Btn>}
+      {data && !formOpen && <Btn ref={addBtn} className="mt-4" onClick={() => { setFormOk(''); setFormErr(''); setForm({ ...blankForm(), weekly: sessions.some((s) => s.recurrence?.freq === 'weekly') }); setUrlParams({ add: '1' }) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add another class time</Btn>}
       {formOpen && <form ref={timeForm} onSubmit={submitSession} className="mt-4 grid gap-3 border-t pt-4" style={{ borderColor: 'var(--line)' }} noValidate aria-label={editing ? 'Edit class time' : 'Add a class time'} data-testid="session-form">
         <div className="font-black">{editing ? 'Edit class time' : 'Add a class time'}</div>
-        <Field label="Title (optional)"><input maxLength={60} className={inputCls} style={inputStyle} placeholder="Saturday fidel class" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
+        <Field label="Title (optional)"><input maxLength={60} className={inputCls} style={inputStyle} placeholder="Example: Saturday fidel class" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label="Date" errId={bad('date')}><input name="date" type="date" className={inputCls} style={inputStyle} value={form.date} onChange={(e) => setForm(fillIn(form, { date: e.target.value }))} /></Field>
-          <Field label="Starts" errId={bad('start')}><input name="start" type="time" className={inputCls} style={inputStyle} value={form.start} onChange={(e) => setForm(fillIn(form, { start: e.target.value }))} /></Field>
-          <Field label="Ends" errId={bad('end')}><input name="end" type="time" className={inputCls} style={inputStyle} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
+          <Field label="Date" errId={bad('date')} error={bad('date') && formErr}><input name="date" type="date" className={inputCls} style={inputStyle} value={form.date} onChange={(e) => setForm(fillIn(form, { date: e.target.value }))} /></Field>
+          <Field label="Starts" errId={bad('start')} error={bad('start') && formErr}><input name="start" type="time" className={inputCls} style={inputStyle} value={form.start} onChange={(e) => setForm(fillIn(form, { start: e.target.value }))} /></Field>
+          <Field label="Ends" errId={bad('end')} error={bad('end') && formErr}><input name="end" type="time" className={inputCls} style={inputStyle} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
         </div>
         {zoneOpen || bad('zone') ? (
-          <Field label="Time zone" errId={bad('zone')}>
-            <select name="zone" className={inputCls} style={inputStyle} value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })}>
+          <Field label="Time zone" errId={bad('zone')} error={bad('zone') && formErr}>
+            <select name="zone" autoFocus={zoneOpen} className={inputCls} style={inputStyle} value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })}>
               <optgroup label="Common">{[...new Set([form.timeZone, browserZone(), ...COMMON_ZONES])].map((z) => <option key={z} value={z}>{zoneName(z)}</option>)}</optgroup>
               <optgroup label="All time zones">{ZONES.filter((z) => !COMMON_ZONES.includes(z) && z !== form.timeZone && z !== browserZone()).map((z) => <option key={z} value={z}>{zoneName(z)}</option>)}</optgroup>
             </select>
@@ -349,10 +349,10 @@ export default function ClassSchedule({ code }) {
                 ))}
               </div>
             </fieldset>
-            <Field label="Last day (optional)" errId={bad('until')}><input name="until" type="date" className={inputCls} style={inputStyle} value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} /></Field>
+            <Field label="Last day (optional)" errId={bad('until')} error={bad('until') && formErr}><input name="until" type="date" className={inputCls} style={inputStyle} value={form.until} onChange={(e) => setForm({ ...form, until: e.target.value })} /></Field>
           </div>
         )}
-        {formErr && <ErrorNote id="time-err">{formErr}</ErrorNote>}
+        {formErr && !['date', 'start', 'end', 'zone', 'until'].includes(badField) && <ErrorNote id="time-err">{formErr}</ErrorNote>}
         <div className="flex flex-wrap gap-2">
           <Btn type="submit" tone="go" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : <><Plus className="h-4 w-4" aria-hidden="true" /> Add class time</>}</Btn>
           {(editing || sessions.length > 0) && <Btn onClick={cancelEdit} disabled={saving}>Cancel</Btn>}
