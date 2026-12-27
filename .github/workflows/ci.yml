@@ -44,6 +44,46 @@ jobs:
       - name: Production build
         run: npm run build
 
+  api-test:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # A throwaway MongoDB so the Mongo smoke test (the mongoose branch of the
+    # stores) runs on every pull request. The test drops this database.
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run API tests (in-memory and Mongo smoke)
+        env:
+          TEST_MONGO_URI: mongodb://localhost:27017/egeez_ci_smoke
+        run: npm test
+
   e2e-smoke:
     name: E2E smoke
     runs-on: ubuntu-latest

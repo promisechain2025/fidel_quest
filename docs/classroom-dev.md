@@ -65,8 +65,8 @@ Environment variables (all optional, placeholders in `api/.env.example`):
 
 | Variable | Use |
 | --- | --- |
-| `CLASSROOM_ENABLED` | `1`/`true` or `0`/`false`. Unset: the stored app config decides, and that defaults to off. Any other word stops the server at boot. |
-| `APP_CONFIG_DEFAULTS` | JSON object of app-config keys (below). Malformed JSON stops the server at boot. |
+| `CLASSROOM_ENABLED` | `1`/`true` or `0`/`false`. Unset: the stored app config decides, and that defaults to off. Any other word is refused when `config.js` loads: `index.js` stops at boot, and on Lambda (`api/lambda.js`) the first invocation and every cold start fail. |
+| `APP_CONFIG_DEFAULTS` | JSON object of app-config keys (below). Malformed JSON is refused the same way: `index.js` stops at boot, and on Lambda the first invocation and every cold start fail. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_CLIENT_ID` | Stripe, test mode only. Read into `config.js`; no code uses them before Milestone 7. |
 | `SES_FROM` | Sender for classroom emails. Unset: emails log to the console. |
 | `REFRESH_COOKIE_DOMAIN` | Cookie domain for the refresh token (Milestone 1). |
@@ -147,7 +147,7 @@ with a Function URL style event.
 ## 7. Tests to run before a pull request
 
 ```bash
-cd api && npm test                 # API
+cd api && npm test                 # API (add TEST_MONGO_URI for the Mongo smoke test)
 npm test -- --run                  # app (Vitest)
 npm run lint
 npm run e2e                        # Playwright, see e2e/README.md
