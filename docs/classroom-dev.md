@@ -321,10 +321,15 @@ All behind `classroom.enabled` (404 while it is off):
   SMTP set it is logged to the console (dev only).
 - `POST /api/auth/reset {token, password}` sets the new password and marks
   the email verified.
+  It also signs out every session opened before the reset (tokens carry a
+  session version; older ones answer 401). A deleted account's tokens stop
+  working too.
 - `GET /api/auth/export` downloads the signed-in parent's data as JSON.
 - `DELETE /api/auth/account {password}` deletes a parent account with its
   children, class seats, roster rows, link codes, photos (GridFS, S3 or
   folder), progress, intros, reviews and reset tokens.
+  The audit-log rows tied to the parent (their actions, rows about their
+  account and rows about their children) are deleted as well.
 
 While the classroom is on, parent write actions (children, snapshots,
 username, class seats, link codes, photos) need a confirmed email, like
@@ -347,3 +352,25 @@ fails, the container falls back to its own in-memory counters.
   one busy client can exhaust the limit for everyone. If it is set with no
   proxy in front, a client can send its own `X-Forwarded-For` and get a fresh
   budget on every request.
+
+## Seat approval and class consent
+
+When a parent joins a child to a class, the seat starts as `pending` and the
+parent's consent is stored on the seat (`consentVersion`, currently
+`2026-12-class-1`, and `consentAt`). While a seat is pending or declined the
+family gets no device code (the link-code route answers 409) and the class
+link is left out of the parent's class card and the child's today view; the
+teacher does not see that child's photo. The teacher approves or declines
+from the "Waiting for your approval" card on the class view:
+
+| Route | Does |
+| --- | --- |
+| `GET /api/classroom/classes/:code/seats` | `{seats:[{studentId, name, seat, consentAt}]}` for the class owner |
+| `POST /api/classroom/classes/:code/seats/:studentId/approve` | seat becomes `active`; the family can see the class link and make a device code |
+| `POST /api/classroom/classes/:code/seats/:studentId/decline` | seat becomes `declined`; the family can ask again, which puts it back to `pending` |
+
+Seats that existed before this change, and the seeded demo seats, stay
+`active`. All of this sits behind `classroom.enabled`.
+
+The photo consent version stored with each new photo is
+`2026-12-photo-2`, matching the consent wording added in this review.
