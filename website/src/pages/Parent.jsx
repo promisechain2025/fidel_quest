@@ -53,7 +53,7 @@ export default function Parent({ fallback = null }) {
   if (on === false) return fallback
   if (on === null) return <div className="min-h-dvh pt-10"><Loading>Loading…</Loading></div>
   return (
-    <div className={`mx-auto px-5 pb-10 pt-6 sm:px-6 ${authed ? 'max-w-2xl' : 'max-w-[31rem]'}`}>
+    <div className={`mx-auto px-5 pb-10 pt-6 sm:px-6 ${authed ? 'max-w-4xl' : 'max-w-[31rem]'}`}>
       <Seo title={`${authed && child ? 'Child details' : 'Parent account'} - eGeez`} description="Sign in to your eGeez parent account to manage your children's profiles and see their classes and progress." path="/parent" noindex />
       <h1 ref={h1} tabIndex={-1} className={authed && child ? 'sr-only' : 'view-heading display-2'}>{authed && sessionRole() !== 'teacher' ? 'Your children' : 'Parent account'}</h1>
       {!authed && <p className="mt-2" style={{ color: 'var(--muted)' }}>See your children&apos;s classes, homework and progress.</p>}

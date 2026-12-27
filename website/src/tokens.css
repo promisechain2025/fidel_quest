@@ -49,7 +49,7 @@
   --go: #59a52a;
   --go-deep: #3f7a1e;
   --go-soft: #e3efc8;
-  --go-ink: #3f7a1e;
+  --go-ink: #356a19;
   --sky: #3f63a0;
   --focus: #3f63a0;
   --tile: #ffc61f;
@@ -66,7 +66,7 @@
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
-    --star: #f0b400; --go-soft: #e3efc8; --go-ink: #3f7a1e; --tile: #ffc61f;
+    --star: #f0b400; --go-soft: #e3efc8; --go-ink: #356a19; --tile: #ffc61f;
     --glyph: #704700; --tile-deep: #d99e12; --danger: #b23b2e; --wash: rgba(124, 79, 0, 0.05);
   }
 }
@@ -124,12 +124,17 @@ body {
   font-size: 100%; /* follows the reader's own text size */
 }
 /* With very large text a long word may break rather than widen the page. */
-h1, h2, h3, .btn { overflow-wrap: anywhere; }
+h1, h2, h3 { overflow-wrap: break-word; }
+.btn, .faq, main p { overflow-wrap: anywhere; }
+.btn, .faq { max-width: 100%; }
+@layer base { main .grid > * { min-width: 0; } }
+/* Fidel needs no wide capitals spacing, and more size than small capitals. */
+.eyebrow .geez { letter-spacing: 0.03em; font-size: 0.95rem; }
 .geez { font-family: "Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", "Kefa", serif; }
 
 /* Fluid display type - monumental on desktop, tight on mobile. */
-.display-1 { font-size: clamp(2.3rem, 5vw + 0.9rem, 3.9rem); line-height: 1.04; font-weight: 1000; letter-spacing: -0.02em; text-wrap: balance; }
-.display-2 { font-size: clamp(1.7rem, 3.6vw + 0.6rem, 2.8rem); line-height: 1.1; font-weight: 900; letter-spacing: -0.015em; text-wrap: balance; }
+.display-1 { font-size: min(clamp(2.3rem, 5vw + 0.9rem, 3.9rem), 12vw); line-height: 1.04; font-weight: 1000; letter-spacing: -0.02em; text-wrap: balance; }
+.display-2 { font-size: min(clamp(1.7rem, 3.6vw + 0.6rem, 2.8rem), 11vw); line-height: 1.1; font-weight: 900; letter-spacing: -0.015em; text-wrap: balance; }
 .display-3 { font-size: clamp(1.2rem, 1.6vw + 0.7rem, 1.5rem); line-height: 1.25; font-weight: 900; }
 .lede { font-size: clamp(1.05rem, 0.8vw + 0.85rem, 1.25rem); line-height: 1.65; }
 
@@ -177,6 +182,10 @@ h1, h2, h3, .btn { overflow-wrap: anywhere; }
   .btn-go { background: var(--go-deep); border-color: var(--go-deep); color: #fff; --edge: var(--go-edge); }
   .btn-gold { background: var(--accent); border-color: var(--accent); color: #241a05; --edge: var(--accent-deep); }
   .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); box-shadow: none; }
+
+  /* A chosen option in a form (weekday, avatar). Letters use gold tiles. */
+  .choice { position: relative; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--ink); font-weight: 700; }
+  .choice.is-on { border-color: var(--go); background: var(--go-soft); color: var(--go-ink); }
 
   /* Tabs in the teacher dashboard: a segmented control on every width. */
   .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
@@ -255,7 +264,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
 /* soft branded card wash */
 .wash { background: linear-gradient(160deg, var(--wash), transparent 55%); }
 
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Skip link: off-screen until focused, then a real button at the top left. */
 .skip-link {

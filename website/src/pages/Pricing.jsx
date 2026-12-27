@@ -1,7 +1,7 @@
 import { Check, Ban, ShieldCheck, UserPlus } from 'lucide-react'
-import { Card, Faq, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
+import { Card, CtaButton, Faq, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import PricingFree from './PricingFree.jsx'
-import { FREE_PRICING, APP_PRICE, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
+import { FREE_PRICING, APP_PRICE, APP_URL, WEB_TRIAL_SESSIONS, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
 import Seo from '../Seo.jsx'
 import { t } from '../i18n.js'
 
@@ -91,7 +91,7 @@ export default function Pricing() {
       </div>
 
       <Section>
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-[1.4fr_1fr]">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 [&>*]:min-w-0 md:items-start md:grid-cols-[1.4fr_1fr]">
           <Reveal>
             <Card wash className="flex h-full flex-col">
               <h2 className="display-3">{t('prAppName', 'eGeez - the whole journey')}</h2>
@@ -100,6 +100,8 @@ export default function Pricing() {
                 <span className="min-w-0 text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('prOnce', 'one time, on the App Store and Google Play')}</span>
               </div>
               <StoreButtons className="mt-4" />
+              <CtaButton href={APP_URL} className="mt-4 self-center md:self-start">{t('prTry', 'Try it free first')}</CtaButton>
+              <p className="note mt-1.5 max-md:text-center" style={{ color: 'var(--muted)' }}>{t('prTryB', `${WEB_TRIAL_SESSIONS} full sessions in your browser, no account.`)}</p>
               <h3 className="mt-5 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--accent-text)' }}>{t('prIncl', 'Everything included')}</h3>
               <ul className="mt-3 space-y-3 leading-relaxed">
                 {INCLUDED.map((s, i) => (

@@ -57,7 +57,7 @@ export default function TeacherGuide() {
         <div key={w.week} id={`week-${w.week}`} className="tg-week mt-4 rounded-3xl p-4 sm:p-5" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
           <h3 className="flex flex-wrap items-center gap-2 text-lg font-black">Week {w.week}
             {w.letters.split(' ').filter(Boolean).map((ch) => <LetterTile key={ch} ch={ch} size={36} />)}</h3>
-          <p className="geez mt-2 text-sm" lang="am">{w.rows}</p>
+          <p className="geez mt-4 text-lg" lang="am">{w.rows}</p>
           {w.words && <p className="mt-1 text-sm"><b>Words:</b> <span className="geez" lang="am">{w.words}</span></p>}
           <p className="mt-1 text-sm"><b>Reading:</b> <Mixed>{w.reading}</Mixed></p>
           <p className="mt-1 text-sm"><b><Mixed lang="gez">ጸሎት:</Mixed></b> <Mixed>{w.prayer}</Mixed></p>

@@ -40,7 +40,7 @@ export default function AppGallery({ pack = 'am', keys = null, className = '' })
               <div className="phone phone-sm"><Picture
                 src={`/shots/${pack}-${key}.png`}
                 small={`/shots/${pack}-${key}-sm.webp`}
-                sizes="(max-width: 767px) 44vw, 240px"
+                sizes="(max-width: 767px) 30vw, 240px"
                 loading="lazy"
                 decoding="async"
                 width={560}

@@ -392,7 +392,7 @@ describe('KidDetails', () => {
     expect(link.textContent).toContain('Open Google Meet')
     expect(card.textContent).not.toContain('meet.google.com') // a labelled button, not a raw URL
     // heading order: h2 (child) -> h3 (sections / class) -> h4 (within a class)
-    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H4', 'H3', 'H3'])
+    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H4', 'H4', 'H3', 'H3'])
   })
 
   it('no schedule, no link, no practice: each says so plainly; an unsafe link is never rendered', async () => {

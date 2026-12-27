@@ -151,7 +151,7 @@ export function Section({ eyebrow, title, children, center = false, className = 
   return (
     <section className={`watermark mx-auto w-full max-w-5xl px-5 py-9 sm:px-6 md:py-12 ${className}`} data-mark={mark}>
       <Reveal>
-        {eyebrow && <div className={`text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}><Mixed>{eyebrow}</Mixed></div>}
+        {eyebrow && <div className={`eyebrow text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}><Mixed>{eyebrow}</Mixed></div>}
         {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''} ${mark ? 'md:max-w-[84%]' : ''}`}>{title}</h2>}
       </Reveal>
       <div className="mt-5 md:mt-7">{children}</div>
@@ -383,20 +383,22 @@ export function Header() {
       <Tibeb />
       <div className="mx-auto flex max-w-5xl items-center gap-1 px-4 sm:px-6"
         style={{ paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12, transition: 'padding .2s ease' }}>
-        <Link to="/" className="flex h-[46px] min-w-[46px] flex-wrap content-center items-center gap-x-2.5 overflow-hidden rounded-lg py-1 pr-2 font-black" aria-label="eGeez home">
+        <Link to="/" className="flex h-[46px] min-w-[46px] flex-wrap content-start items-center gap-x-2.5 gap-y-4 overflow-hidden rounded-lg py-1 pr-2 font-black" aria-label="eGeez home">
           <BrandMark size={scrolled ? 32 : 38} />
           <span className="text-lg leading-[38px] tracking-tight">eGeez</span>
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
-          {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
-          {account && <Link to={account.to} onClick={toAccount} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+          {/* Signed in: their own page first. The rest is in the footer. */}
+          {account?.mine && <Link to={account.to} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+          {NAV.filter(([to]) => !account?.mine || to === '/help').map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
+          {account && !account.mine && <Link to={account.to} onClick={toAccount} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
           <LangToggle />
           <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="inline-flex h-11 w-11 items-center justify-center rounded-xl" style={{ color: 'var(--muted)' }}>
             {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
           </button>
           <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
-        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto whitespace-nowrap lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto min-w-0 text-center leading-tight lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
           className={`${account ? '' : 'ml-auto'} shrink-0 rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />

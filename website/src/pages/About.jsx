@@ -1,4 +1,4 @@
-import { Section, Card, CtaButton, LetterTile } from '../components.jsx'
+import { Section, Card, CtaButton, LetterTile, Picture } from '../components.jsx'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
 import { APP_URL, COMPANY_NAME, CONTACT_EMAIL } from '../config.js'
@@ -20,7 +20,8 @@ export default function About() {
       </div>
 
       <Section mark="ሀ" eyebrow={t('abMissionE', 'Our mission')} title={t('abMissionT', 'Ge’ez, Tigrinya and Amharic for the next generation')}>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid items-center gap-8 md:grid-cols-[1.5fr_1fr]">
+        <div className="grid gap-5">
           <Card>
             <h3 className="text-lg font-black">{t('abFounderH', 'The founder')}</h3>
             <p className="mt-2 leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -34,6 +35,11 @@ export default function About() {
               {t('abWhyB', 'Most diaspora children get one hour of Sunday school a week. Ten minutes a day at home - with real recordings and a teacher who can follow along - turns that hour into reading. No ads, no chat, and it works offline.')}
             </p>
           </Card>
+        </div>
+        <figure className="m-0 mx-auto w-full max-w-[250px]">
+          <div className="phone max-md:max-h-[380px] max-md:overflow-hidden"><Picture src="/shots/app-prayer.png" loading="lazy" decoding="async" width={520} height={1125} alt={t('abShotAlt', 'The prayer book in the app: the daily prayer in Ge’ez with the traditional reading marks')} /></div>
+          <figcaption className="note mt-2 text-center font-bold" style={{ color: 'var(--muted)' }}>{t('abShotCap', 'The prayer book in the app, with the reading marks on')}</figcaption>
+        </figure>
         </div>
       </Section>
 

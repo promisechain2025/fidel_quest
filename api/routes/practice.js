@@ -10,6 +10,7 @@
      DELETE /api/practice/classes/:code/students/:id
      POST   /api/practice/classes/:code/homework  {title, familyIds, count, due, orders?} -> {homework}
      GET    /api/practice/classes/:code/homework  -> {homework}
+     PATCH  /api/practice/classes/:code/homework/:seed {due} -> {homework}
      DELETE /api/practice/classes/:code/homework/:seed
      GET    /api/practice/classes/:code/roster    -> live roster: per student last
             active day, week minutes, accuracy, homework turned in / missing,
@@ -219,6 +220,19 @@ router.get('/classes/:code/homework', ...teacher, async (req, res, next) => {
   try {
     const c = await ownClass(req, res); if (!c) return
     res.json({ homework: await practiceStore.listHomework(c.code) })
+  } catch (err) { next(err) }
+})
+
+// Move the due date. The seed, letters and results stay, so links already sent
+// keep working.
+router.patch('/classes/:code/homework/:seed', ...teacher, async (req, res, next) => {
+  try {
+    const c = await ownClass(req, res); if (!c) return
+    const due = String(req.body?.due || '')
+    if (!DAY_RE.test(due)) return res.status(400).json({ error: 'Pick a due date' })
+    const hw = await practiceStore.updateHomework(c.code, Number(req.params.seed), { due })
+    if (!hw) return res.status(404).json({ error: 'Homework not found' })
+    res.json({ homework: hw })
   } catch (err) { next(err) }
 })
 

@@ -197,6 +197,11 @@ export const practiceStore = {
     const h = useMongo ? await models().PHomework.findOne({ classCode: code, seed }).lean() : mem.homework.find((x) => x.classCode === code && x.seed === seed)
     return h ? pickHw(h) : null
   },
+  async updateHomework(code, seed, { due }) {
+    if (useMongo) await models().PHomework.updateOne({ classCode: code, seed }, { due })
+    else { const h = mem.homework.find((x) => x.classCode === code && x.seed === seed); if (h) h.due = due }
+    return this.findHomework(code, seed)
+  },
   async deleteHomework(code, seed) {
     if (useMongo) {
       const m = models()

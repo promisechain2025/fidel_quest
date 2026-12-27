@@ -8,7 +8,7 @@
    Router-free on purpose: the parent and teacher screens are unit-tested
    from the root vitest run, which cannot resolve react-router-dom.
    ========================================================================== */
-import { cloneElement, useEffect, useId, useRef, useState } from 'react'
+import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, Check, Copy, RefreshCw, Share2, Trash2, WifiOff } from 'lucide-react'
 import { ethiopicLabel, gregorianLabel } from './parent/ethioDate.js'
 
@@ -98,15 +98,22 @@ export function Btn({ children, tone = 'plain', size = 'sm', className = '', ...
 export function CopyBtn({ text, label, tone = 'plain' }) {
   const [state, setState] = useState('')
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed') }
+    try { await navigator.clipboard.writeText(text); setState('done') } catch { setState('failed'); return }
     setTimeout(() => setState(''), 2000)
   }
-  return (
+  // Some in-app browsers block copying: then show the text itself.
+  const picked = useCallback((el) => { el?.focus(); el?.select() }, [])
+  return (<>
     <Btn tone={tone} onClick={copy}>
       {state === 'done' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-      <span aria-live="polite">{state === 'done' ? 'Copied' : state === 'failed' ? 'Could not copy' : label}</span>
+      <span aria-live="polite">{state === 'done' ? 'Copied' : label}</span>
     </Btn>
-  )
+    {state === 'failed' && (
+      <label className="block w-full basis-full text-sm font-bold">This browser blocked copying. Press and hold the text to copy it.
+        <input ref={picked} readOnly value={text} className={`${inputCls} mt-1.5`} style={inputStyle} />
+      </label>
+    )}
+  </>)
 }
 
 /** Copy, and on a phone also Share: straight into WhatsApp or Telegram. */
@@ -120,6 +127,9 @@ export function ShareLink({ url, text, label, tone = 'plain' }) {
     </div>
   )
 }
+
+/** The tick on the corner of a chosen option. */
+export const ChosenBadge = () => <Check className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full p-0.5" style={{ background: 'var(--go-deep)', color: '#fff' }} strokeWidth={4} aria-hidden="true" />
 
 /** A quiet 44 px bin for one row of a list. The label says what it removes. */
 export function BinBtn({ label, onClick }) {

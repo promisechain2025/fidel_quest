@@ -126,11 +126,11 @@ function RequestForm() {
 
 function StepList({ steps }) {
   return (
-    <ol className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+    <ol className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
       {steps.map(([h, b], i) => (
         <li key={h} className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black" style={{ background: 'var(--tile)', color: 'var(--glyph)', border: '2px solid var(--tile-deep)', boxShadow: '0 3px 0 var(--tile-deep)' }}>{i + 1}</span>
-          <div><h3 className="font-black" style={{ color: 'var(--ink)' }}>{h}</h3><p className="mt-0.5 leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
+          <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-black" style={{ color: 'var(--ink)' }}>{h}</h3><p className="mt-0.5 leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
         </li>
       ))}
     </ol>
@@ -233,7 +233,7 @@ export default function Teachers() {
             <table className="mt-1 w-full text-left text-sm">
               <tbody>
                 {LESSON_PLAN.map(([time, h]) => (
-                  <tr key={h}><td className="py-1.5 pr-3 font-black whitespace-nowrap">{time}</td><td className="py-1.5"><Mixed>{h}</Mixed></td></tr>
+                  <tr key={h}><td className="py-1.5 pr-3 align-top font-black">{time}</td><td className="py-1.5"><Mixed>{h}</Mixed></td></tr>
                 ))}
               </tbody>
             </table>

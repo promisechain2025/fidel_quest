@@ -104,6 +104,7 @@ describe('teacher schedule and link editor', () => {
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-09' } })
     fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '11:00' } })
     fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '12:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change time zone' }))
     fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/Chicago' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add class time' }))
     await screen.findByText('Class time added.')

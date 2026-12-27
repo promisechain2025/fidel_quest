@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
-import { Sparkles, Users, Smartphone, PenLine } from 'lucide-react'
+import { Sparkles, Users, BookOpen, PenLine } from 'lucide-react'
 import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons, useAccounts } from '../components.jsx'
 import { Mixed } from '../ui.jsx'
 import AppGallery from '../components/AppGallery.jsx'
@@ -61,14 +61,14 @@ export default function Home() {
         <div className="text-center md:text-left">
           <Reveal>
             <div className="mb-5 flex flex-wrap items-center justify-center gap-2 md:justify-start" aria-hidden="true">
-              {HERO_TILES.map((ch, i) => <LetterTile key={i} className={i > 5 ? 'max-lg:!hidden' : ''} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
+              {HERO_TILES.map((ch, i) => <LetterTile key={i} className={i > 5 ? 'max-lg:!hidden' : i === 5 ? 'max-[359px]:!hidden' : ''} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
             </div>
             <h1 className="display-1">
               {t('heroTitle', 'Their language. Their story.')}{' '}
               <span style={{ color: 'var(--accent-text)' }}>{t('heroTitle2', 'Learned at home.')}</span>
             </h1>
             <p className="lede mx-auto mt-4 max-w-xl md:mx-0" style={{ color: 'var(--muted)' }}>
-              {t('heroLede2', 'The app that teaches children the fidel: all 231 letters, first words, stories, and games. One-time $12.99, and you can try it free first.')}
+              {t('heroLede3', 'The app that teaches children the fidel: all 231 letters, first words, stories, and games. Try it free in your browser first.')}
             </p>
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
               <CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton>
@@ -136,7 +136,7 @@ export default function Home() {
                 </div>
               </div>
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
-                {t('amBlurb', 'A complete journey: all 231 letters, first words, read-along stories, tracing, chants, arcade games, and a daily practice loop - taught by Anbessa the lion cub and friends. One-time $12.99, everything included.')}
+                {t('amBlurb2', 'A complete journey: all 231 letters, first words, read-along stories, tracing, chants, arcade games, and a daily practice loop - taught by Anbessa the lion cub and friends.')}
               </p>
             </Card>
           </Reveal>
@@ -164,7 +164,7 @@ export default function Home() {
             {[
               [Sparkles, t('how1t', 'Kids play the journey'), t('how1b2', 'One winding path of lessons, games, and stories. Ten joyful minutes a day.')],
               [Users, t('how2t', 'Grown-ups see progress'), t('how2b2', 'What was learned, what needs review, and a ready-made plan for the week.'), parents],
-              [Smartphone, t('phoneT', 'Buy it once, on a phone'), t('phoneB2', 'One-time $12.99 on the App Store or Google Play. It works offline, with no ads.')],
+              [BookOpen, t('storyT', 'Read and chant together'), t('storyB', 'Read-along stories in Amharic, and letter chants to say out loud as a family.')],
             ].map(([Icon, title, body, more]) => (
               <li key={title} className="flex gap-3 md:block">
                 <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />

@@ -114,4 +114,9 @@ test('homework starts from the next week of the plan', async ({ page }) => {
   await expect(page.locator('form[aria-label="Set homework"] button[aria-pressed="true"]')).toHaveCount(2)
   await page.getByRole('button', { name: 'Set homework' }).click()
   await expect(page.getByTestId('homework-made')).toContainText('is set. Now send the link')
+  // A wrong date is changed in place; the homework is not deleted.
+  await page.getByRole('button', { name: /^Change the due date of Week/ }).first().click()
+  await page.getByLabel('New due date').fill('2027-02-06')
+  await page.getByRole('button', { name: 'Save date' }).click()
+  await expect(page.getByText('(Feb 6, 2027)')).toBeVisible()
 })

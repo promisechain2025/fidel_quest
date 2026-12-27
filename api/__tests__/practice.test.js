@@ -122,3 +122,21 @@ test('a teacher cannot wipe the practice data of a student in another class', as
   assert.equal((await practiceStore.listDays(ca.code, '0000-00-00', '9999-99-99')).length, 0)
   assert.equal((await practiceStore.listSubmissions(ca.code)).length, 0)
 })
+
+test('a teacher can move a homework due date without losing results', async () => {
+  const t = await account('due@example.com'); const other = await account('due2@example.com')
+  const { code } = (await request(app).post('/api/practice/classes').set(auth(t)).send({ name: 'A' })).body.class
+  const hw = (await request(app).post(`/api/practice/classes/${code}/homework`).set(auth(t)).send({ title: 'Week 1', familyIds: ['ha'], count: 5, due: today() })).body.homework
+  const kid = (await request(app).post('/api/practice/join').send({ code, name: 'Demo' })).body.token
+  await request(app).post('/api/practice/sync').set({ Authorization: `Student ${kid}` }).send({ days: [], homework: [{ seed: hw.seed, score: 4, total: 5, missed: [] }] })
+  const url = `/api/practice/classes/${code}/homework/${hw.seed}`
+  const moved = await request(app).patch(url).set(auth(t)).send({ due: '2027-02-06', title: 'ignored' })
+  assert.equal(moved.status, 200)
+  assert.deepEqual(moved.body.homework, { ...hw, due: '2027-02-06' })
+  const roster = (await request(app).get(`/api/practice/classes/${code}/roster`).set(auth(t))).body
+  assert.equal(roster.homework[0].turnedIn, 1)
+  assert.equal(roster.homework[0].due, '2027-02-06')
+  assert.equal((await request(app).patch(url).set(auth(t)).send({ due: 'soon' })).status, 400)
+  assert.equal((await request(app).patch(url).set(auth(other)).send({ due: today() })).status, 404)
+  assert.equal((await request(app).patch(`/api/practice/classes/${code}/homework/999999999`).set(auth(t)).send({ due: today() })).status, 404)
+})
