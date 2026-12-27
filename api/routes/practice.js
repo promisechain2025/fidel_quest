@@ -41,6 +41,14 @@ const syncLimit = rateLimit({ max: 600, key: 'practice-sync' })
 export const MAX_STUDENTS = 60
 const CODE_RE = /^[A-Z0-9]{4,12}$/
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+/** A real calendar day: the shape, and a date that exists (not 2027-02-31 or month 13). */
+const isDay = (s) => {
+  if (!DAY_RE.test(s)) return false
+  const d = new Date(`${s}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
+}
+/** Homework seeds are whole numbers from 1 to 999999; anything else is not a homework. */
+const seedOf = (raw) => (/^\d{1,6}$/.test(String(raw)) && Number(raw) > 0 ? Number(raw) : null)
 const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)))
 const goal = (v) => int(v ?? 60, 5, 180)
 const cleanName = (s, max) => str(s, 200).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -229,8 +237,9 @@ router.patch('/classes/:code/homework/:seed', ...teacher, async (req, res, next)
   try {
     const c = await ownClass(req, res); if (!c) return
     const due = String(req.body?.due || '')
-    if (!DAY_RE.test(due)) return res.status(400).json({ error: 'Pick a due date' })
-    const hw = await practiceStore.updateHomework(c.code, Number(req.params.seed), { due })
+    if (!isDay(due)) return res.status(400).json({ error: 'Pick a due date' })
+    const seed = seedOf(req.params.seed)
+    const hw = seed && (await practiceStore.updateHomework(c.code, seed, { due }))
     if (!hw) return res.status(404).json({ error: 'Homework not found' })
     res.json({ homework: hw })
   } catch (err) { next(err) }

@@ -176,7 +176,7 @@ function NextClassLine({ kid }) {
     return () => { alive = false }
   }, [kid.id, kid.classCount])
   return <>{next && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <span>{weekdayLabel(localStamp(next))}, <DualDate stamp={localStamp(next)} /></span> <span><b>{clockLabel(next)}</b> your time</span></span>}
-    {todo[0] && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><BookOpen className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Homework:</span> <span><Mixed>{todo[0].title}</Mixed>, due <DualDate stamp={todo[0].due} /></span>{todo.length > 1 && <span>and {todo.length - 1} more</span>}</span>}</>
+    {todo[0] && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><BookOpen className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Homework:</span> <span><Mixed>{todo[0].title}</Mixed>, {todo[0].due < localStamp(new Date().toISOString()) ? 'was due' : 'due'} <DualDate stamp={todo[0].due} /></span>{todo.length > 1 && <span>and {todo.length - 1} more</span>}</span>}</>
 }
 
 export function KidList({ kids, onOpen, onAdd }) {
@@ -322,7 +322,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           <h4 className="flex items-center gap-2 note font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
           {!cls.deviceLinked && <p className="mt-1 text-sm font-bold">{`Connect ${kid.name}'s app first, then open the homework on that same device. Without it, the teacher does not get the result.`}</p>}
           <ul className="mt-1 grid gap-1">
-            {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b><Mixed>{h.familyIds.length ? weekName(h.title) : h.title}</Mixed></b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
+            {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b><Mixed>{h.familyIds.length ? weekName(h.title) : h.title}</Mixed></b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">{h.due < localStamp(new Date().toISOString()) ? <b style={{ color: 'var(--danger)' }}>Past due:</b> : 'Due'} <DualDate stamp={h.due} /></span>
               <div className="flex flex-wrap gap-2"><a href={homeworkUrl({ code: cls.code, homework: h })} target="_blank" rel="noopener noreferrer" className={btnCls(cls.deviceLinked ? 'go' : 'plain', 'sm')}>Open homework</a>
               {cls.deviceLinked && <ShareLink url={homeworkUrl({ code: cls.code, homework: h })} text={`${h.title}: homework for ${kid.name}`} label="Copy homework link" />}</div></li>)}
           </ul>

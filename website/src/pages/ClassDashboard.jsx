@@ -209,7 +209,7 @@ function Students({ cls, data, load, onInvite }) {
             <Stat label="Latest homework done" value={hw.length ? `${hw[0].turnedIn} of ${students.length}` : 'None set'} />
           </dl>
         )}
-        {students.length > 0 && newest.length > 3 && <button type="button" className={`mt-2 ${linkBtnCls}`} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show the latest 3 homeworks' : `Show all ${newest.length} homeworks`}</button>}
+        {students.length > 0 && newest.length > 3 && <button type="button" className={`mt-2 ${linkBtnCls}`} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show only the latest 3' : `Show all ${newest.length} homework assignments`}</button>}
         {students.length > 3 && <p className="mt-3 text-sm" style={muted}>First: who has not practiced this week or still owes the latest homework.</p>}
         {/* Phones: one row per student, opened for the rest. */}
         <ul className="mt-3 grid grid-cols-1 gap-2 [overflow-wrap:anywhere] md:hidden [&>*]:min-w-0" data-testid="roster-cards">

@@ -137,6 +137,13 @@ test('a teacher can move a homework due date without losing results', async () =
   assert.equal(roster.homework[0].turnedIn, 1)
   assert.equal(roster.homework[0].due, '2027-02-06')
   assert.equal((await request(app).patch(url).set(auth(t)).send({ due: 'soon' })).status, 400)
+  for (const bad of ['2027-02-31', '2027-13-01', '2026-02-29', '0000-00-00']) assert.equal((await request(app).patch(url).set(auth(t)).send({ due: bad })).status, 400, bad)
+  assert.equal((await request(app).patch(url).set(auth(t)).send({ due: '2028-02-29' })).status, 200) // a real leap day
+  assert.equal((await request(app).patch(`${url}.0`).set(auth(t)).send({ due: '2027-02-06' })).status, 404)
+  assert.equal((await request(app).patch(`${url}abc`).set(auth(t)).send({ due: '2027-02-06' })).status, 404)
+  const parent = await account('due-parent@example.com', 'parent')
+  assert.equal((await request(app).patch(url).set(auth(parent)).send({ due: '2027-02-06' })).status, 403)
+  assert.equal((await request(app).patch(url).send({ due: '2027-02-06' })).status, 401)
   assert.equal((await request(app).patch(url).set(auth(other)).send({ due: today() })).status, 404)
   assert.equal((await request(app).patch(`/api/practice/classes/${code}/homework/999999999`).set(auth(t)).send({ due: today() })).status, 404)
 })
