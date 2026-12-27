@@ -39,6 +39,24 @@ export function Field({ label, hint, errId = '', children }) {
   )
 }
 
+/** A password with a button to look at what was typed. */
+export function PasswordField({ label, errId = '', ...rest }) {
+  const id = useId()
+  const [show, setShow] = useState(false)
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-bold">{label}</label>
+      <div className="relative">
+        <input id={id} {...rest} type={show ? 'text' : 'password'} autoCapitalize="none" spellCheck={false} className={`${inputCls} !pr-20`} style={inputStyle}
+          aria-describedby={errId || undefined} aria-invalid={errId ? true : undefined} />
+        <button type="button" onClick={() => setShow(!show)} className="absolute inset-y-0 right-1 my-auto h-11 min-w-[44px] rounded-lg px-3 text-sm font-bold underline underline-offset-4">
+          {show ? 'Hide' : 'Show'}<span className="sr-only"> password</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** Move to the field that needs fixing (by its name attribute). */
 export const focusField = (form, name) => form?.elements?.[name]?.focus?.()
 
@@ -178,7 +196,7 @@ export function Tabs({ tabs, value, onChange, label }) {
       {tabs.map((x) => (
         <button key={x.id} ref={(el) => { refs.current[x.id] = el }} type="button" role="tab" id={`tab-${x.id}`} aria-controls={`panel-${x.id}`}
           aria-selected={x.id === value} tabIndex={x.id === value ? 0 : -1} className="tab" onClick={() => onChange(x.id)}>
-          {x.label}
+          {x.label}{x.badge > 0 && <> <span className="tab-count">{x.badge}<span className="sr-only"> waiting</span></span></>}
         </button>
       ))}
     </div>

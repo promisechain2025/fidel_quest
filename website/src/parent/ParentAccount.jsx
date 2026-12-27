@@ -142,13 +142,10 @@ export function AccountPanel({ onDeleted }) {
     } catch (x) { setErr(msg(x, 'Could not delete the account. Try again.')); setBusy('') }
   }
   return (
-    <section className="mt-2 rounded-3xl p-5" style={cardStyle} aria-labelledby="account-data-title" data-testid="account-panel">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="account-data-title" className="text-base font-black">Your account and data</h2>
-        <button type="button" className={`ml-auto ${linkBtnCls}`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}<ChevronDown className={`h-5 w-5 ${open ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
-      </div>
+    <section className="faq mt-2" aria-labelledby="account-data-title" data-testid="account-panel">
+      <h2 id="account-data-title"><button type="button" className="faq-btn" aria-expanded={open} onClick={() => setOpen(!open)}>Your account and data</button></h2>
       {open && (
-        <div className="mt-3 grid gap-4">
+        <div className="grid gap-4 px-[1.1rem] pb-4">
           <div>
             <p className="text-sm" style={muted}>Download a copy of your account, your children&apos;s profiles, saved progress, classes and photos as a JSON file.</p>
             <div className="mt-2"><Btn onClick={download} disabled={busy === 'export'}><Download className="h-4 w-4" aria-hidden="true" /> {busy === 'export' ? 'Preparing…' : 'Download my data'}</Btn></div>

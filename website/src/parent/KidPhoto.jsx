@@ -14,7 +14,7 @@ import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import * as api from './parentApi.js'
 import { localStamp } from './ethioDate.js'
 import { DualDate, KidAvatar } from './ParentArea.jsx'
-import { Btn, muted } from '../ui.jsx'
+import { Btn, muted, useToggleFocus } from '../ui.jsx'
 import { preparePhotoUpload, TOO_LARGE } from './photoResize.js'
 
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
@@ -62,7 +62,7 @@ export function KidPicture({ kid, size = 64, version = 0 }) {
   if (has && url) {
     return <img src={url} width={size} height={size} alt={`${kid.name}'s photo`} data-testid="kid-photo" className="shrink-0 rounded-full object-cover" style={{ width: size, height: size, background: 'var(--paper-2)' }} />
   }
-  return <KidAvatar avatar={kid?.avatar} name={kid?.name} size={size} />
+  return <KidAvatar avatar={kid?.avatar} size={size} />
 }
 
 export function KidPhotoPanel({ kid, onChanged }) {
@@ -74,6 +74,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
+  const [openBtn, panel] = useToggleFocus(mode !== 'view')
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -132,7 +133,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
               : <>Add a photo so {kid.name}&apos;s teacher can recognise them easily. Only you and their teachers can see it. Without a photo, the avatar shows.</>}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Btn onClick={() => { setErr(null); setMode('pick') }}>
+            <Btn ref={openBtn} onClick={() => { setErr(null); setMode('pick') }}>
               <ImagePlus className="h-4 w-4" aria-hidden="true" /> {has ? 'Replace photo' : 'Add a photo'}
             </Btn>
             {has && (
@@ -145,11 +146,11 @@ export function KidPhotoPanel({ kid, onChanged }) {
       )}
 
       {mode === 'pick' && (
-        <div className="mt-2 grid gap-3" data-testid="kid-photo-upload">
+        <div ref={panel} className="mt-2 grid gap-3" data-testid="kid-photo-upload">
           <label className="block">
             <span className="mb-1.5 block text-sm font-bold">Choose a photo</span>
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" onChange={pick} data-testid="kid-photo-input"
-              className="block w-full text-sm file:mr-3 file:min-h-[40px] file:rounded-lg file:border-0 file:px-3 file:font-bold" />
+              className="block w-full text-sm file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:px-3 file:font-bold" />
             <span className="mt-1 block text-xs" style={muted}>JPEG, PNG, WebP or HEIC. Large photos are made smaller before upload. We crop it to a square and remove location and camera details.</span>
           </label>
           {preview && <img src={preview} alt="Preview of the chosen photo" className="h-24 w-24 rounded-full object-cover" data-testid="kid-photo-preview" />}
@@ -168,7 +169,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
       )}
 
       {mode === 'confirmRemove' && (
-        <div className="mt-2 rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }} data-testid="kid-photo-remove-confirm">
+        <div ref={panel} className="mt-2 rounded-2xl p-3" style={{ border: '2px solid var(--danger)' }} data-testid="kid-photo-remove-confirm">
           <p className="text-sm font-bold">Remove {kid.name}&apos;s photo? It is deleted, and teachers will see {kid.name}&apos;s avatar instead.</p>
           {err && <p role="alert" className="mt-2 text-sm font-bold" style={{ color: 'var(--danger)' }}>{err.text}</p>}
           <div className="mt-2 flex flex-wrap gap-2">

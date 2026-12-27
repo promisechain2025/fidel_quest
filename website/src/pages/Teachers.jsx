@@ -18,7 +18,7 @@ import { submitForm } from '../api.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
 import { API_URL, APP_URL, CONTACT_EMAIL } from '../config.js'
-import { WEEKS, LESSON_PLAN } from '../teacherCurriculum.js'
+import { WEEKS, LESSON_PLAN, WEB_STEPS } from '../teacherCurriculum.js'
 
 const WHO = [
   [Church, 'Parishes', 'One class code for the whole Sunday school, so every family starts on the same week.'],
@@ -26,14 +26,6 @@ const WHO = [
   [Users, 'Sunday schools', 'A ready term plan: two letter families a week, a TV lesson and one homework link per week.'],
   [Globe, 'Online diaspora classes', 'Teach students in many cities over Zoom or Google Meet. Everything they need opens in a browser.'],
   [HomeIcon, 'Homeschool families', 'A parent can run the same plan at the kitchen table with one or several children.'],
-]
-
-/* The online dashboard (/classes), on a build that has it. */
-const WEB_STEPS = [
-  ['Create a teacher account', 'Use your email and a password, then open the link we send you to confirm your address.'],
-  ['Make your class', 'Type a class name and a daily goal in minutes. You get a class code and an invite link.'],
-  ['Invite families', 'Copy the invite link into your WhatsApp or Telegram group. A grown-up opens it, types the child’s nickname and taps Join.'],
-  ['Teach and follow along', 'Set homework in a few taps. The roster shows who practiced, who turned homework in, and which letters the class misses most.'],
 ]
 
 /* Teacher Mode in the app: no account, everything travels in links. */
@@ -69,15 +61,23 @@ const COMING = [
 ]
 
 const FAQ = [
-  ['Do students need to buy the app?', 'For your class, no: the class unlock code opens the full web app (easygeez.com/app) on each student’s browser until it expires. Families who want it on their phone offline can get it from the App Store or Google Play.'],
+  ['Do students need to buy the app?', API_URL
+    ? 'Not to join. In a browser, a child gets 3 free sessions; after that the family gets the app on a phone, or you open the full web app for the whole class with a class unlock code. You make that code in Teacher Mode in the app (Grown-ups, then Teacher) and send it to your group with the invite link.'
+    : 'For your class, no: the class unlock code opens the full web app (easygeez.com/app) on each student’s browser until it expires. Families who want it on their phone offline can get it from the App Store or Google Play.'],
   ['Does it work for Tigrinya and Amharic?', 'Yes. Teacher Mode, the TV board, homework and the term plan run in both learning packs. The prayer book is Ge’ez; when learning in Tigrinya the marks use the Tigrinya names ተለዓሊ and ተዋሓጢ.'],
   ['Do I need an account?', API_URL
     ? 'Not for Teacher Mode in the app: that class lives on your device and travels in links. The teacher dashboard on the web needs a teacher account, because it keeps your live roster online.'
     : 'No. Your class lives on your device and travels in links.'],
-  ['What about children’s privacy?', 'The app has no ads and no chat. Results come back only as links a family chooses to send you, with the first name they typed. Nothing is uploaded unless a family shares it.'],
+  ['What about children’s privacy?', API_URL
+    ? 'The app has no ads and no chat. With the online dashboard, a family that joins shares the nickname they typed, practice minutes and homework results with you, and can leave at any time. With Teacher Mode, results reach you only as links a family chooses to send.'
+    : 'The app has no ads and no chat. Results come back only as links a family chooses to send you, with the first name they typed. Nothing is uploaded unless a family shares it.'],
   ['Can I use it on Zoom or Google Meet?', 'Yes - open the TV lesson board or the prayer book and share your screen. Students follow along and answer out loud or in chat.'],
-  ['How long does the code last?', 'Up to 180 days, then make a new one. If a code leaks, “Make a new code” replaces it in your invite link.'],
+  ['How long does a class unlock code last?', 'Up to 180 days, then make a new one. If a code leaks, “Make a new code” replaces it in your invite link.'],
 ]
+
+/* The server keeps a name, an email and one message, so the rest goes in it. */
+const requestText = (f) => ['Class help request from the teachers page', ['Parish / school', f.parish], ['City', f.city], ['Language', f.language], ['Students', f.students], ['Message', f.message]]
+  .map((x) => (Array.isArray(x) ? x[1] && x.join(': ') : x)).filter(Boolean).join('\n')
 
 function RequestForm() {
   const [form, setForm] = useState({ name: '', email: '', parish: '', city: '', language: 'Ge’ez + Tigrinya', students: '', message: '' })
@@ -88,7 +88,7 @@ function RequestForm() {
     e.preventDefault()
     setState('busy'); setErr('')
     try {
-      const r = await submitForm('/api/contact', { ...form, topic: 'class code request' }, 'Class code request - eGeez teachers')
+      const r = await submitForm('/api/contact', { name: form.name, email: form.email, message: requestText(form) }, 'Class code request - eGeez teachers')
       setState(r.mailto ? 'mailto' : 'done')
     } catch (x) { setErr(x.message); setState('idle') }
   }
@@ -115,7 +115,7 @@ function RequestForm() {
         <Field label={t('tcStudents', 'About how many students?')}><input inputMode="numeric" className={inputCls} style={inputStyle} value={form.students} onChange={set('students')} /></Field>
         <div className="sm:col-span-2"><Field label={t('tcMsg', 'Anything we should know?')}><textarea rows={3} className={inputCls} style={inputStyle} value={form.message} onChange={set('message')} /></Field></div>
         {err && <div className="sm:col-span-2"><ErrorNote>{err} You can also write to {CONTACT_EMAIL}.</ErrorNote></div>}
-        <div className="sm:col-span-2"><CtaButton type="submit" tone="green" disabled={state === 'busy'}>{t('tcSubmit', 'Request help with a class code')}</CtaButton></div>
+        <div className="sm:col-span-2"><CtaButton type="submit" tone="green" disabled={state === 'busy'}>{t('tcSubmit2', 'Send')}</CtaButton></div>
       </form>
       {!API_URL && <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('tcMailNote', 'Opens your email app with the details filled in, addressed to')} {CONTACT_EMAIL}.</p>}
     </Card>
@@ -171,7 +171,7 @@ export default function Teachers() {
           <>
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row">
               <CtaButton href={APP_URL} tone="green">{t('tcAppCta', 'Open the app')}</CtaButton>
-              <CtaButton href="#request">{t('tcReq', 'Request a class code')}</CtaButton>
+              <CtaButton href="#request">{t('tcReq2', 'Ask for help')}</CtaButton>
             </div>
             <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('tcAppHint', 'In the app: Grown-ups, then Teacher.')}</p>
           </>
@@ -183,7 +183,7 @@ export default function Teachers() {
         </nav>
       </div>
 
-      <div id="how" className="scroll-mt-20" />
+      <div id="how" />
       <Section mark="ተ" eyebrow={t('tcHowE', 'How it works · እንዴት')} title={t('tcHowT', 'From zero to a running class in 15 minutes')}>
         {API_URL ? (
           <>
@@ -196,7 +196,7 @@ export default function Teachers() {
         ) : <Card><StepList steps={STEPS} /></Card>}
       </Section>
 
-      <div id="plan" className="scroll-mt-20" />
+      <div id="plan" />
       <Section mark="ቀ" eyebrow={t('tcPlanE', 'Curriculum · ትምህርት')} title={t('tcPlanT', 'A ready 17-week plan')}>
         <p className="mb-4 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
           <Mixed>{t('tcPlanB2', 'Two letter families a week, with words, reading and prayers alongside: first by ear, then reading ውዳሴ ማርያም with the reading marks.')}</Mixed>
@@ -225,8 +225,16 @@ export default function Teachers() {
         <CtaButton to="/teachers/guide" className="mt-5"><Printer className="h-4 w-4" aria-hidden="true" /> {t('tcGuide3', 'See or print all 17 weeks')}</CtaButton>
       </Section>
 
-      <Section mark="ሰ" eyebrow={t('tcWhoE', 'Who it is for')} title={t('tcWhoT', 'Made for the Church’s teachers')}>
-        <Card>
+      <div id="features" />
+      <Section mark="ከ" eyebrow={t('tcFeatE', 'In the app today')} title={t('tcFeatT', 'What you get now, and what is coming')}>
+        <div className="grid gap-3">
+          <Card>
+            <h3 className="font-black">{t('tcNow', 'Available now')}</h3>
+            <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">{FEATURES.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
+          </Card>
+          <details className="faq">
+            <summary>{t('tcWhoT2', 'Who teaches with it: parishes, Sunday schools, families')}</summary>
+            <div className="faq-a">
           <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2">
             {WHO.map(([Icon, h, b]) => (
               <li key={h} className="flex gap-3">
@@ -235,16 +243,8 @@ export default function Teachers() {
               </li>
             ))}
           </ul>
-        </Card>
-      </Section>
-
-      <div id="features" className="scroll-mt-20" />
-      <Section mark="ከ" eyebrow={t('tcFeatE', 'In the app today')} title={t('tcFeatT', 'What you get now, and what is coming')}>
-        <div className="grid gap-3">
-          <Card>
-            <h3 className="font-black">{t('tcNow', 'Available now')}</h3>
-            <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-sm md:grid-cols-2">{FEATURES.map((f) => <li key={f} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />{f}</li>)}</ul>
-          </Card>
+            </div>
+          </details>
           <details className="faq">
             <summary>{t('tcNext', 'Coming next (planned, not yet in the app)')}</summary>
             <ul className="faq-a space-y-2">{COMING.map((f) => <li key={f} className="flex gap-2"><span aria-hidden="true">○</span>{f}</li>)}</ul>
@@ -252,14 +252,14 @@ export default function Teachers() {
         </div>
       </Section>
 
-      <div id="faq" className="scroll-mt-20" />
+      <div id="faq" />
       <Section mark="ጥ" eyebrow={t('tcFaqE', 'Questions · ጥያቄዎች')} title={t('tcFaqT', 'Teacher FAQ')}>
         <Faq items={FAQ} />
       </Section>
 
-      <div id="request" className="scroll-mt-20" />
-      <Section mark="ደ" eyebrow={t('tcReqE', 'Get started')} title={t('tcReqT', 'Request a class code or help')}>
-        <p className="mb-4 text-sm" style={{ color: 'var(--muted)' }}>{t('tcReqB', 'Setting up a whole parish or Sunday school? Tell us about it here and we will answer by email.')}</p>
+      <div id="request" />
+      <Section mark="ደ" eyebrow={t('tcReqE2', 'We answer by email')} title={t('tcReqT2', 'Need help setting up?')}>
+        <p className="mb-4 text-sm" style={{ color: 'var(--muted)' }}>{t('tcReqB2', 'You can start on your own at any time. If you are setting up a whole parish or Sunday school, tell us about it here.')}</p>
         <RequestForm />
       </Section>
     </>

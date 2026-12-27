@@ -18,12 +18,13 @@
    the Ethiopian date first with a small Gregorian label.
    ========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
 import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
-import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, CopyBtn, ErrorNote, Field, Loading, Stat, ViewHeading, cardStyle, focusField, initialOf, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
+import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, CopyBtn, ErrorNote, Field, Loading, PasswordField, Stat, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
+import { familyChar } from '../familyIds.js'
 import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
 import { ForgotPassword, VerifyEmailNotice, AccountPanel } from './ParentAccount.jsx'
 
@@ -41,19 +42,10 @@ export function DualDate({ stamp, className = '' }) {
   )
 }
 
-const AVATAR_ART = { anbessa: '/art/anbessa-happy.png', kokeb: '/art/kokeb.png' }
-const AVATAR_TINT = ['#c99a33', '#3f7a1e', '#3f63a0', '#b23b2e', '#7a4fa0', '#1f8a8a']
-/** The avatar's picture, or a letter: the child's own initial when we have
-    the name (the teacher's roster shows the same one). */
-export function KidAvatar({ avatar, name = '', size = 48 }) {
-  const i = Math.max(0, AVATARS.indexOf(avatar))
-  const art = AVATAR_ART[avatar]
-  if (art) return <img src={art} width={size} height={size} alt="" aria-hidden="true" className="shrink-0 rounded-full" style={{ background: 'var(--paper-2)', width: size, height: size, objectFit: 'contain' }} />
-  return (
-    <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-full font-black text-white" style={{ width: size, height: size, background: AVATAR_TINT[i % AVATAR_TINT.length], fontSize: size * 0.42 }}>
-      {name ? initialOf(name) : (AVATAR_LABELS[avatar] || 'A')[0]}
-    </span>
-  )
+/** The avatar the family picked: the app's own drawings (src/components/
+    ProfileAvatar.jsx), saved as small pictures. Anything unknown is Anbessa. */
+export function KidAvatar({ avatar, size = 48 }) {
+  return <img src={`/art/avatars/${AVATARS.includes(avatar) ? avatar : AVATARS[0]}.webp`} width={size} height={size} alt="" aria-hidden="true" className="shrink-0 rounded-full" style={{ width: size, height: size }} />
 }
 
 /* ---------------------------------------------------------------- sign in */
@@ -109,9 +101,7 @@ export function ParentSignIn({ onDone }) {
              once passkey sign-in exists; today it is a plain username field. */
           <Field label="Username or email" errId={err?.field === 'login' && 'signin-err'}><input name="login" required autoComplete="username webauthn" autoCapitalize="none" spellCheck={false} maxLength={200} className={inputCls} style={inputStyle} value={f.login} onChange={set('login')} /></Field>
         )}
-        <Field label={signup ? 'Password (8 or more characters)' : 'Password'} errId={err?.field === 'login' && 'signin-err'}>
-          <input name="password" required type="password" minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} className={inputCls} style={inputStyle} value={f.password} onChange={set('password')} />
-        </Field>
+        <PasswordField label={signup ? 'Password (8 or more characters)' : 'Password'} errId={err?.field === 'login' && 'signin-err'} name="password" required minLength={signup ? 8 : undefined} maxLength={200} autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
         {err && <ErrorNote id="signin-err" offline={err.offline}>{err.text}</ErrorNote>}
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
@@ -150,11 +140,11 @@ export function KidForm({ initial = null, onSave, onCancel }) {
       </Field>
       <fieldset>
         <legend className="mb-1.5 text-sm font-bold">Avatar</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {AVATARS.map((a) => (
-            <label key={a} className="flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
+            <label key={a} className="flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
               <input type="radio" name="avatar" className="sr-only" checked={f.avatar === a} onChange={() => setF({ ...f, avatar: a })} />
-              <KidAvatar avatar={a} size={28} />{AVATAR_LABELS[a]}
+              <KidAvatar avatar={a} size={40} />{AVATAR_LABELS[a]}
             </label>
           ))}
         </div>
@@ -197,7 +187,7 @@ export function KidList({ kids, onOpen, onAdd }) {
   if (!kids.length) {
     return (
       <Panel className="text-center" data-testid="kids-empty">
-        <img src="/art/anbessa-happy.png" width={96} height={96} alt="" aria-hidden="true" className="mx-auto" />
+        <img src="/art/anbessa-happy.webp" width={96} height={96} alt="" aria-hidden="true" className="mx-auto" />
         <h2 className="mt-3 text-lg font-black">No children yet</h2>
         <p className="mx-auto mt-1 max-w-sm text-sm" style={muted}>Add your first child to see their progress and classes here. You only need a first name or nickname.</p>
         <Btn tone="go" className="mt-4" onClick={onAdd}><Plus className="h-4 w-4" aria-hidden="true" /> Add a child</Btn>
@@ -209,14 +199,14 @@ export function KidList({ kids, onOpen, onAdd }) {
       <ul className="grid gap-3" data-testid="kid-list">
         {kids.map((k) => (
           <li key={k.id}>
-            <button type="button" onClick={() => onOpen(k.id)} className="flex w-full items-center gap-3 rounded-3xl p-4 text-left" style={cardStyle}>
+            <button type="button" onClick={() => onOpen(k.id)} className="flex w-full items-center gap-3 rounded-3xl p-4 text-left hover:brightness-105 sm:p-5" style={cardStyle}>
               <KidPicture kid={k} size={52} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-lg font-black">{k.name}</span>
                 <span className="block text-sm" style={muted}>{ageBandLabel(k.ageBand)} · {k.classCount === 1 ? '1 class' : `${k.classCount || 0} classes`}</span>
                 <NextClassLine kid={k} />
               </span>
-              <span className="text-sm font-bold underline">View</span><ChevronRight className="-ml-2 h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="text-sm font-bold underline max-sm:sr-only">View</span><ChevronRight className="h-5 w-5 shrink-0 sm:-ml-2" aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -231,9 +221,9 @@ export function KidList({ kids, onOpen, onAdd }) {
 /** What the child has earned, with a picture: the proud part of the page. */
 function Reward({ label, value, art }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl p-3" style={insetStyle}>
-      <span aria-hidden="true" className="flex shrink-0">{art}</span>
-      <div><dt className="text-xs font-bold" style={muted}>{label}</dt><dd className="text-2xl font-black tabular-nums">{value}</dd></div>
+    <div className="relative flex min-h-[72px] flex-col justify-center rounded-2xl p-3 pl-[4.6rem]" style={insetStyle}>
+      <dt className="text-xs font-bold" style={muted}>{label}</dt>
+      <dd className="text-2xl font-black tabular-nums">{value}<span aria-hidden="true" className="absolute left-3 top-1/2 flex w-[46px] -translate-y-1/2 justify-center">{art}</span></dd>
     </div>
   )
 }
@@ -246,6 +236,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
     setBusy(what); setErr(null)
     try { await fn() } catch (x) { setErr({ text: humanError(x, 'That did not work. Try again.'), offline: api.isOffline(x) }) } finally { setBusy('') }
   }
+  // Making a code swaps the button for the code: carry the reader to it.
+  const codeBox = useRef(null)
+  const hadCode = useRef(freshCode)
+  useEffect(() => { if (freshCode && !hadCode.current) codeBox.current?.focus(); hadCode.current = freshCode }, [freshCode])
   const s = cls.next?.session
   // Older servers send no seat state: treat that as approved.
   const waiting = cls.seat === 'pending'
@@ -290,6 +284,16 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
         )}
       </div>
 
+      {hw.todo?.length > 0 && (
+        <div className="mt-3 rounded-2xl p-3" style={insetStyle} data-testid="homework-todo">
+          <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
+          <ul className="mt-1 grid gap-1">
+            {hw.todo.map((h) => <li key={h.seed}><b>{h.title}</b> <span className="geez" lang="am">{h.familyIds.map(familyChar).join(' ')}</span> <span className="text-sm">· due <DualDate stamp={h.due} /></span></li>)}
+          </ul>
+          <p className="mt-1 text-sm" style={muted}>To start, open the homework link from your teacher on {kid.name}&apos;s device.</p>
+        </div>
+      )}
+
       <h4 className="mt-4 text-sm font-black">This week in class</h4>
       {w.from && <p className="text-xs" style={muted}><DualDate stamp={w.from} /> to <DualDate stamp={w.to} /></p>}
       <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -305,7 +309,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">
         <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Connect ${kid.name}'s app`}</p>
         {freshCode ? (
-          <div className="mt-2" role="status">
+          <div ref={codeBox} tabIndex={-1} className="view-heading mt-2" role="status">
             <p className="text-sm" style={muted}>One-time code. It works once, for 7 days. We only show it now.</p>
             <p className="mt-1 text-2xl font-black tracking-[0.2em]" data-testid="link-code">{formatLinkCode(freshCode)}</p>
             <div className="mt-2"><CopyBtn text={formatLinkCode(freshCode)} label="Copy code" /></div>

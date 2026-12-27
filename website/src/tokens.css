@@ -32,6 +32,7 @@
      --sky measured 2.13:1 on --card here, i.e. effectively invisible. */
   --focus: #ffcb33;
   --wash: rgba(226, 192, 105, 0.05);
+  --btn-edge: #46527a; /* edge of a plain button: visible on paper */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -56,11 +57,12 @@
   --glyph: #7c4f00;
   --danger: #b23b2e;
   --field-line: #8f7f52;
+  --btn-edge: #bda669;
   --wash: rgba(124, 79, 0, 0.05);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    color-scheme: light; --field-line: #8f7f52;
+    color-scheme: light; --field-line: #8f7f52; --btn-edge: #bda669;
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
@@ -88,8 +90,26 @@
   font-weight: 900;
   font-display: swap;
 }
+/* A small cut of the same face with the letters this site prints. It comes
+   last, so it wins for these; the full file loads only when a page shows
+   something else (a word a teacher typed, say). */
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  src: url("/fonts/noto-sans-ethiopic-700-core.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+1200-1206, U+1208-120E, U+1210-1216, U+1218-121E, U+1220-1226, U+1228-122E, U+1230-1236, U+1238-123E, U+1240-1246, U+124B, U+1250-1256, U+1260-1266, U+1270-1276, U+1278-127E, U+1280-1286, U+1290-1296, U+1298-129E, U+12A0-12A6, U+12A8-12AE, U+12B8-12BE, U+12C8-12CE, U+12D0-12D6, U+12D8-12DE, U+12E0-12E6, U+12E8-12EE, U+12F0-12F6, U+1300-1306, U+1308-130E, U+1320-1326, U+1328-132E, U+1330-1336, U+1338-133E, U+1340-1346, U+1348-134E, U+1350-1356, U+135F, U+1362, U+1369-136B;
+}
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  src: url("/fonts/noto-sans-ethiopic-900-core.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+1200-1206, U+1208-120E, U+1210-1216, U+1218-121E, U+1220-1226, U+1228-122E, U+1230-1236, U+1238-123E, U+1240-1246, U+124B, U+1250-1256, U+1260-1266, U+1270-1276, U+1278-127E, U+1280-1286, U+1290-1296, U+1298-129E, U+12A0-12A6, U+12A8-12AE, U+12B8-12BE, U+12C8-12CE, U+12D0-12D6, U+12D8-12DE, U+12E0-12E6, U+12E8-12EE, U+12F0-12F6, U+1300-1306, U+1308-130E, U+1320-1326, U+1328-132E, U+1330-1336, U+1338-133E, U+1340-1346, U+1348-134E, U+1350-1356, U+135F, U+1362, U+1369-136B;
+}
 
-html { scroll-behavior: smooth; background: var(--paper-2); }
+/* The sticky header must not cover what a jump link or Shift+Tab lands on. */
+html { scroll-padding-top: 88px; scroll-behavior: smooth; background: var(--paper-2); }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -132,10 +152,10 @@ body {
    something. Gold is for tiles and accents, not for actions. */
 @layer components {
   .btn {
-    --edge: var(--line);
+    --edge: var(--btn-edge);
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
     min-height: 50px; padding: 0.6rem 1.5rem;
-    border: 2px solid var(--line); border-radius: 16px;
+    border: 2px solid var(--btn-edge); border-radius: 16px;
     background: var(--card); color: var(--ink);
     font-size: 1rem; font-weight: 900; line-height: 1.2; text-align: center;
     box-shadow: 0 4px 0 var(--edge);
@@ -152,9 +172,10 @@ body {
   .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); box-shadow: none; }
 
   /* Tabs in the teacher dashboard: a segmented control on every width. */
-  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
-  .tab { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 0.4rem 0.5rem; border-radius: 14px; font-size: clamp(0.8rem, 3.6vw, 0.9rem); font-weight: 800; color: var(--muted); }
-  .tab[aria-selected="true"], .tab[aria-current="page"] { background: var(--go-deep); color: #fff; font-weight: 900; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .tab { flex: 1 1 auto; min-height: 44px; padding: 0.4rem 0.3rem; border-radius: 14px; font-size: clamp(0.8rem, 3.6vw, 0.9rem); font-weight: 800; color: var(--muted); }
+  .tab[aria-selected="true"], .tab[aria-current="page"] { background: var(--paper); color: var(--accent-text); font-weight: 900; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; box-shadow: inset 0 0 0 1px var(--btn-edge); }
+  .tab-count { display: inline-block; min-width: 1.35rem; padding: 0 0.35rem; border-radius: 999px; background: var(--danger-fill); color: #fff; font-size: 0.75rem; line-height: 1.35rem; }
 
   /* Header links: the current page is a pill plus an underline, not only a colour. */
   .nav-link { display: inline-flex; min-height: 44px; align-items: center; padding: 0 0.7rem; border-radius: 12px; font-size: 0.9rem; font-weight: 800; color: var(--ink); }
@@ -163,10 +184,10 @@ body {
 
   /* Questions: the whole row is the tap target. */
   .faq { border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
-  .faq > summary { display: flex; min-height: 52px; align-items: center; gap: 0.75rem; padding: 0.75rem 1.1rem; font-weight: 900; cursor: pointer; list-style: none; border-radius: 18px; }
+  .faq > summary, .faq-btn { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 0.75rem; padding: 0.75rem 1.1rem; font-weight: 900; cursor: pointer; list-style: none; border-radius: 18px; }
   .faq > summary::-webkit-details-marker { display: none; }
-  .faq > summary::after { content: "+"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--accent-text); }
-  .faq[open] > summary::after { content: "\2212"; }
+  .faq > summary::after, .faq-btn::after { content: "+"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--accent-text); }
+  .faq[open] > summary::after, .faq-btn[aria-expanded="true"]::after { content: "\2212"; }
   .faq-a { padding: 0 1.1rem 1rem; font-size: 0.95rem; line-height: 1.6; color: var(--muted); }
 }
 /* older pages that are closed today (Family, Teach) still use this */
@@ -180,11 +201,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
 .watermark { position: relative; isolation: isolate; }
 .watermark::before {
   content: attr(data-mark);
-  position: absolute; z-index: -1; right: 0.1em; top: 0.02em;
+  position: absolute; z-index: -1; right: 0.3em; top: 0.28em; display: none;
   font-family: "Noto Sans Ethiopic", serif; font-weight: 900;
-  font-size: clamp(6rem, 16vw, 11rem); line-height: 1;
-  color: var(--ink); opacity: 0.045; pointer-events: none; user-select: none;
+  font-size: 6.5rem; line-height: 1;
+  color: var(--ink); opacity: 0.07; pointer-events: none; user-select: none;
 }
+
+/* Whole letter or none: beside the heading, where there is room for it. */
+@media (min-width: 768px) { .watermark::before { display: block; } }
 
 /* CSS phone frame for real app screenshots */
 .phone {
@@ -194,6 +218,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
   box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 .phone img { display: block; border-radius: 32px; width: 100%; height: auto; }
+
+.phone-sm { border-radius: 26px; padding: 6px; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.5); }
+.phone-sm img { border-radius: 20px; }
 
 /* soft branded card wash */
 .wash { background: linear-gradient(160deg, var(--wash), transparent 55%); }

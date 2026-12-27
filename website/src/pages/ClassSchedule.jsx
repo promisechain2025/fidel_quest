@@ -108,7 +108,7 @@ export function validateSessionForm(f) {
   if (endsAt - startsAt > 8 * 3600000) return { error: 'A class can last at most 8 hours.', field: 'end' }
   let recurrence = null
   if (f.weekly) {
-    if (!f.days.length) return { error: 'Pick at least one weekday for a weekly class.' }
+    if (!f.days.length) return { error: 'Pick at least one weekday for a weekly class.', field: 'days' }
     if (f.until && !DAY_RE.test(f.until)) return { error: 'The last day must be a date.', field: 'until' }
     if (f.until && f.until < f.date) return { error: 'The last day cannot be before the first class.', field: 'until' }
     recurrence = { freq: 'weekly', byWeekday: [...f.days].sort((a, b) => a - b), ...(f.until ? { until: f.until } : {}) }
@@ -158,7 +158,7 @@ export function NextClassBar({ code, onSetUp }) {
           : <p className="mt-0.5 text-sm" style={muted}>No class time is set.</p>}
       </div>
       {next && data.meeting
-        ? <a href={data.meeting.joinUrl} target="_blank" rel="noopener noreferrer" className={btnCls('go', 'sm')}><Video className="h-4 w-4" aria-hidden="true" /> Open {data.meeting.label}</a>
+        ? <a href={data.meeting.joinUrl} target="_blank" rel="noopener noreferrer" className={btnCls(next.start - Date.now() < 15 * 60000 ? 'go' : 'plain', 'sm')}><Video className="h-4 w-4" aria-hidden="true" /> Open {data.meeting.label}</a>
         : <Btn onClick={onSetUp}>{next ? 'Add the class link' : 'Set a class time'}</Btn>}
     </div>
   )
@@ -277,7 +277,7 @@ export default function ClassSchedule({ code }) {
                 <div className="text-xs" style={muted}>{d.repeat} · {d.zone}</div>
               </div>
               <button type="button" onClick={() => startEdit(s)} className={btnCls('plain')} aria-label={'Edit ' + d.title + ', ' + d.when}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
-              <button type="button" onClick={() => setAsk(s.id)} className={btnCls('danger')} aria-label={'Remove ' + d.title + ', ' + d.when}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button>
+              <button type="button" onClick={() => setAsk(s.id)} className={btnCls('plain')} aria-label={'Remove ' + d.title + ', ' + d.when}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button>
               {ask === s.id && <div className="basis-full"><ConfirmBox text={`Remove ${d.title} (${d.repeat.toLowerCase()})?`} yes="Yes, remove" onYes={() => removeSession(s)} onNo={() => setAsk('')} /></div>}
             </li>
           )
@@ -302,11 +302,11 @@ export default function ClassSchedule({ code }) {
         </label>
         {form.weekly && (
           <div className="grid gap-3">
-            <fieldset>
+            <fieldset aria-describedby={bad('days') || undefined}>
               <legend className="mb-1 text-sm font-bold">On these days</legend>
               <div className="flex flex-wrap gap-1.5">
                 {WEEKDAYS.map((w, d) => (
-                  <button type="button" key={w} aria-pressed={form.days.includes(d)} aria-label={w} onClick={() => toggleDay(d)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold"
+                  <button type="button" key={w} name={d ? undefined : 'days'} aria-pressed={form.days.includes(d)} aria-label={w} onClick={() => toggleDay(d)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold"
                     style={{ background: form.days.includes(d) ? 'var(--accent)' : 'var(--paper)', color: form.days.includes(d) ? '#241a05' : 'var(--ink)', border: form.days.includes(d) ? '3px solid var(--ink)' : '1px solid var(--field-line)' }}>{form.days.includes(d) ? '✓ ' : ''}{w.slice(0, 3)}</button>
                 ))}
               </div>
@@ -328,7 +328,7 @@ export default function ClassSchedule({ code }) {
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="meeting-current">
             <div className="min-w-0 flex-1 basis-48"><div className="font-black">{meeting.label}</div><div className="break-all text-sm" style={muted}>{meeting.joinUrl}</div></div>
             <button ref={linkBtn} type="button" onClick={() => { setLink({ provider: meeting.provider, joinUrl: meeting.joinUrl }); setLinkErr(''); setLinkOk(''); setEditLink(true) }} className={btnCls('plain')}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit link</button>
-            <button type="button" onClick={() => setAsk('link')} className={btnCls('danger')}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove link</button>
+            <button type="button" onClick={() => setAsk('link')} className={btnCls('plain')}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove link</button>
           </div>
         ) : data && <p className="mt-2 text-sm" style={muted}>No class link yet.</p>}
         {ask === 'link' && <div className="mt-3"><ConfirmBox text="Remove the class link? Families will not see a link until you add a new one." yes="Yes, remove link" onYes={removeLink} onNo={() => setAsk('')} /></div>}

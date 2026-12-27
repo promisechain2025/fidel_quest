@@ -142,6 +142,12 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
           done: homework.filter((h) => mine.some((s) => s.seed === h.seed)).length,
           due: homework.filter((h) => h.due >= to && !mine.some((s) => s.seed === h.seed)).length,
           missing: homework.filter((h) => h.due < to && !mine.some((s) => s.seed === h.seed)).length,
+          // What is still to do, soonest first. Like the class link, only once
+          // the teacher approved the seat.
+          ...(approved ? {
+            todo: homework.filter((h) => h.due >= to && !mine.some((s) => s.seed === h.seed)).slice(0, 5)
+              .map(({ seed, title, familyIds, due }) => ({ seed, title, familyIds, due })),
+          } : {}),
         },
       }
     }))

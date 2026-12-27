@@ -75,3 +75,17 @@ test('short screens: every menu link can be reached, and a jump link works twice
     await expect(page.getByRole('heading', { name: 'Teacher FAQ' })).toBeInViewport()
   }
 })
+
+test('the help request on the teachers page sends every field, with the message left empty', async ({ page }) => {
+  let sent = null
+  await page.route('**/api/contact', async (route) => { sent = route.request().postDataJSON(); await route.continue() })
+  await page.goto(`${SITE}/teachers#request`)
+  await page.getByLabel('Your name').fill('Demo Teacher')
+  await page.getByLabel('Email').fill('teacher.demo@easygeez.com')
+  await page.getByLabel('Parish / school').fill('Demo Parish')
+  await page.getByLabel('About how many students?').fill('12')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText('We have your message')).toBeVisible()
+  expect(sent.message).toContain('Demo Parish')
+  expect(sent.message).toContain('12')
+})

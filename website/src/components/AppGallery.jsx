@@ -28,24 +28,22 @@ const SHOTS = [
 
 export default function AppGallery({ pack = 'am', keys = null, className = '' }) {
   const shots = keys ? SHOTS.filter(([k]) => keys.includes(k)) : SHOTS
-  const cols = shots.length <= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-3'
+  const cols = 'sm:grid-cols-3'
   return (
-    <div className={`grid ${shots.length === 3 ? 'grid-cols-3 gap-2.5 sm:gap-4' : 'grid-cols-2 gap-4'} ${cols} ${className}`}>
+    <div className={`grid ${shots.length === 4 ? 'grid-cols-2 gap-4 md:grid-cols-4' : `grid-cols-2 gap-4 ${cols}`} ${className}`}>
       {shots.map(([key, tKey, fallback], i) => {
         const caption = t(tKey, fallback)
         return (
           <Reveal key={key} delay={i * 0.04}>
             <figure className="m-0">
-              <Picture
+              <div className="phone phone-sm"><Picture
                 src={`/shots/${pack}-${key}.png`}
                 loading="lazy"
                 decoding="async"
                 width={560}
                 height={1212}
                 alt={caption}
-                className="w-full rounded-2xl"
-                style={{ border: '1px solid var(--line)' }}
-              />
+              /></div>
               <figcaption className="mt-2 text-center text-xs font-bold" style={{ color: 'var(--muted)' }}>
                 {caption}
               </figcaption>

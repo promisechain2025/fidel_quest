@@ -98,9 +98,9 @@ export default function Pricing() {
           <Reveal>
             <Card wash className="flex h-full flex-col">
               <h2 className="display-3">{t('prAppName', 'eGeez - the whole journey')}</h2>
-              <div className="mt-2 flex items-baseline gap-2">
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
                 <span className="display-2">{APP_PRICE}</span>
-                <span className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('prOnce', 'one time, on the App Store and Google Play')}</span>
+                <span className="min-w-0 text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('prOnce', 'one time, on the App Store and Google Play')}</span>
               </div>
               <h3 className="mt-5 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--accent-text)' }}>{t('prIncl', 'Everything included')}</h3>
               <ul className="mt-3 space-y-3 text-sm leading-relaxed">
@@ -145,8 +145,8 @@ export default function Pricing() {
         </div>
       </Section>
 
-      <Section eyebrow={t('prFaqE', 'Questions')} title={t('prFaqT', 'Fair questions, straight answers')} center mark="ጥ">
-        <div className="mx-auto max-w-3xl">
+      <Section eyebrow={t('prFaqE', 'Questions')} title={t('prFaqT', 'Fair questions, straight answers')} mark="ጥ">
+        <div>
           <Faq items={[
             [t('prQ1b', 'Is there anything to buy inside the app?'), t('prA1y', `Only extra kids profiles. ${APP_PRICE} at download unlocks every path, every Bible book and every game, with 1 kid profile. If more children will use the same device, a grown-up can add a 2nd child for ${SECOND_PROFILE_PRICE} and each child after for ${EXTRA_PROFILE_PRICE}, up to 6. No subscriptions, no ads.`)],
             [t('prQ2', 'How many children can use it?'), t('prA2y', 'Up to 6 kids profiles on one device, each with their own journey, streak and closet. The first is included; each extra child is a one-time in-app purchase. A child picks their profile when the app opens.')],

@@ -13,7 +13,8 @@ const HERO_TILES = ['ሀ', 'ለ', 'መ', 'ሠ', 'ረ', 'ሰ', 'በ', 'ተ']
 /* The viral teaser: type a name, see it in Ge'ez letters. */
 function NameWidget() {
   const [name, setName] = useState('')
-  const { geez, ok } = nameToFidel(name)
+  // Until something is typed, an example shows what it does.
+  const { geez, ok } = nameToFidel(name || 'Sara')
   return (
     <Card wash className="mx-auto max-w-xl text-center">
       <PenLine className="mx-auto h-7 w-7" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
@@ -28,9 +29,10 @@ function NameWidget() {
       />
       <div className="mt-4 flex min-h-[72px] items-center justify-center" aria-live="polite">
         {ok ? (
-          <span className="geez rounded-2xl px-6 py-3 text-4xl font-black sm:text-5xl"
-            style={{ background: 'var(--tile)', color: 'var(--glyph)', border: '2px solid var(--tile-deep)', boxShadow: '0 5px 0 var(--tile-deep)' }}>
-            {geez}
+          <span className="flex flex-wrap items-center justify-center gap-2">
+            {!name && <span className="mr-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('nwExample', 'Example: Sara')}</span>}
+            <span className="sr-only" lang="am">{geez}</span>
+            {[...geez].map((ch, i) => <LetterTile key={i} ch={ch} size={geez.length > 5 ? 44 : 60} />)}
           </span>
         ) : (
           <span className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('nwEmpty', 'Their name will appear here, letter by letter.')}</span>
@@ -39,7 +41,7 @@ function NameWidget() {
       <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
         {t('nwNote', 'A friendly approximation - real spelling has rules. In the app, kids learn to write it themselves, stroke by stroke.')}
       </p>
-      {ok && (
+      {name && ok && (
         <div className="mt-4">
           <CtaButton to="/pricing" tone="green">{t('nwCta', 'Let them write it for real')}</CtaButton>
         </div>
@@ -72,11 +74,11 @@ export default function Home() {
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
               {store
                 ? <CtaButton href={store} tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
-                : <CtaButton to="/pricing" tone="green">{t('buyCta2', `See what ${APP_PRICE} includes`)}</CtaButton>}
-              <CtaButton href={APP_URL} tone="ghost">{t('tryFree3', `Try ${WEB_TRIAL_SESSIONS} free sessions`)}</CtaButton>
+                : <CtaButton to="/pricing" >{t('buyCta3', `See what ${APP_PRICE} includes`)}</CtaButton>}
+              <CtaButton href={APP_URL} tone={store ? 'ghost' : 'green'} className={store ? '' : 'order-first'}>{t('tryFree', 'Try it free')}</CtaButton>
             </div>
             <StoreButtons className="mt-5" />
-            <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('heroNote2', '$12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.')}</p>
+            <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
           </Reveal>
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
@@ -84,7 +86,7 @@ export default function Home() {
             className="absolute -left-20 -top-5 z-10 hidden w-[112px] md:block lg:w-[124px]" />
           {/* On a phone the top of the screen makes the point; the rest is scrolling. */}
           <div className="phone max-md:max-h-[400px] max-md:overflow-hidden">
-            <Picture src="/shots/app-journey.png" fetchPriority="high" width={780} height={1688} alt={t('heroShotAlt', 'The eGeez journey: a winding path of golden letter tiles')} loading="eager" />
+            <Picture src="/shots/app-journey.png" fetchPriority="high" width={780} height={1688} alt={t('heroShotAlt', 'The eGeez home screen in Amharic: finished letter tiles in gold, and the next step marked Start')} loading="eager" />
           </div>
         </Reveal>
       </div>
@@ -109,16 +111,20 @@ export default function Home() {
       </div>
 
       {/* Real screens straight after the promise. */}
-      <Section mark="ዐ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')} center>
-        <AppGallery pack="am" keys={['learn', 'trace', 'words']} className="mx-auto max-w-2xl" />
+      <Section mark="ዐ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')}>
+        <AppGallery pack="am" keys={['learn', 'trace', 'quiz', 'words']} />
       </Section>
 
+      <div className="mx-auto max-w-5xl px-5 py-4 sm:px-6">
+        <Reveal><NameWidget /></Reveal>
+      </div>
+
       {/* the two languages */}
-      <Section eyebrow={t('langsEyebrow', 'Two languages, one script')} title={t('langsTitle', 'Start with the fidel your family speaks')} center mark="ፊ">
+      <Section eyebrow={t('langsEyebrow', 'Two languages, one script')} title={t('langsTitle', 'Start with the fidel your family speaks')} mark="ፊ">
         {/* The whole product rests on a word many visitors do not know - and
             on a brand name that is a pun on it. Say both, once, plainly. */}
         <Reveal>
-          <p className="mx-auto mb-6 max-w-2xl text-center text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+          <p className="mb-6 max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
             {t('fidelWhat', 'Amharic and Tigrinya are both written in the fidel - the Ge’ez script (say it "GUH-ez"). It is a syllabary, not an alphabet: each of the 33 Amharic letter families has seven forms, one per vowel, which is how 33 letters become 231. That script is where eGeez gets its name.')}
           </p>
         </Reveal>
@@ -155,7 +161,7 @@ export default function Home() {
       </Section>
 
       {/* How it works, and what happens on easygeez.com/app before a family buys. */}
-      <Section eyebrow={t('howEyebrow', 'How it works')} title={t('howTitle', 'A school day that fits in a family day')} center mark="ቤ">
+      <Section eyebrow={t('howEyebrow', 'How it works')} title={t('howTitle', 'A school day that fits in a family day')} mark="ቤ">
         <Card>
           <ul className="grid gap-5 md:grid-cols-3 md:gap-7">
             {[
@@ -180,17 +186,12 @@ export default function Home() {
               {t('trialB', `Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey in any browser - no account, no card. After that, a grown-up can get the app on a phone. If your teacher gave your class a code, a grown-up can type it there to open the full web app.`)}
             </p>
           </div>
-          <CtaButton href={APP_URL} tone="green" className="mt-4 w-full shrink-0 sm:w-auto md:mt-0">{t('trialCta', 'Start the free trial')}</CtaButton>
+          <CtaButton href={APP_URL} tone="green" className="mt-4 w-full shrink-0 sm:w-auto md:mt-0">{t('tryFree', 'Try it free')}</CtaButton>
         </Card>
       </Section>
 
-      {/* name-in-fidel teaser */}
-      <div className="mx-auto max-w-5xl px-5 py-6 sm:px-6">
-        <Reveal><NameWidget /></Reveal>
-      </div>
-
       {/* Prayer book: ጸሎት ዘዘወትር and ውዳሴ ማርያም with reading marks. */}
-      <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')} center>
+      <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')}>
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1fr]">
           <Card wash>
             <p className="geez text-center text-3xl font-black leading-snug" lang="gez">ጸሎት ዘዘወትር<br />ውዳሴ ማርያም</p>
@@ -212,8 +213,8 @@ export default function Home() {
           settings (1/2/4 letter families a week), the price from
           the store listings (paid upfront; extra kids profiles are the only
           in-app purchases). */}
-      <Section eyebrow={t('faqE', 'Before you start')} title={t('faqT', 'The questions parents actually ask')} center mark="ጥ">
-        <div className="mx-auto max-w-3xl">
+      <Section eyebrow={t('faqE', 'Before you start')} title={t('faqT', 'The questions parents actually ask')} mark="ጥ">
+        <div>
           <Faq items={[
             [t('hqQ1', 'I cannot read the fidel myself. Can I still do this with my child?'),
              t('hqA1', 'Yes - that is who it is built for. All 231 letters are real recordings, and any word can be tapped to hear it, so the app does the teaching out loud and your child never needs you to sound anything out. The grown-ups corner then tells you in plain English what was learned, what is fading, and what to do next. Plenty of parents pick up the letters alongside their child.')],

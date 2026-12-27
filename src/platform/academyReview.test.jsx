@@ -199,7 +199,7 @@ describe('parent password reset and account controls', () => {
   it('delete asks for the password, shows a wrong-password error, then signs out', async () => {
     const deleted = vi.fn()
     render(<AccountPanel onDeleted={deleted} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Your account and data' }))
     expect(screen.getByRole('button', { name: /Download my data/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Delete my account/ }))
     routes['DELETE /api/auth/account'] = json(403, { error: 'That password is not right. Your account was not deleted.' })

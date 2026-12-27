@@ -379,8 +379,9 @@ export function Header() {
           </button>
           <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
+        {account && <Link to={account.to} className="nav-link ml-auto whitespace-nowrap lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
-          className="ml-auto rounded-xl p-2.5 lg:hidden" style={{ color: 'var(--ink)' }}>
+          className={`${account ? '' : 'ml-auto'} rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>

@@ -263,7 +263,7 @@ describe('ParentDashboard', () => {
     expect(await within(list).findByText('Next class:')).toBeTruthy()
     const [a, b] = within(list).getAllByRole('button').map((x) => x.textContent.replace(/\s+/g, ' '))
     expect(a).toMatch(/^Demo Kid AAges 6 to 7 · 1 classNext class: Sat, Tir 1, 2019 \(Jan 9, 2027\) .*your timeView$/)
-    expect(b).toBe('BDemo Kid BAge not given · 0 classesView') // B = the child's initial (aria-hidden)
+    expect(b).toBe('Demo Kid BAge not given · 0 classesView') // B = the child's initial (aria-hidden)
     expect(within(list).getByTestId('dual-date').textContent).toBe('Tir 1, 2019 (Jan 9, 2027)')
     expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids', 'GET /api/classroom/parents/kids/k1'])
     expect(screen.getByText('demoparent')).toBeTruthy()
