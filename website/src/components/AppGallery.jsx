@@ -47,7 +47,7 @@ export default function AppGallery({ pack = 'am', keys = null, className = '' })
                 height={1212}
                 alt={caption}
               /></div>
-              <figcaption className="mt-2 text-center text-xs font-bold" style={{ color: 'var(--muted)' }}>
+              <figcaption className="mt-2 text-center note font-bold" style={{ color: 'var(--muted)' }}>
                 {caption}
               </figcaption>
             </figure>

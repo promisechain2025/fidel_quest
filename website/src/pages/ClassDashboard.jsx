@@ -20,7 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, Plus, Trash2, RefreshCw, Users, BookOpen, AlertTriangle, Check, ShieldCheck, ChevronRight } from 'lucide-react'
 import { CtaButton } from '../components.jsx'
-import { BackBtn, BinBtn, Btn, Card, ConfirmBox, CopyBtn, DualDate, ErrorNote, Field, Loading, PasswordField, ShareLink, Stat, TabPanel, Tabs, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
+import { BackBtn, BinBtn, Btn, Card, ConfirmBox, CopyBtn, DualDate, ErrorNote, Field, Loading, OkNote, PasswordField, ShareLink, Stat, TabPanel, Tabs, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
 import { signedIn, login, register, signOut, apiFetch, sessionRole } from '../auth.js'
 import { localStamp, clockLabel, weekdayLabel } from '../parent/ethioDate.js'
@@ -36,15 +36,19 @@ import { RosterPhoto } from '../parent/RosterPhoto.jsx'
 import ClassSchedule, { NextClassBar, nextTime } from './ClassSchedule.jsx'
 import SeatApprovals from './SeatApprovals.jsx'
 
-const today = () => new Date().toISOString().slice(0, 10)
-const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+/* The teacher's own day, not UTC: in the evening in America those differ. */
+const today = () => localStamp(new Date().toISOString())
+const plusDays = (n) => localStamp(new Date(Date.now() + n * 86400000).toISOString())
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 /** '2027-01-03' -> 'Jan 3' (the year only when it is not this one). */
 const shortDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) })
 const lastSeen = (d) => (!d ? <span style={muted}>not yet</span> : d === today() ? 'today' : shortDay(d))
 
 function SignIn({ onDone, classroom }) {
-  const [mode, setMode] = useState(useUrlParam('new') ? 'signup' : 'signin') // /classes?new=1
+  // Sign-up is /classes?new=1, so it can be linked to and Back leaves it.
+  const creating = Boolean(useUrlParam('new'))
+  const [forgot, setForgot] = useState(false)
+  const mode = forgot ? 'forgot' : creating ? 'signup' : 'signin'
   const [forgotBtn] = useToggleFocus(mode === 'forgot')
   const [wrong, setWrong] = useState(false)
   const [f, setF] = useState({ name: '', email: '', password: '' })
@@ -64,7 +68,7 @@ function SignIn({ onDone, classroom }) {
       if (!signup && x.status === 401) { setWrong(true); focusField(form, 'password') }
     }
   }
-  if (mode === 'forgot') return <div className="mx-auto max-w-md"><ForgotPassword onBack={() => setMode('signin')} /></div>
+  if (mode === 'forgot') return <div className="mx-auto max-w-md"><ForgotPassword onBack={() => setForgot(false)} /></div>
   return (
     <Card className="mx-auto max-w-md">
       <h2 className="text-xl font-black">{signup ? 'Create a teacher account' : 'Sign in'}</h2>
@@ -77,10 +81,10 @@ function SignIn({ onDone, classroom }) {
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
       <div className="mt-3 grid justify-items-start">
-        <button type="button" className={linkBtnCls} onClick={() => { setErr(''); setMode(signup ? 'signin' : 'signup') }}>
+        <button type="button" className={linkBtnCls} onClick={() => { setErr(''); setUrlParams({ new: signup ? '' : '1' }) }}>
           {signup ? 'I already have an account' : 'New teacher? Create an account'}
         </button>
-        {!signup && classroom && <button ref={forgotBtn} type="button" className={linkBtnCls} onClick={() => { setErr(''); setMode('forgot') }}>Forgot your password?</button>}
+        {!signup && classroom && <button ref={forgotBtn} type="button" className={linkBtnCls} onClick={() => { setErr(''); setForgot(true) }}>Forgot your password?</button>}
       </div>
     </Card>
   )
@@ -90,7 +94,7 @@ function StatusChip({ h }) {
   const s = h.status === 'done'
     ? { bg: 'var(--go-deep)', fg: '#fff', t: `${h.score}/${h.total}` }
     : h.status === 'missing' ? { bg: 'var(--danger-fill)', fg: '#fff', t: 'Missing' } : { bg: 'var(--card)', fg: 'var(--muted)', t: 'Not yet' }
-  return <span className="inline-block rounded-md px-1.5 py-0.5 text-xs font-black" style={{ background: s.bg, color: s.fg, border: '1px solid var(--line)' }}>{s.t}</span>
+  return <span className="inline-block rounded-md px-1.5 py-0.5 note font-black" style={{ background: s.bg, color: s.fg, border: '1px solid var(--line)' }}>{s.t}</span>
 }
 
 /* The site's 17-week plan, as homework: a title and that week's two families. */
@@ -101,21 +105,29 @@ function HomeworkForm({ code, nextWeek = 1, onMade, onCancel }) {
   const [busy, setBusy] = useState(false)
   const [f, setF] = useState({ ...weekHomework(WEEKS[nextWeek - 1]), count: 10, due: plusDays(7) })
   const [err, setErr] = useState('')
+  // The plan already picked the letters: show them, and all 33 only on request.
+  const planned = WEEKS.find((w) => weekHomework(w).title === f.title)
+  const [picking, setPicking] = useState(false)
   const toggle = (id) => setF({ ...f, familyIds: f.familyIds.includes(id) ? f.familyIds.filter((x) => x !== id) : [...f.familyIds, id] })
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { await apiFetch(`/api/practice/classes/${code}/homework`, { method: 'POST', body: f }); setF({ ...f, title: '', familyIds: [] }); onMade() } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    try { const r = await apiFetch(`/api/practice/classes/${code}/homework`, { method: 'POST', body: f }); onMade(r.homework) } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return (
     <form onSubmit={submit} className="grid gap-3" aria-label="Set homework">
       <Field label="Week of the 17-week plan" hint="Fills in the title and the letters. You can change both.">
-        <select className={inputCls} style={inputStyle} value={WEEKS.find((w) => weekHomework(w).title === f.title)?.week || ''} onChange={(e) => { const w = WEEKS.find((x) => x.week === Number(e.target.value)); setF({ ...f, ...(w ? weekHomework(w) : { title: '', familyIds: [] }) }) }}>
+        <select className={inputCls} style={inputStyle} value={planned?.week || ''} onChange={(e) => { const w = WEEKS.find((x) => x.week === Number(e.target.value)); setF({ ...f, ...(w ? weekHomework(w) : { title: '', familyIds: [] }) }) }}>
           <option value="">My own homework</option>
           {WEEKS.map((w) => <option key={w.week} value={w.week}>Week {w.week}: {w.letters}{w.week === nextWeek ? ' (next)' : ''}</option>)}
         </select>
       </Field>
       <Field label="Title"><input className={inputCls} style={inputStyle} placeholder="Week 3 · ሠ ረ" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-      <fieldset>
+      {planned && !picking ? (
+        <div>
+          <p className="mb-1 text-sm font-bold">Letter families</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><Tiles letters={f.familyIds.map(familyChar)} size={40} /><button type="button" className={linkBtnCls} onClick={() => setPicking(true)}>Change letters</button></div>
+        </div>
+      ) : <fieldset>
         <legend className="mb-1 text-sm font-bold">Letter families</legend>
         <div className="flex flex-wrap gap-1.5">
           {FAMILY_IDS.map(([id, ch]) => (
@@ -124,7 +136,7 @@ function HomeworkForm({ code, nextWeek = 1, onMade, onCancel }) {
               style={f.familyIds.includes(id) ? undefined : { background: 'var(--paper)', color: 'var(--ink)', border: '1px solid var(--field-line)' }}>{ch}{f.familyIds.includes(id) && <Check className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full" style={{ background: 'var(--ink)', color: 'var(--card)' }} strokeWidth={4} aria-hidden="true" />}</button>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <Field label="Questions"><input type="number" min={3} max={20} className={inputCls} style={inputStyle} value={f.count} onChange={(e) => setF({ ...f, count: Number(e.target.value) })} /></Field>
         <Field label="Due"><input type="date" min={today()} className={inputCls} style={inputStyle} value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></Field>
@@ -168,23 +180,23 @@ function Students({ cls, data, load, onInvite }) {
         {students.length > 0 && (
           <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2 sm:max-w-lg">
             <Stat label="Practiced this week" value={`${practiced} of ${students.length}`} />
-            <Stat label="Latest homework" value={hw.length ? `${hw[0].turnedIn} of ${students.length} turned in` : 'None set'} />
+            <Stat label="Latest homework done" value={hw.length ? `${hw[0].turnedIn} of ${students.length}` : 'None set'} />
           </dl>
         )}
         {asks}
         {students.length > 0 && newest.length > 3 && <button type="button" className={`mt-2 ${linkBtnCls}`} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show the latest 3 homeworks' : `Show all ${newest.length} homeworks`}</button>}
         {/* Phones: one card per student, so nothing is cut off at 375 px. */}
-        <ul className="mt-3 grid gap-3 md:hidden" data-testid="roster-cards">
+        <ul className="mt-3 grid grid-cols-1 gap-3 [overflow-wrap:anywhere] md:hidden [&>*]:min-w-0" data-testid="roster-cards">
           {students.map((s) => (
             <li key={s.id} className="rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="roster-card">
               <div className="flex items-center gap-3">
                 {data.studentPhotos && <RosterPhoto code={cls.code} student={s} />}
-                <span className="min-w-0 break-words"><span className="block font-black">{s.name}</span><span className="block text-xs" style={muted}>Last active: {lastSeen(s.lastActive)}</span></span>
+                <span className="min-w-0 break-words"><span className="block font-black">{s.name}</span><span className="block note" style={muted}>Last active: {lastSeen(s.lastActive)}</span></span>
                 <span className="ml-auto"><BinBtn label={`Remove ${s.name}`} onClick={() => setAsk(s)} /></span>
               </div>
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt style={muted}>This week</dt>
-                <dd>{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null} <span className="text-xs" style={muted}>({s.week.daysMetGoal}/7 days at goal)</span></dd>
+                <dd>{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null} <span className="note" style={muted}>({s.week.daysMetGoal}/7 days at goal)</span></dd>
                 <dt style={muted}>Accuracy</dt>
                 <dd>{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</dd>
                 {hw.filter((h) => s.homework[h.i]).map((h) => [
@@ -210,7 +222,7 @@ function Students({ cls, data, load, onInvite }) {
                   <tr key={s.id} style={{ borderTop: '1px solid var(--line)' }}>
                     <th scope="row" className="py-2 pr-2 font-black">{data.studentPhotos ? <span className="flex items-center gap-2"><RosterPhoto code={cls.code} student={s} /><span>{s.name}</span></span> : s.name}</th>
                     <td className="pr-2">{lastSeen(s.lastActive)}</td>
-                    <td className="pr-2">{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<div className="text-xs" style={muted}>{s.week.daysMetGoal}/7 days at goal</div></td>
+                    <td className="pr-2">{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<div className="note" style={muted}>{s.week.daysMetGoal}/7 days at goal</div></td>
                     <td className="pr-2">{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</td>
                     {hw.map((h) => <td key={h.seed} className="pr-2">{s.homework[h.i] && <StatusChip h={s.homework[h.i]} />}</td>)}
                     <td className="geez pr-2 text-lg" lang="am">{s.trouble.map(familyChar).join(' ') || <span style={muted}>–</span>}</td>
@@ -230,7 +242,7 @@ function Students({ cls, data, load, onInvite }) {
             {data.trouble.map((x) => (
               <li key={x.id} className="rounded-xl p-2 text-center" style={{ border: '1px solid var(--line)' }}>
                 <div className="geez text-3xl font-black" lang="am">{familyChar(x.id)}</div>
-                <div className="text-xs" style={muted}>{plural(x.misses, 'miss', 'misses')} · {plural(x.students, 'student', 'students')}</div>
+                <div className="note" style={muted}>{plural(x.misses, 'miss', 'misses')} · {plural(x.students, 'student', 'students')}</div>
               </li>
             ))}
           </ul>
@@ -248,7 +260,10 @@ function Homework({ cls, teacher, data, load }) {
   // The week after the latest one set from the plan.
   const lastWeek = Math.max(0, ...hw.map((h) => Number(/^Week (\d+)/.exec(h.title)?.[1] || 0)))
   const nextWeek = Math.min(WEEKS.length, lastWeek + 1)
-  const [adding, setAdding] = useState(false)
+  // The open form is a Back step (&add=1), so Back closes it, not the class.
+  const adding = Boolean(useUrlParam('add'))
+  const setAdding = (on) => setUrlParams({ add: on ? '1' : '' }, { replace: !on })
+  const [made, setMade] = useState(null)
   const [ask, setAsk] = useState('')
   const formOpen = adding || !hw.length
   const [addBtn, addForm] = useToggleFocus(adding)
@@ -258,9 +273,15 @@ function Homework({ cls, teacher, data, load }) {
       {!hw.length && <p className="mt-1 text-sm" style={muted}>No homework yet. Pick the letters below and every student gets the same questions.</p>}
       <div className="mt-3" ref={addForm}>
         {formOpen
-          ? <HomeworkForm code={cls.code} nextWeek={nextWeek} onMade={() => { setAdding(false); load() }} onCancel={hw.length ? () => setAdding(false) : undefined} />
-          : <Btn ref={addBtn} tone="go" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Set new homework</Btn>}
+          ? <HomeworkForm code={cls.code} nextWeek={nextWeek} onMade={(h) => { setMade(h); setAdding(false); load() }} onCancel={hw.length ? () => setAdding(false) : undefined} />
+          : <Btn ref={addBtn} tone="go" onClick={() => { setMade(null); setAdding(true) }}><Plus className="h-4 w-4" aria-hidden="true" /> Set new homework</Btn>}
       </div>
+      {made && !adding && (
+        <div className="mt-4 rounded-2xl p-3" style={insetStyle} data-testid="homework-made">
+          <OkNote>{made.title} is set. Now send the link to your families.</OkNote>
+          <div className="mt-2"><ShareLink tone="go" url={homeworkUrl({ code: cls.code, teacher, homework: made })} text={`${made.title}: homework for ${cls.name}. Open it on your child’s device.`} label="Copy homework link" /></div>
+        </div>
+      )}
       {hw.length > 0 && (
         <ul className="mt-4 grid gap-3">
           {hw.map((h) => (
@@ -270,7 +291,8 @@ function Homework({ cls, teacher, data, load }) {
                 <Tiles letters={h.familyIds.map(familyChar)} />
                 <span className="ml-auto"><BinBtn label={`Delete homework ${h.title}`} onClick={() => setAsk(h.seed)} /></span>
               </div>
-              <div className="text-sm" style={muted}>Due <DualDate stamp={h.due} /> · <b style={{ color: 'var(--ink)' }}>{h.turnedIn} turned in</b></div>
+              <div className="text-sm" style={muted}>Due <DualDate stamp={h.due} /></div>
+              <div className="text-sm font-bold">{h.turnedIn} of {data.students.length} turned in</div>
               {h.waiting.length > 0 && <div className="text-sm"><b>{h.overdue ? 'Missing' : 'Not yet'}:</b> {nameList(h.waiting)}</div>}
               <div className="mt-2">{ask === h.seed
                 ? <ConfirmBox text={`Delete “${h.title}” and its results?`} yes="Yes, delete" no="Keep homework" onYes={async () => { await apiFetch(`/api/practice/classes/${cls.code}/homework/${h.seed}`, { method: 'DELETE' }); setAsk(''); load() }} onNo={() => setAsk('')} />
@@ -295,7 +317,7 @@ function Invite({ cls, teacher }) {
         <p className="mt-5 font-bold">Class code: for parents with an eGeez account</p>
         <p className="mt-1 text-sm" style={muted}>They type it on their child’s page. You approve each child, and the parent sees class times and progress.</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <span className="rounded-2xl px-4 py-2 text-3xl font-black tabular-nums tracking-[0.18em]" style={insetStyle}>{cls.code}</span>
+          <span className="max-w-full break-all rounded-2xl px-4 py-2 text-3xl font-black tabular-nums tracking-[0.18em]" style={insetStyle}>{cls.code}</span>
           <CopyBtn text={cls.code} label="Copy code" />
         </div>
         <p className="mt-5 border-t pt-4 text-sm" style={{ ...muted, borderColor: 'var(--line)' }}>In a browser each child gets 3 free sessions, then needs the app. To open the full web app for your class, make a class unlock code in Teacher Mode in the app and post it with the link. <Link className="font-bold underline" to="/teachers#buy">How that works</Link></p>
@@ -332,14 +354,14 @@ function ClassRow({ cls, classroom, onOpen }) {
   const at = d.next && new Date(d.next).toISOString()
   const day = at && localStamp(at)
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-3xl p-4 text-left hover:brightness-105 sm:p-5" style={cardStyle}>
+    <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-3xl p-4 text-left [overflow-wrap:anywhere] hover:brightness-105 sm:p-5" style={cardStyle}>
       <span className="lt geez shrink-0" aria-hidden="true" style={{ width: 48, height: 48, fontSize: 24 }}>{familyChar(d.hw?.familyIds?.[0] || FAMILY_IDS[0][0])}</span>
       <span className="min-w-0 flex-1 text-sm">
         <span className="block break-words text-lg font-black">{cls.name}</span>
         <span className="block" style={muted}>{d.students != null && `${plural(d.students, 'student', 'students')} · `}Class code <span className="font-black tracking-wider">{cls.code}</span></span>
         {day && <span className="block"><b>Next class:</b> {weekdayLabel(day)}, <DualDate stamp={day} /> <b className="whitespace-nowrap">{clockLabel(at)}</b> your time</span>}
         {d.hw && <span className="block"><b>Latest homework:</b> {d.hw.turnedIn} of {d.students} turned in</span>}
-        {d.waiting > 0 && <span className="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-black text-white" style={{ background: 'var(--danger-fill)' }}>{plural(d.waiting, 'child is', 'children are')} waiting for your approval</span>}
+        {d.waiting > 0 && <span className="mt-1 inline-block rounded-md px-2 py-0.5 note font-black text-white" style={{ background: 'var(--danger-fill)' }}>{plural(d.waiting, 'child is', 'children are')} waiting for your approval</span>}
       </span>
       <span className="text-sm font-bold underline max-sm:sr-only">Open</span><ChevronRight className="h-5 w-5 shrink-0 sm:-ml-2" aria-hidden="true" />
     </button>
@@ -380,11 +402,15 @@ function ClassView({ cls, teacher, classroom, onBack, onDeleted }) {
     document.addEventListener('visibilitychange', fresh)
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', fresh) }
   }, [load])
+  // Asked for by hand: spin, then say so. The 30-second refresh stays silent.
+  const [spin, setSpin] = useState(false)
+  const [said, setSaid] = useState('')
+  const refresh = async () => { if (spin) return; setSpin(true); setSaid(''); await load(); setSpin(false); setSaid('Class updated') }
   const tabs = [{ id: 'students', label: 'Students', badge: waiting }, { id: 'homework', label: 'Homework' }, ...(classroom ? [{ id: 'schedule', label: 'Schedule' }] : []), { id: 'invite', label: 'Invite' }]
   const wanted = useUrlParam('tab')
   const tab = tabs.some((x) => x.id === wanted) ? wanted : 'students'
   // Switching tabs replaces the entry: Back leaves the class, not the tab.
-  const setTab = (id) => setUrlParams({ tab: id === 'students' ? '' : id }, { replace: true })
+  const setTab = (id) => setUrlParams({ add: '', tab: id === 'students' ? '' : id }, { replace: true })
   const loading = !data && !err && <Loading>Loading the class…</Loading>
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0">
@@ -393,8 +419,9 @@ function ClassView({ cls, teacher, classroom, onBack, onDeleted }) {
         <BackBtn onClick={onBack}>All classes</BackBtn>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1"><ViewHeading className="break-words text-2xl font-black sm:text-3xl">{cls.name}</ViewHeading>
-          <span className="text-xs" style={muted}>{at ? `Updated ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Updating…'}</span></div>
-          <button type="button" onClick={load} aria-label="Refresh" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ border: '2px solid var(--btn-edge)' }}><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
+          <span className="note" style={muted}>{at ? `Updated ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Updating…'}</span></div>
+          <span role="status" className="sr-only">{said}</span>
+          <button type="button" onClick={refresh} aria-label="Refresh" aria-busy={spin} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ border: '2px solid var(--btn-edge)' }}><RefreshCw className={`h-4 w-4 ${spin ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" /></button>
         </div>
       </div>
       <NextClassBar key={tab === 'schedule' ? 'editing' : 'view'} code={cls.code} onSetUp={() => setTab('schedule')} />
@@ -485,7 +512,7 @@ export default function ClassDashboard() {
     } catch (x) { if (x.status === 401) setAuthed(false); else setErr(x.message) }
   }, [])
   useEffect(() => { if (authed && API_URL) refresh() }, [authed, refresh])
-  const leave = () => { setUrlParams({ class: '', tab: '' }, { replace: true }); signOut(); setAuthed(false); setMe(null); setClasses(null) }
+  const leave = () => { setUrlParams({ class: '', tab: '', add: '' }, { replace: true }); signOut(); setAuthed(false); setMe(null); setClasses(null) }
 
   const teacher = authed && me?.role === 'teacher'
   const open = teacher && openCode ? (classes || []).find((c) => c.code === openCode) : null
@@ -522,7 +549,7 @@ export default function ClassDashboard() {
       {authed && me && !teacher && (
         <Card className="mt-4">
           <p className="font-bold">You are signed in with a parent account.</p>
-          <p className="mt-1 text-sm" style={muted}>To run classes, sign out and use a teacher account.</p>
+          <p className="mt-1 text-sm" style={muted}>To run classes, sign out and create a teacher account. It needs a different email address from this one.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             {classroom && <CtaButton to="/parent" tone="green">Go to my children</CtaButton>}
             <CtaButton onClick={leave}>Sign out</CtaButton>
@@ -549,14 +576,14 @@ export default function ClassDashboard() {
       {authed && !err && (!me || (teacher && !classes)) && <Loading>Loading your classes…</Loading>}
       {open && (
         <ClassView key={open.code} cls={open} teacher={me.name} classroom={classroom}
-          onBack={() => setUrlParams({ class: '', tab: '' })}
-          onDeleted={() => { setUrlParams({ class: '', tab: '' }, { replace: true }); refresh() }} />
+          onBack={() => setUrlParams({ class: '', tab: '', add: '' })}
+          onDeleted={() => { setUrlParams({ class: '', tab: '', add: '' }, { replace: true }); refresh() }} />
       )}
       {teacher && classes && !open && (
         <div className="grid gap-3">
           {openCode && <ErrorNote>That class is no longer here.</ErrorNote>}
           {classes.length > 0 && (
-            <ul className="grid gap-3">
+            <ul className="grid grid-cols-1 gap-3 [&>*]:min-w-0">
               {classes.map((c) => (
                 <li key={c.code}>
                   <ClassRow cls={c} classroom={classroom === true} onOpen={() => setUrlParams({ class: c.code, tab: '' })} />

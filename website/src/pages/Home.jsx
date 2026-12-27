@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Sparkles, Users, Smartphone, PenLine } from 'lucide-react'
-import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
+import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons, useAccounts } from '../components.jsx'
 import { Mixed } from '../ui.jsx'
 import AppGallery from '../components/AppGallery.jsx'
 import { nameToFidel } from '../fidel.js'
@@ -38,7 +39,7 @@ function NameWidget() {
           <span className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('nwEmpty', 'Their name will appear here, letter by letter.')}</span>
         )}
       </div>
-      <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>
+      <p className="mt-3 note" style={{ color: 'var(--muted)' }}>
         {t('nwNote', 'A friendly approximation - real spelling has rules. In the app, kids learn to write it themselves, stroke by stroke.')}
       </p>
       {name && ok && (
@@ -51,6 +52,7 @@ function NameWidget() {
 }
 
 export default function Home() {
+  const parents = useAccounts().some((x) => x.to === '/parent' && !x.mine)
   return (
     <>
       <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." path="/" />
@@ -59,7 +61,7 @@ export default function Home() {
         <div className="text-center md:text-left">
           <Reveal>
             <div className="mb-5 flex flex-wrap items-center justify-center gap-2 md:justify-start" aria-hidden="true">
-              {HERO_TILES.map((ch, i) => <LetterTile key={i} className={i > 5 ? 'max-sm:!hidden' : ''} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
+              {HERO_TILES.map((ch, i) => <LetterTile key={i} className={i > 5 ? 'max-lg:!hidden' : ''} ch={ch} size={i % 3 === 1 ? 48 : 38} float delay={i * 0.06} />)}
             </div>
             <h1 className="display-1">
               {t('heroTitle', 'Their language. Their story.')}{' '}
@@ -73,12 +75,12 @@ export default function Home() {
               <CtaButton to="/pricing" className="max-sm:!hidden">{t('buyCta3', `See what ${APP_PRICE} includes`)}</CtaButton>
             </div>
             <StoreButtons className="mt-5" />
-            <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
+            <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
           </Reveal>
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
           <Picture src="/art/anbessa-cheer.png" width={150} height={150} alt="" aria-hidden="true"
-            className="absolute -left-20 -top-5 z-10 hidden w-[112px] md:block lg:w-[124px]" />
+            className="absolute -left-20 -top-5 z-10 hidden w-[124px] lg:block" />
           {/* On a phone the top of the screen makes the point; the rest is scrolling. */}
           <div className="phone max-md:max-h-[400px] max-md:overflow-hidden">
             <Picture src="/shots/app-journey.png" fetchPriority="high" width={780} height={1688} alt={t('heroShotAlt', 'The eGeez home screen in Amharic: finished letter tiles in gold, and the next step marked Start')} loading="eager" />
@@ -89,16 +91,16 @@ export default function Home() {
       {/* honest trust band - facts, not testimonials */}
       <div className="mx-auto max-w-5xl px-5 pt-8 sm:px-6">
         <Reveal>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-3">
             {[
               ['231', t('tb1', 'letters taught, all voiced')],
-              ['100%', t('tb2', 'works offline - any phone')],
-              ['0', t('tb3b', 'ads, and no chat')],
-              ['1x', t('tb4', 'pay once - never twice')],
+              [t('tb2n', 'Offline'), t('tb2b', 'once it is downloaded')],
+              [t('tb3n', 'No ads'), t('tb3c', 'and no chat')],
+              [APP_PRICE, t('tb4b', 'once, no subscription')],
             ].map(([big, small], i) => (
               <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
-                <div className="text-3xl font-black" style={{ color: 'var(--accent-text)' }}>{big}</div>
-                <div className="mt-1 text-[13px] font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
+                <div className="text-2xl font-black sm:text-3xl" style={{ color: 'var(--accent-text)' }}>{big}</div>
+                <div className="mt-1 note font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
               </div>
             ))}
           </div>
@@ -106,7 +108,7 @@ export default function Home() {
       </div>
 
       {/* Real screens straight after the promise. */}
-      <Section mark="ዐ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')}>
+      <Section mark="ለ" eyebrow={t('seeE', 'A look inside')} title={t('seeT', 'This is what your child sees')}>
         <AppGallery pack="am" keys={['learn', 'trace', 'quiz', 'words']} />
       </Section>
 
@@ -130,7 +132,7 @@ export default function Home() {
                 <LetterTile ch="አ" size={46} />
                 <div>
                   <h3 className="display-3">{t('amCard', 'Amharic')} · <span className="geez" lang="am">አማርኛ</span></h3>
-                  <p className="text-[13px] font-black" style={{ color: 'var(--go-ink)' }}>{t('amStatus', 'Available now')}</p>
+                  <p className="note font-black" style={{ color: 'var(--go-ink)' }}>{t('amStatus', 'Available now')}</p>
                 </div>
               </div>
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -144,7 +146,7 @@ export default function Home() {
                 <LetterTile ch="ት" size={46} />
                 <div>
                   <h3 className="display-3">{t('tiCard', 'Tigrinya')} · <span className="geez" lang="ti">ትግርኛ</span></h3>
-                  <p className="text-[13px] font-black" style={{ color: 'var(--accent-text)' }}>{t('tiStatus', 'Foundations now · full course coming')}</p>
+                  <p className="note font-black" style={{ color: 'var(--accent-text)' }}>{t('tiStatus', 'Foundations now · full course coming')}</p>
                 </div>
               </div>
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -161,14 +163,15 @@ export default function Home() {
           <ul className="grid gap-5 md:grid-cols-3 md:gap-7">
             {[
               [Sparkles, t('how1t', 'Kids play the journey'), t('how1b2', 'One winding path of lessons, games, and stories. Ten joyful minutes a day.')],
-              [Users, t('how2t', 'Grown-ups see progress'), t('how2b2', 'What was learned, what needs review, and a ready-made plan for the week.')],
+              [Users, t('how2t', 'Grown-ups see progress'), t('how2b2', 'What was learned, what needs review, and a ready-made plan for the week.'), parents],
               [Smartphone, t('phoneT', 'Buy it once, on a phone'), t('phoneB2', 'One-time $12.99 on the App Store or Google Play. It works offline, with no ads.')],
-            ].map(([Icon, title, body]) => (
+            ].map(([Icon, title, body, more]) => (
               <li key={title} className="flex gap-3 md:block">
                 <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
                 <div>
                   <h3 className="text-lg font-black md:mt-2">{title}</h3>
                   <p className="mt-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{body}</p>
+                  {more && <Link to="/parent?new=1" className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-4">{t('how2link', 'Create a parent account')}</Link>}
                 </div>
               </li>
             ))}

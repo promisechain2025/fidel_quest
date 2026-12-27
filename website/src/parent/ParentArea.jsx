@@ -18,7 +18,7 @@
    the Ethiopian date first with a small Gregorian label.
    ========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
+import { Check, BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
 import { localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
@@ -43,7 +43,8 @@ export function KidAvatar({ avatar, size = 48 }) {
 /** Username-or-email + password. `methods` is where passkey / face sign-in
     will slot in later: each method ends in api.startSession(token). */
 export function ParentSignIn({ onDone }) {
-  const [mode, setMode] = useState('signin')
+  // Sign-up is /parent?new=1, so it can be linked to and Back leaves it.
+  const mode = useUrlParam('new') ? 'signup' : 'signin'
   const [forgot, setForgot] = useState(false)
   const [f, setF] = useState({ name: '', email: '', username: '', login: '', password: '' })
   const [err, setErr] = useState(null)
@@ -64,6 +65,7 @@ export function ParentSignIn({ onDone }) {
     try {
       if (mode === 'signup') await api.createParentAccount({ name: f.name.trim(), email: f.email.trim(), username, password: f.password })
       else await api.signInWithPassword(f.login, f.password)
+      setUrlParams({ new: '' }, { replace: true })
       onDone()
     } catch (x) {
       const wrong = mode === 'signin' && x?.status === 401
@@ -95,7 +97,7 @@ export function ParentSignIn({ onDone }) {
         {err && <ErrorNote id="signin-err" offline={err.offline}>{err.text}</ErrorNote>}
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
       </form>
-      <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={() => { setErr(null); setMode(signup ? 'signin' : 'signup') }}>
+      <button type="button" className={`mt-3 ${linkBtnCls}`} onClick={() => { setErr(null); setUrlParams({ new: signup ? '' : '1' }) }}>
         {signup ? 'I already have an account' : 'New here? Create a parent account'}
       </button>
       {!signup && (
@@ -132,9 +134,9 @@ export function KidForm({ initial = null, onSave, onCancel }) {
         <legend className="mb-1.5 text-sm font-bold">Avatar</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {AVATARS.map((a) => (
-            <label key={a} className="flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
+            <label key={a} className="relative flex min-h-[56px] cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--focus)]" style={{ border: `2px solid ${f.avatar === a ? 'var(--go)' : 'var(--line)'}`, background: f.avatar === a ? 'var(--go-soft)' : 'transparent', color: f.avatar === a ? 'var(--go-ink)' : 'var(--ink)' }}>
               <input type="radio" name="avatar" className="sr-only" checked={f.avatar === a} onChange={() => setF({ ...f, avatar: a })} />
-              <KidAvatar avatar={a} size={40} />{AVATAR_LABELS[a]}
+              <KidAvatar avatar={a} size={40} /><span className="min-w-0 break-words">{AVATAR_LABELS[a]}</span>{f.avatar === a && <Check className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full p-0.5" style={{ background: 'var(--go-deep)', color: '#fff' }} strokeWidth={4} aria-hidden="true" />}
             </label>
           ))}
         </div>
@@ -160,17 +162,19 @@ export function KidForm({ initial = null, onSave, onCancel }) {
     child to find out. It is an extra: if it cannot load, the row is as before. */
 function NextClassLine({ kid }) {
   const [next, setNext] = useState(null)
+  const [todo, setTodo] = useState([])
   useEffect(() => {
     if (!kid.classCount) return undefined
     let alive = true
     api.getKid(kid.id).then((d) => {
       const times = (d.classes || []).filter((c) => c.seat !== 'declined').map((c) => c.next?.session?.startsAt).filter(Boolean).sort()
-      if (alive) setNext(times[0] || null)
+      const due = (d.classes || []).flatMap((c) => c.homework?.todo || []).sort((a, b) => a.due.localeCompare(b.due))
+      if (alive) { setNext(times[0] || null); setTodo(due) }
     }).catch(() => { /* the child's page shows load errors */ })
     return () => { alive = false }
   }, [kid.id, kid.classCount])
-  if (!next) return null
-  return <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <span>{weekdayLabel(localStamp(next))}, <DualDate stamp={localStamp(next)} /></span> <span><b>{clockLabel(next)}</b> your time</span></span>
+  return <>{next && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Next class:</span> <span>{weekdayLabel(localStamp(next))}, <DualDate stamp={localStamp(next)} /></span> <span><b>{clockLabel(next)}</b> your time</span></span>}
+    {todo[0] && <span className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm"><BookOpen className="h-4 w-4" aria-hidden="true" /><span className="font-bold">Homework:</span> <span>{todo[0].title}, due <DualDate stamp={todo[0].due} /></span>{todo.length > 1 && <span>and {todo.length - 1} more</span>}</span>}</>
 }
 
 export function KidList({ kids, onOpen, onAdd }) {
@@ -186,13 +190,13 @@ export function KidList({ kids, onOpen, onAdd }) {
   }
   return (
     <div>
-      <ul className="grid gap-3" data-testid="kid-list">
+      <ul className="grid grid-cols-1 gap-3 [&>*]:min-w-0" data-testid="kid-list">
         {kids.map((k) => (
           <li key={k.id}>
-            <button type="button" onClick={() => onOpen(k.id)} className="flex w-full items-center gap-3 rounded-3xl p-4 text-left hover:brightness-105 sm:p-5" style={cardStyle}>
+            <button type="button" onClick={() => onOpen(k.id)} className="flex w-full min-w-0 items-center gap-3 rounded-3xl p-4 text-left [overflow-wrap:anywhere] hover:brightness-105 sm:p-5" style={cardStyle}>
               <KidPicture kid={k} size={52} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-black">{k.name}</span>
+                <span className="block break-words text-lg font-black">{k.name}</span>
                 <span className="block text-sm" style={muted}>{ageBandLabel(k.ageBand)} · {k.classCount === 1 ? '1 class' : `${k.classCount || 0} classes`}</span>
                 <NextClassLine kid={k} />
               </span>
@@ -212,7 +216,7 @@ export function KidList({ kids, onOpen, onAdd }) {
 function Reward({ label, value, art }) {
   return (
     <div className="relative flex min-h-[72px] flex-col justify-center rounded-2xl p-3 pl-[4.6rem]" style={insetStyle}>
-      <dt className="text-xs font-bold" style={muted}>{label}</dt>
+      <dt className="note font-bold" style={muted}>{label}</dt>
       <dd className="text-2xl font-black tabular-nums">{value}<span aria-hidden="true" className="absolute left-3 top-1/2 flex w-[46px] -translate-y-1/2 justify-center">{art}</span></dd>
     </div>
   )
@@ -270,7 +274,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
             ) : (
               <p className="mt-2 text-sm" style={muted}>{waiting ? 'The class link appears after the teacher approves this seat.' : declined ? 'The class link is not shown because the teacher did not approve this seat.' : 'The teacher has not added the class link yet.'}</p>
             )}
-            {joinUrl && <p className="mt-2 text-xs" style={muted}>In the app, {kid.name} sees a Join button {cls.next.meeting.joinOpensAt ? `from ${clockLabel(cls.next.meeting.joinOpensAt)}` : 'shortly before class'}. A grown-up check opens it.</p>}
+            {joinUrl && <p className="mt-2 note" style={muted}>In the app, {kid.name} sees a Join button {cls.next.meeting.joinOpensAt ? `from ${clockLabel(cls.next.meeting.joinOpensAt)}` : 'shortly before class'}. A grown-up check opens it.</p>}
           </>
         ) : (
           <p className="mt-1 text-sm" style={muted}>No class is scheduled yet. The teacher sets the schedule.</p>
@@ -282,14 +286,15 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
           <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
           <ul className="mt-1 grid gap-1">
             {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b>{h.title}</b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
+              <a href={homeworkUrl({ code: cls.code, homework: h })} target="_blank" rel="noopener noreferrer" className={btnCls('go', 'sm', 'justify-self-start')}>Open homework</a>
               <ShareLink url={homeworkUrl({ code: cls.code, homework: h })} text={`${h.title}: homework for ${kid.name}`} label="Copy homework link" /></li>)}
           </ul>
-          <p className="mt-1 text-sm" style={muted}>Open the link on {kid.name}&apos;s device to start.</p>
+          <p className="mt-1 text-sm" style={muted}>Does {kid.name} use another device? Send the link there.</p>
         </div>
       )}
 
       <h4 className="mt-4 text-sm font-black">This week in class</h4>
-      {w.from && <p className="text-xs" style={muted}><DualDate stamp={w.from} /> to <DualDate stamp={w.to} /></p>}
+      {w.from && <p className="note" style={muted}><DualDate stamp={w.from} /> to <DualDate stamp={w.to} /></p>}
       <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Minutes practiced" value={w.minutes ?? 0} />
         <Stat label={`Days at ${w.goalMin || cls.goalMin || 15} min goal`} value={w.daysMetGoal ?? 0} />
@@ -390,12 +395,12 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
   }
   const { kid, classes, progress } = state.data
   return (
-    <div className="grid gap-4" data-testid="kid-details">
+    <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0" data-testid="kid-details">
       {back}
       <div className="flex items-center gap-3">
         <KidPicture kid={kid} size={64} version={photoVersion} />
         <div className="min-w-0">
-          <ViewHeading className="truncate text-3xl font-black">{kid.name}</ViewHeading>
+          <ViewHeading className="break-words text-3xl font-black">{kid.name}</ViewHeading>
           <p className="text-sm" style={muted}>{ageBandLabel(kid.ageBand)} · {AVATAR_LABELS[kid.avatar] || 'No avatar chosen'}</p>
         </div>
       </div>
@@ -417,11 +422,11 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
         <h3 className="text-lg font-black">Learning progress</h3>
         {progress ? (
           <>
-            <dl className="mt-3 grid grid-cols-2 gap-2">
+            <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-2">
               <Reward label="Letters learned" value={progress.letters ?? 0} art={<span className="lt geez" style={{ width: 46, height: 46, fontSize: 24 }}>ፊ</span>} />
               <Reward label="Day streak" value={progress.streak ?? 0} art={<Flame className="h-9 w-9" style={{ color: 'var(--accent-text)' }} />} />
-              <div className="col-span-2 rounded-2xl p-3" style={insetStyle}>
-                <dt className="text-xs font-bold" style={muted}>Journey steps</dt>
+              <div className="col-span-full rounded-2xl p-3" style={insetStyle}>
+                <dt className="note font-bold" style={muted}>Journey steps</dt>
                 <dd className="mt-0.5 text-lg font-black tabular-nums">{progress.nodesDone ?? 0} of {progress.nodesTotal ?? 0}
                   <span aria-hidden="true" className="mt-1.5 block h-3 overflow-hidden rounded-full" style={{ background: 'var(--card)', border: '1px solid var(--field-line)' }}>
                     <span className="block h-full rounded-full" style={{ width: `${progress.nodesTotal ? Math.min(100, Math.round((100 * (progress.nodesDone || 0)) / progress.nodesTotal)) : 0}%`, background: 'var(--accent)' }} />
@@ -429,7 +434,7 @@ export function KidDetails({ kidId, onBack, onRemoved, onSignedOut }) {
                 </dd>
               </div>
             </dl>
-            <p className="mt-2 text-xs" style={muted}>Last update: <DualDate stamp={progress.day} /></p>
+            <p className="mt-2 note" style={muted}>Last update: <DualDate stamp={progress.day} /></p>
           </>
         ) : (
           <p className="mt-1 text-sm" style={muted}>No progress has been shared yet. It appears here once {kid.name} is in a class and has practiced with their device connected.</p>
@@ -498,7 +503,7 @@ export default function ParentDashboard({ onSignedOut }) {
     )
   }
   return (
-    <div className="grid gap-4" data-testid="parent-dashboard">
+    <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0" data-testid="parent-dashboard">
       {view.name === 'list' && <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm" style={muted}>Signed in as <strong style={{ color: 'var(--ink)' }}>{state.me?.username || state.me?.name || 'parent'}</strong></p>
         {signOutBtn}

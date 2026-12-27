@@ -119,7 +119,7 @@ function RequestForm() {
         {err && <div className="sm:col-span-2"><ErrorNote>{err} You can also write to {CONTACT_EMAIL}.</ErrorNote></div>}
         <div className="sm:col-span-2"><CtaButton type="submit" tone="green" disabled={state === 'busy'}>{t('tcSubmit2', 'Send')}</CtaButton></div>
       </form>
-      {!API_URL && <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>{t('tcMailNote', 'Opens your email app with the details filled in, addressed to')} {CONTACT_EMAIL}.</p>}
+      {!API_URL && <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('tcMailNote', 'Opens your email app with the details filled in, addressed to')} {CONTACT_EMAIL}.</p>}
     </Card>
   )
 }
@@ -154,7 +154,7 @@ export default function Teachers() {
         {API_URL ? (
           <div className="mt-7 grid gap-4 text-left md:grid-cols-2">
             <Card wash className="flex flex-col">
-              <h2 className="text-lg font-black">{t('tcWebT', 'Online dashboard')}</h2>
+              <h2 className="display-3">{t('tcWebT', 'Online dashboard')}</h2>
               <p className="mt-1 flex-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcWebB2', 'See who practiced and who turned in homework, without collecting anything by hand. Needs a teacher account.')}</p>
               {mine
                 ? <CtaButton to="/classes" tone="green" className="mt-4">{t('tcWebMine', 'Go to my classes')}</CtaButton>
@@ -164,7 +164,7 @@ export default function Teachers() {
                   </>}
             </Card>
             <Card className="flex flex-col">
-              <h2 className="text-lg font-black">{t('tcAppT', 'Teacher Mode in the app')}</h2>
+              <h2 className="display-3">{t('tcAppT', 'Teacher Mode in the app')}</h2>
               <p className="mt-1 flex-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcAppB2', 'Choose this if you do not want an account. The class travels in links, and families send you their results. In the app, open the Backpack and tap Teacher.')}</p>
               <CtaButton href={APP_URL} className="mt-4">{t('tcAppCta', 'Open the app')}</CtaButton>
             </Card>
@@ -178,6 +178,21 @@ export default function Teachers() {
             <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('tcAppHint', 'In the app: Backpack, then Teacher.')}</p>
           </>
         )}
+        {API_URL && (
+          <figure className="m-0 mt-8">
+            <div className="overflow-hidden rounded-3xl" style={{ border: '2px solid var(--btn-edge)', boxShadow: '0 24px 50px -28px rgba(0,0,0,.6)' }}>
+              {['light', 'dark'].map((x) => (
+                <div key={x} className={`on-${x}`}>
+                  <picture>
+                    <source media="(max-width: 640px)" srcSet={`/shots/dash-${x}-phone.webp`} width={780} height={900} />
+                    <img src={`/shots/dash-${x}.webp`} width={1600} height={900} loading="lazy" decoding="async" className="block h-auto w-full" alt={t('tcShotAlt', 'The teacher dashboard: a class roster with minutes practiced, accuracy and homework for each student')} />
+                  </picture>
+                </div>
+              ))}
+            </div>
+            <figcaption className="note mt-2" style={{ color: 'var(--muted)' }}>{t('tcShotCap', 'The class page, shown with demo students.')}</figcaption>
+          </figure>
+        )}
         <nav className="mt-5 flex flex-wrap justify-center gap-x-5 text-sm font-bold" aria-label="On this page">
           {[['#how', 'How it works'], ['#plan', '17-week plan'], ['#features', 'What you get'], ['#faq', 'Questions'], ['#request', 'Ask for help']].map(([to, label]) => (
             <Link key={to} to={to} className="inline-flex min-h-[44px] items-center underline underline-offset-4">{label}</Link>
@@ -186,7 +201,7 @@ export default function Teachers() {
       </div>
 
       <div id="how" />
-      <Section mark="ተ" eyebrow={t('tcHowE', 'How it works · እንዴት')} title={t('tcHowT', 'From zero to a running class in 15 minutes')}>
+      <Section mark="ተ" eyebrow={t('tcHowE', 'How it works · እንዴት')} title={t('tcHowT', 'A running class in 15 minutes')}>
         {API_URL ? (
           <>
             <Card><StepList steps={WEB_STEPS} /></Card>

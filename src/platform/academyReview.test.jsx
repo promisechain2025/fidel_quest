@@ -2,7 +2,7 @@
    editor, parent password reset, and the account export/delete panel. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react'
-import ClassSchedule, { NextClassBar, nextTime, validateSessionForm, validateMeetingLink, zonedToUtc } from '../../website/src/pages/ClassSchedule.jsx'
+import ClassSchedule, { fillIn, NextClassBar, nextTime, validateSessionForm, validateMeetingLink, zonedToUtc } from '../../website/src/pages/ClassSchedule.jsx'
 import { ForgotPassword, ResetPassword, AccountPanel, VerifyEmailNotice, resetTokenFromHash } from '../../website/src/parent/ParentAccount.jsx'
 import * as parentApi from '../../website/src/parent/parentApi.js'
 import ParentDashboard, { ParentSignIn } from '../../website/src/parent/ParentArea.jsx'
@@ -110,12 +110,36 @@ describe('teacher schedule and link editor', () => {
     expect(calls.find((c) => c.key === 'POST /api/classroom/classes/AB12CD/sessions').body).toMatchObject({ startsAt: '2027-01-09T17:00:00.000Z', timeZone: 'America/Chicago' })
     expect(await screen.findByTestId('session-row')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'http://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Zoom or Google Meet link/), { target: { value: 'http://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/https/)
-    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'https://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Zoom or Google Meet link/), { target: { value: 'https://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not allowed/))
+  })
+  it('takes a Zoom link without asking which service it is', async () => {
+    vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: ['zoom.us', 'meet.google.com'] })
+    vi.spyOn(parentApi, 'meetingHosts').mockResolvedValue(['zoom.us', 'meet.google.com'])
+    routes['GET /api/classroom/classes/AB12CD'] = () => json(200, { sessions: [], meeting: null })
+    routes['PUT /api/classroom/classes/AB12CD/meeting'] = () => json(200, { ok: true })
+    render(<ClassSchedule code="AB12CD" />)
+    fireEvent.change(await screen.findByLabelText(/^Zoom or Google Meet link/), { target: { value: 'https://us02web.zoom.us/j/1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
+    await screen.findByText('Class link saved.')
+    expect(calls.find((c) => c.key.startsWith('PUT')).body).toEqual({ provider: 'zoom', joinUrl: 'https://us02web.zoom.us/j/1' })
+  })
+  it('fills in the weekday and the end time, and never replaces a choice', () => {
+    const blank = { date: '', start: '', end: '', weekly: true, days: [] }
+    const sat = fillIn(blank, { date: '2027-01-09' })
+    expect(sat.days).toEqual([6])
+    expect(fillIn(sat, { date: '2027-01-10' }).days).toEqual([0])
+    expect(fillIn({ ...sat, days: [2, 4] }, { date: '2027-01-10' }).days).toEqual([2, 4])
+    expect(fillIn({ ...blank, weekly: false, date: '2027-01-09' }, { weekly: true }).days).toEqual([6])
+    const ten = fillIn(sat, { start: '10:00' })
+    expect(ten.end).toBe('11:00')
+    expect(fillIn(ten, { start: '12:30' }).end).toBe('13:30')
+    expect(fillIn({ ...ten, end: '11:45' }, { start: '10:30' }).end).toBe('11:45')
+    expect(fillIn(blank, { start: '23:30' }).end).toBe('')
   })
   it('editing a class time adds the new one, then removes the old one', async () => {
     vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: ['zoom.us', 'meet.google.com'] })

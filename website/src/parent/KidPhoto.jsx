@@ -151,7 +151,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
             <span className="mb-1.5 block text-sm font-bold">Choose a photo</span>
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" onChange={pick} data-testid="kid-photo-input"
               className="block w-full text-sm file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:px-3 file:font-bold" />
-            <span className="mt-1 block text-xs" style={muted}>JPEG, PNG, WebP or HEIC. Large photos are made smaller before upload. We crop it to a square and remove location and camera details.</span>
+            <span className="mt-1 block note" style={muted}>JPEG, PNG, WebP or HEIC. Large photos are made smaller before upload. We crop it to a square and remove location and camera details.</span>
           </label>
           {preview && <img src={preview} alt="Preview of the chosen photo" className="h-24 w-24 rounded-full object-cover" data-testid="kid-photo-preview" />}
           <label className="flex items-start gap-2 text-sm">

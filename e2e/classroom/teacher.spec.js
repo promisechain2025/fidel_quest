@@ -110,5 +110,8 @@ test('homework starts from the next week of the plan', async ({ page }) => {
   await page.getByRole('button', { name: /DEMO Saturday/ }).click()
   await page.getByRole('tab', { name: 'Homework' }).click()
   await expect(page.getByLabel('Title')).toHaveValue(/^Week \d+ · /)
+  await page.getByRole('button', { name: 'Change letters' }).click()
   await expect(page.locator('form[aria-label="Set homework"] button[aria-pressed="true"]')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Set homework' }).click()
+  await expect(page.getByTestId('homework-made')).toContainText('is set. Now send the link')
 })

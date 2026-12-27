@@ -3,7 +3,7 @@
    chunk buttons), section scaffolding, and form fields. */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Moon, Sun, Menu, X, ExternalLink } from 'lucide-react'
 import { btnCls, Mixed } from './ui.jsx'
 import { sessionRole, onSessionChange } from './auth.js'
@@ -42,7 +42,7 @@ export function Tibeb({ className = '' }) {
 export function BrandMark({ size = 36, className = '' }) {
   return (
     <img src="/icon-192.png" width={size} height={size} alt="" aria-hidden="true"
-      className={`rounded-[24%] ${className}`} style={{ boxShadow: '0 2px 0 rgba(0,0,0,.25)' }} />
+      className={`shrink-0 rounded-[24%] ${className}`} style={{ boxShadow: '0 2px 0 rgba(0,0,0,.25)' }} />
   )
 }
 
@@ -93,7 +93,7 @@ export function Reveal({ children, delay = 0, className = '' }) {
     display:contents so the wrapper never disturbs the layout. */
 export function Picture({ src, alt = '', className = '', small = '', sizes, ...rest }) {
   // `small`: a second webp, 360 px wide, for narrow columns.
-  const webp = small ? `${small} 360w, ${src.replace(/\.png$/, '.webp')} 560w` : src.replace(/\.png$/, '.webp')
+  const webp = small ? `${small} 360w, ${src.replace(/\.png$/, '.webp')} 520w` : src.replace(/\.png$/, '.webp')
   return (
     <picture className="pic">
       <source srcSet={webp} sizes={sizes} type="image/webp" />
@@ -130,10 +130,10 @@ export function StoreButtons({ className = '', center = false }) {
         const mine = store === key
         return (
           <a key={key} href={href} target="_blank" rel="noreferrer" data-store={key}
-            className="inline-flex items-center gap-2 rounded-2xl px-3 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-2xl px-2.5 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110"
             style={{ minHeight: 52, background: mine || !store ? '#000' : 'var(--card)', color: mine || !store ? '#fff' : 'var(--ink)', border: '2px solid ' + (mine || !store ? '#000' : 'var(--line)') }}>
             <Icon />
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold opacity-80">{top}</span><span className="block whitespace-nowrap text-base font-black sm:text-lg">{name}</span></span>
+            <span className="text-left leading-tight"><span className="block text-xs font-bold opacity-80">{top}</span><span className="block whitespace-nowrap text-base font-black sm:text-lg">{name}</span></span>
           </a>
         )
       })}
@@ -152,7 +152,7 @@ export function Section({ eyebrow, title, children, center = false, className = 
     <section className={`watermark mx-auto w-full max-w-5xl px-5 py-9 sm:px-6 md:py-12 ${className}`} data-mark={mark}>
       <Reveal>
         {eyebrow && <div className={`text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}><Mixed>{eyebrow}</Mixed></div>}
-        {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''}`}>{title}</h2>}
+        {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''} ${mark ? 'md:max-w-[84%]' : ''}`}>{title}</h2>}
       </Reveal>
       <div className="mt-5 md:mt-7">{children}</div>
     </section>
@@ -283,7 +283,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
 /* The parent area appears only when the build has an API AND the server has
    the classroom switched on. With no API this makes no request. */
 function useParentLink() {
-  const [on, setOn] = useState(false)
+  const [on, setOn] = useState(null) // null: still asking
   useEffect(() => {
     let alive = true
     classroomEnabled().then((v) => { if (alive) setOn(v) })
@@ -361,8 +361,16 @@ export function Header() {
   const forTeachers = /^\/(teachers|classes)(\/|$)/.test(pathname)
   const account = accounts[0] && { to: forTeachers && !accounts[0].mine ? '/classes' : accounts[0].to, mine: accounts[0].mine, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
   const onAccount = accounts.some((x) => x.to === pathname)
+  // Tapped before the server has said which sign-ins exist: ask, then go to
+  // the right one, so a parent never lands on the teacher page.
+  const navigate = useNavigate()
+  const toAccount = async (e) => {
+    if (account.mine || forTeachers || accounts.length > 1) return
+    e.preventDefault()
+    navigate((await classroomEnabled()) ? '/parent' : '/classes')
+  }
   return (
-    <header className="sticky top-0 z-40"
+    <header className="site-header sticky top-0 z-40"
       style={{
         // Opaque on purpose. At 90% the page slid visibly underneath - the
         // tibeb border and headings read straight through the bar - and the
@@ -375,20 +383,20 @@ export function Header() {
       <Tibeb />
       <div className="mx-auto flex max-w-5xl items-center gap-1 px-4 sm:px-6"
         style={{ paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12, transition: 'padding .2s ease' }}>
-        <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 font-black">
+        <Link to="/" className="flex h-[46px] min-w-[46px] flex-wrap content-center items-center gap-x-2.5 overflow-hidden rounded-lg py-1 pr-2 font-black" aria-label="eGeez home">
           <BrandMark size={scrolled ? 32 : 38} />
-          <span className="min-w-0 overflow-hidden text-lg tracking-tight">eGeez</span>
+          <span className="text-lg leading-[38px] tracking-tight">eGeez</span>
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
-          {account && <Link to={account.to} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+          {account && <Link to={account.to} onClick={toAccount} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
           <LangToggle />
           <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="inline-flex h-11 w-11 items-center justify-center rounded-xl" style={{ color: 'var(--muted)' }}>
             {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
           </button>
           <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
-        {account && <Link to={account.to} className="nav-link ml-auto whitespace-nowrap lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto whitespace-nowrap lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
           className={`${account ? '' : 'ml-auto'} shrink-0 rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />
@@ -418,7 +426,6 @@ export function Footer() {
     <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
       <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
         <div className="flex min-w-0 items-start gap-4">
-          <Picture src="/art/anbessa-happy.png" loading="lazy" decoding="async" width={64} height={64} alt="" aria-hidden="true" className="mt-1 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-lg font-black">
               <BrandMark size={26} /> eGeez
@@ -435,7 +442,7 @@ export function Footer() {
           <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>
         </nav>
       </div>
-      <p className="pb-6 text-center text-xs" style={{ color: 'var(--muted)' }}>© {new Date().getFullYear()} {COMPANY_NAME} · eGeez</p>
+      <p className="pb-6 text-center note" style={{ color: 'var(--muted)' }}>© {new Date().getFullYear()} {COMPANY_NAME} · eGeez</p>
       <Tibeb />
     </footer>
   )

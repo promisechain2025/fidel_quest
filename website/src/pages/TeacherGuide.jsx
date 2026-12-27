@@ -17,7 +17,7 @@ export default function TeacherGuide() {
         <CtaButton to="/teachers" tone="ghost">Back to the teachers page</CtaButton>
       </div>
       <h1 className="display-2">eGeez Teacher Guide <span className="geez" lang="gez">· መምህር</span></h1>
-      <p className="mt-2 text-sm"><Mixed lang="gez">Fidel, words, reading, ጸሎት ዘዘወትር and ውዳሴ ማርያም in 17 weeks.</Mixed> App: {APP_URL.replace('https://', '')} · Help: {CONTACT_EMAIL}</p>
+      <p className="mt-2 break-words text-sm"><Mixed lang="gez">Fidel, words, reading, ጸሎት ዘዘወትር and ውዳሴ ማርያም in 17 weeks.</Mixed> App: {APP_URL.replace('https://', '')} · Help: {CONTACT_EMAIL}</p>
 
       <h2 className="mt-8 text-xl font-black">Before the first class</h2>
       {API_URL && (

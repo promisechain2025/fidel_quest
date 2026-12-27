@@ -48,7 +48,7 @@
   --star: #f0b400;
   --go: #59a52a;
   --go-deep: #3f7a1e;
-  --go-soft: #d7ffb8;
+  --go-soft: #e3efc8;
   --go-ink: #3f7a1e;
   --sky: #3f63a0;
   --focus: #3f63a0;
@@ -66,7 +66,7 @@
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
-    --star: #f0b400; --go-soft: #d7ffb8; --go-ink: #3f7a1e; --tile: #ffc61f;
+    --star: #f0b400; --go-soft: #e3efc8; --go-ink: #3f7a1e; --tile: #ffc61f;
     --glyph: #704700; --tile-deep: #d99e12; --danger: #b23b2e; --wash: rgba(124, 79, 0, 0.05);
   }
 }
@@ -121,8 +121,10 @@ body {
   background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
   font-family: "Nunito", "Noto Sans Ethiopic", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  font-size: 16px;
+  font-size: 100%; /* follows the reader's own text size */
 }
+/* With very large text a long word may break rather than widen the page. */
+h1, h2, h3, .btn { overflow-wrap: anywhere; }
 .geez { font-family: "Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", "Kefa", serif; }
 
 /* Fluid display type - monumental on desktop, tight on mobile. */
@@ -153,6 +155,9 @@ body {
    main action on a screen, plain is everything else, danger removes
    something. Gold is for tiles and accents, not for actions. */
 @layer components {
+  /* Small print: hints, dates, labels. Never smaller than this. */
+  .note { font-size: 0.8125rem; line-height: 1.45; }
+
   .btn {
     --edge: var(--btn-edge);
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
@@ -196,6 +201,12 @@ body {
 .chunk { border-radius: 16px; font-weight: 900; min-height: 48px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
 ::placeholder { color: var(--muted); opacity: 1; }
+/* A phone on its side is short: let the header scroll away. */
+@media (max-height: 480px) { .site-header { position: static; } html { scroll-padding-top: 16px; } }
+/* A picture in both themes: only the matching one loads and shows. */
+.on-dark { display: none; }
+:root[data-theme="dark"] .on-dark { display: block; }
+:root[data-theme="dark"] .on-light { display: none; }
 #main:focus, .view-heading:focus { outline: none; }
 
 /* oversized fidel watermark behind section headings */

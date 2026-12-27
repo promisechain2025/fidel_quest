@@ -533,7 +533,9 @@ describe('the parent area is off unless switched on', () => {
     expect(nav).toContain('if (!API_URL) return []')
     expect(nav).toContain("...(parents ? [{ to: '/parent', label: 'Parent sign in' }] : [])")
     expect(nav).toContain("if (role === 'parent' && parents)")
-    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(2) // only those two
+    // The third is the early tap on Sign in, which asks the server first.
+    expect(nav).toContain("navigate((await classroomEnabled()) ? '/parent' : '/classes')")
+    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(3) // only those three
   })
   it('no workflow sets VITE_API_URL', () => {
     const dir = path.join(ROOT, '.github', 'workflows')

@@ -14,7 +14,7 @@ import { ethiopicLabel, gregorianLabel } from './parent/ethioDate.js'
 
 export const muted = { color: 'var(--muted)' }
 /* 16px font prevents iOS zoom-on-focus; generous padding for touch. */
-export const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]'
+export const inputCls = 'w-full rounded-xl px-4 py-3 text-base'
 export const inputStyle = { background: 'var(--paper)', border: '2px solid var(--field-line)', color: 'var(--ink)' }
 export const cardStyle = { background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }
 export const insetStyle = { background: 'var(--paper)', border: '1px solid var(--line)' }
@@ -35,7 +35,7 @@ export function Field({ label, hint, errId = '', children }) {
         <span className="mb-1.5 block text-sm font-bold">{label}</span>
         {by ? cloneElement(children, { 'aria-describedby': by, 'aria-invalid': errId ? true : undefined }) : children}
       </label>
-      {hint && <p id={hintId} className="mt-1 text-xs" style={muted}>{hint}</p>}
+      {hint && <p id={hintId} className="mt-1 note" style={muted}>{hint}</p>}
     </div>
   )
 }
@@ -132,7 +132,7 @@ export function DualDate({ stamp, className = '' }) {
   return (
     <span className={className} data-testid="dual-date">
       <span className="font-bold">{ethiopicLabel(stamp)}</span>{' '}
-      <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
+      <small className="note inline-block font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
     </span>
   )
 }
@@ -141,7 +141,7 @@ export function DualDate({ stamp, className = '' }) {
 export function Tiles({ letters, size = 28 }) {
   return (
     <span className="inline-flex flex-wrap gap-1 align-middle" lang="am">
-      {letters.map((ch) => <span key={ch} className="lt geez" style={{ width: size, height: size, fontSize: size * 0.55, borderWidth: 1, boxShadow: '0 2px 0 var(--tile-deep)', marginBottom: 2 }}>{ch}</span>)}
+      {letters.map((ch) => <span key={ch} className="lt geez shrink-0" style={{ width: size, height: size, fontSize: size * 0.55, borderWidth: 1, boxShadow: '0 2px 0 var(--tile-deep)', marginBottom: 2 }}>{ch}</span>)}
     </span>
   )
 }
@@ -211,7 +211,7 @@ export function ConfirmBox({ text, yes, no = 'Keep it', busyText = 'Removing…'
 export function Stat({ label, value }) {
   return (
     <div className="rounded-2xl p-3" style={insetStyle}>
-      <dt className="text-xs font-bold" style={muted}>{label}</dt>
+      <dt className="note font-bold" style={muted}>{label}</dt>
       <dd className="mt-0.5 text-lg font-black tabular-nums">{value}</dd>
     </div>
   )

@@ -16,7 +16,7 @@ import Seo from '../Seo.jsx'
 import { API_URL } from '../config.js'
 import { sessionRole, signedIn, signOut } from '../auth.js'
 import { CtaButton } from '../components.jsx'
-import { Card } from '../ui.jsx'
+import { Card, Loading } from '../ui.jsx'
 import { useUrlParam } from '../urlView.js'
 import RoleSwitch from '../parent/RoleSwitch.jsx'
 import { classroomEnabled } from '../parent/parentApi.js'
@@ -51,7 +51,7 @@ export default function Parent({ fallback = null }) {
   const signedInNow = () => { if (sessionRole() === 'teacher') navigate('/classes', { replace: true }); else setAuthed(true) }
 
   if (on === false) return fallback
-  if (on === null) return <div className="min-h-dvh" role="status" aria-label="Loading" />
+  if (on === null) return <div className="min-h-dvh pt-10"><Loading>Loading…</Loading></div>
   return (
     <div className={`mx-auto px-5 pb-10 pt-6 sm:px-6 ${authed ? 'max-w-2xl' : 'max-w-[31rem]'}`}>
       <Seo title={`${authed && child ? 'Child details' : 'Parent account'} - eGeez`} description="Sign in to your eGeez parent account to manage your children's profiles and see their classes and progress." path="/parent" noindex />
@@ -64,7 +64,7 @@ export default function Parent({ fallback = null }) {
         ) : authed && sessionRole() === 'teacher' ? (
           <Card>
             <p className="font-bold">You are signed in with a teacher account.</p>
-            <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>Your classes are on the teacher dashboard. To see your own children here, sign out and use a parent account.</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>Your classes are on the teacher dashboard. To see your own children here, sign out and create a parent account. It needs a different email address from this one.</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <CtaButton to="/classes" tone="green">Go to my classes</CtaButton>
               <CtaButton onClick={() => { signOut(); setAuthed(false) }}>Sign out</CtaButton>
