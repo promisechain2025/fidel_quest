@@ -40,7 +40,16 @@ async function account(email, role = 'parent') {
 }
 const newClass = async (teacher, name = 'DEMO Saturday Beginners') => (await request(app).post('/api/practice/classes').set(auth(teacher)).send({ name, goalMin: 15 })).body.class.code
 const newKid = async (parent, name = 'Demo Kid A') => (await request(app).post('/api/children').set(auth(parent)).send({ name, avatar: 'anbessa' })).body.child
-const enroll = (parent, kidId, code) => request(app).post('/api/classroom/parents/kids/' + kidId + '/classes').set(auth(parent)).send({ code })
+// Enrol, then approve the seat as the teacher would (a pending seat's photo
+// is not shown to the teacher until the seat is approved).
+const enroll = async (parent, kidId, code) => {
+  const res = await request(app).post('/api/classroom/parents/kids/' + kidId + '/classes').set(auth(parent)).send({ code })
+  if (res.status === 201 || res.status === 200) {
+    const e = await classroomStore.findEnrollment(kidId, res.body.class.code)
+    if (e && e.status !== 'active') await classroomStore.setEnrollmentStatus(e.id, 'active')
+  }
+  return res
+}
 
 const jpegWithExif = () => sharp({ create: { width: 900, height: 600, channels: 3, background: '#7a9cc6' } }).jpeg()
   .withMetadata({

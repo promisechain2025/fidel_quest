@@ -39,6 +39,8 @@ function buildModels() {
     // Optional sign-in name (classroom parents). Unique when set.
     username: { type: String, lowercase: true, trim: true, maxlength: 24 },
     demo: { type: Boolean, default: false }, // seeded fake data (scripts/seedClassroom.js)
+    // Bumped when the password is reset, so every token issued before stops working.
+    sessionVersion: { type: Number, default: 0 },
   }, { timestamps: true })
   user.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: 'string' } } })
   // Password reset links: only the SHA-256 of the emailed token is stored.
@@ -181,8 +183,16 @@ export const store = {
     mem.users.push(doc)
     return clone(doc)
   },
+  /** Sign every session of this account out: tokens carry the session
+      version they were issued with, and requireAuth refuses older ones. */
+  async bumpSessionVersion(id) {
+    if (useMongo) { await M.User.findByIdAndUpdate(id, { $inc: { sessionVersion: 1 } }).catch(() => {}); return }
+    const u = mem.users.find((x) => x._id === String(id))
+    if (u) u.sessionVersion = (u.sessionVersion || 0) + 1
+  },
   /** Replace a stored password hash. Used to upgrade legacy bcrypt hashes to
-      scrypt on the next successful sign-in (see password.js). */
+      scrypt on the next successful sign-in (see password.js). A rehash is not
+      a password change, so it does not sign other sessions out. */
   async updateUserPassword(id, passwordHash) {
     if (useMongo) { await M.User.findByIdAndUpdate(id, { passwordHash }); return }
     const u = mem.users.find((x) => x._id === String(id))

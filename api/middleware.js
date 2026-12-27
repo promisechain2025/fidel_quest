@@ -11,19 +11,28 @@ import config from './config.js'
 import { sharedRateLimits, hitShared, clearShared } from './rateLimitStore.js'
 import { appConfigStore } from './appConfigStore.js'
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const header = req.headers.authorization || ''
   if (!header.startsWith('Bearer ')) return res.status(401).json({ error: 'Missing or invalid auth header' })
+  let payload
   try {
-    const payload = jwt.verify(header.slice(7), config.jwtSecret)
+    payload = jwt.verify(header.slice(7), config.jwtSecret)
     req.user = { id: payload.sub, email: payload.email, role: payload.role }
     // 401 (not 403) for token problems, so the client can treat 401 as
     // "re-authenticate" and 403 as "permitted account, forbidden action".
     if (!req.user.email) return res.status(401).json({ error: 'Invalid token' })
-    next()
   } catch {
     return res.status(401).json({ error: 'Invalid token' })
   }
+  // Session revocation: the account must still exist (a deleted account's
+  // tokens stop working) and the token must carry the current session
+  // version (a password reset bumps it, which signs out every session).
+  try {
+    const { store } = await import('./store.js')
+    const user = await store.findUserById(req.user.id)
+    if (!user || (user.sessionVersion || 0) !== (payload.sv || 0)) return res.status(401).json({ error: 'Invalid token' })
+    next()
+  } catch (err) { next(err) }
 }
 
 /** Gate sensitive actions (esp. claiming/using a teacher board profile) on

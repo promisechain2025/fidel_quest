@@ -15,7 +15,7 @@ export default function Privacy() {
     <div className="mx-auto max-w-2xl px-5 pb-16 pt-12 sm:px-6">
       <Seo title="Privacy Policy - eGeez" description="How eGeez handles your data: minimal collection, no ads, no selling, parent-controlled child profiles." path="/privacy" />
       <h1 className="display-2">Privacy Policy</h1>
-      <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: October 2026</p>
+      <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>Last updated: December 2026</p>
 
       <P>
         eGeez (&quot;we&quot;, &quot;us&quot;) is a learning home for the Amharic and Tigrinya
@@ -24,15 +24,25 @@ export default function Privacy() {
         possible, we never sell your data, and we run no advertising.
       </P>
 
-      <H2>The eGeez app collects nothing</H2>
+      <H2>The eGeez app collects nothing unless a grown-up joins a class</H2>
       <P>
-        The eGeez learning game is fully offline. It has no accounts and makes
-        no network calls. A child&apos;s progress and settings live only in that
-        device&apos;s local storage. Nothing leaves the device unless a grown-up
-        deliberately shares something - for example, tapping &quot;Share progress
-        report&quot; or &quot;Share Anbessa,&quot; which creates a link or image that you, and
-        only you, choose to send. We run no ads, analytics, or third-party
-        trackers inside the app.
+        The eGeez learning game works fully offline and has no accounts. A
+        child&apos;s progress and settings live only in that device&apos;s local storage.
+        Nothing leaves the device unless a grown-up deliberately shares
+        something - for example, tapping &quot;Share progress report&quot; or &quot;Share
+        Anbessa,&quot; which creates a link or image that you, and only you, choose
+        to send. We run no ads, analytics, or third-party trackers inside the
+        app.
+      </P>
+      <P>
+        There is one optional exception, and only a grown-up can switch it on,
+        behind the app&apos;s grown-up check. If a grown-up joins a teacher&apos;s class
+        with a class code, or connects the app to eGeez Academy with a parent&apos;s
+        one-time code, the app then sends that class&apos;s teacher the nickname the
+        grown-up chose, daily practice counts (minutes, sessions, questions
+        answered and correct) and homework results, and it checks for the
+        child&apos;s next class time. A grown-up can stop this at any time in the
+        app&apos;s grown-up area. An app that is not connected sends nothing.
       </P>
 
       <H2>Purchases</H2>
@@ -76,7 +86,7 @@ export default function Privacy() {
       <P>
         To run the service: sign you in, save the profiles and progress you
         choose to keep, introduce families and teachers, and send you
-        transactional email (email confirmation and introduction notifications). That is all. We do not use your data for
+        transactional email (email confirmation, password reset and introduction notifications). That is all. We do not use your data for
         advertising and we do not sell or rent it.
       </P>
 
@@ -99,14 +109,19 @@ export default function Privacy() {
       <H2>Your choices and rights</H2>
       <P>
         You can view and edit your profiles in your dashboard, delete a child
-        profile and its snapshots yourself, and request access to or deletion of
-        your account and data by emailing us. Depending on where you live, you
+        profile and its snapshots yourself, and, from the parent dashboard,
+        download a copy of your account data or delete your account. Deleting
+        your account removes your children&apos;s profiles, class seats, photos,
+        saved progress and the activity-log entries about your account and
+        children. You can also reset a forgotten password from the sign-in
+        page, or request access to or deletion of your account and data by
+        emailing us. Depending on where you live, you
         may have additional rights (access, correction, deletion, portability,
         objection); we honor these requests.
       </P>
 
       <H2>Retention</H2>
-      <P>We keep account data while your account is active and delete it on request or after prolonged inactivity. Form submissions are kept only as long as needed to respond.</P>
+      <P>We keep account data while your account is active and delete it on request. Form submissions are kept only as long as needed to respond.</P>
 
       <H2>Changes</H2>
       <P>We will update this page and its &quot;last updated&quot; date when our practices change.</P>

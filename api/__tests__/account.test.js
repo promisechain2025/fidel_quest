@@ -144,6 +144,10 @@ async function familyWithSeatAndPhoto() {
   const otherKid = (await request(app).post('/api/children').set(auth(other)).send({ name: 'Other Kid' })).body.child
   const join = await request(app).post('/api/classroom/parents/kids/' + kid.id + '/classes').set(auth(parent)).send({ code })
   assert.equal(join.status, 201, JSON.stringify(join.body))
+  // The teacher approves the seat; the parent then gets a device code.
+  const seat = await classroomStore.findEnrollment(kid.id, code)
+  await classroomStore.setEnrollmentStatus(seat.id, 'active')
+  join.body.linkCode = (await request(app).post('/api/classroom/parents/kids/' + kid.id + '/classes/' + code + '/link-code').set(auth(parent))).body.linkCode
   await appConfigStore.set('classroom.studentPhotos', true)
   const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#c33' } }).png().toBuffer()
   const put = await request(app).put('/api/classroom/parents/kids/' + kid.id + '/photo').set(auth(parent)).set('content-type', 'image/png').set('x-photo-consent', 'yes').send(png)

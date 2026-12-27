@@ -13,7 +13,7 @@ import { practiceStore } from './practiceStore.js'
 import { photoStore } from './photoStore.js'
 import { photoStorage, newPhotoKey } from './photoStorage.js'
 
-export const PHOTO_CONSENT_VERSION = '2026-12-photo-1'
+export const PHOTO_CONSENT_VERSION = '2026-12-photo-2'
 
 /** Photos exist only while the classroom AND student photos are on. */
 export async function studentPhotosOn() {
@@ -57,6 +57,7 @@ export async function readPhoto(rec) {
 /** Is this teacher the teacher of a class the child is enrolled in? */
 export async function teacherSeesChild(teacherId, childId) {
   for (const e of await classroomStore.listEnrollmentsForChild(childId)) {
+    if (e.status !== 'active') continue // a seat the teacher has not approved
     const cls = await practiceStore.findClass(e.classCode)
     if (cls && cls.teacherId === String(teacherId)) return true
   }
@@ -68,7 +69,7 @@ export async function childIdsByStudent(studentIds) {
   const out = new Map()
   for (const sid of studentIds) {
     const e = await classroomStore.findEnrollmentByStudent(sid)
-    if (e) out.set(String(sid), e.childId)
+    if (e && e.status === 'active') out.set(String(sid), e.childId)
   }
   return out
 }

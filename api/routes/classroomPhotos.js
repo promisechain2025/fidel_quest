@@ -122,7 +122,7 @@ router.get('/classes/:code/students/:studentId/photo', requireAuth, photoLimit, 
     const student = await practiceStore.findStudent(studentId)
     if (!student || student.classCode !== cls.code) return res.status(404).json({ error: 'Student not found' })
     const enrollment = await classroomStore.findEnrollmentByStudent(student.id)
-    const rec = enrollment ? await photoStore.find(enrollment.childId) : null
+    const rec = enrollment && enrollment.status === 'active' ? await photoStore.find(enrollment.childId) : null
     const buf = await readPhoto(rec)
     if (!buf) return res.status(404).json({ error: 'No photo' })
     sendPhoto(res, buf, rec.contentType)
