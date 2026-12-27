@@ -32,12 +32,20 @@ eGeez is a Ge'ez/Amharic fidel learning app for kids. The classroom adds, for an
 - **Ratings, reviews and testimonials**, plus a public class catalog.
 - **Hosting target:** AWS us-east-1, the Express API in `api/` on Lambda behind the existing CloudFront at `easygeez.com/api/*`, MongoDB Atlas on AWS. Creating these resources needs Yosief's GO; this guide only prepares the code.
 
-### App and website content split (decided Dec 26, 2026)
+### App and website content split (decided Dec 26, 2026; updated Dec 27, 2026)
 
-- **The app = kids' learning only**: lessons, games, stories, the child's own progress, and for class kids, today's class and the Join button.
-- **The website (`website/`, easygeez.com) = the parent and academy side**: what eGeez is, catalog, teacher profiles, reviews, enrolling and tuition payment, a parent dashboard with each child's profile and progress, and a teacher dashboard for classes and assignments.
-- **`/app` stays for Chromebooks** but is only linked from the website.
-- **Remove overlap**: the website progress-report page (`/progress`) should not duplicate the app's Grown-ups report.
+Keep the app and the website from duplicating each other. Every milestone below follows this split; if a milestone's file list puts a parent or teacher screen in the app, the split wins.
+
+- **The eGeez app is a standalone kids' learning app, and it stays that way.** Lessons, games, stories and the child's own progress, sold once on the App Store and Google Play, with no accounts, classes or payments needed. The app's existing device profiles ("Who is playing?"), the Grown-ups progress report and the teacher's class-code sharing stay as they are. Parent and teacher management never lives in the app.
+- **eGeez Academy is the website product (`website/` folder, easygeez.com).** What eGeez is, the class catalog, teacher profiles, reviews, enrolling and tuition payment, a **parent dashboard** with each child's profile, progress, classes, schedule and class link, and a **teacher dashboard** for classes and assignments.
+- **The link between them is optional and parent opt-in.** In the app it lives only in Grown-ups (behind the grown-up gate), labelled "Connect to eGeez Academy (optional)", with one line saying the app works fully without it, and a clear "Disconnect from eGeez Academy". A grown-up connects a child's profile with the one-time code from the parent dashboard. Once connected:
+  - the kid sees **today's class** on the home screen (Join stays behind the grown-up gate);
+  - in a later milestone (Milestone 5), the kid also sees the **assigned homework** and submits it from the app, and practice done in the app can count toward the homework automatically.
+- **Nothing academy-related shows on an unconnected device**: no card, no academy wording, and no request to any `/api/classroom/*` endpoint, even when the build has `VITE_API_URL` and the server has `classroom.enabled` on. Joining with the teacher's class code alone does not count as connected. Tests must keep proving this.
+- **`/app`** (the web build of the app) stays for Chromebooks, but it is linked only from the website.
+- **Remove overlap.** The website progress-report page (`/progress`) must not duplicate the app's Grown-ups report; the parent dashboard is where a parent follows each child's progress.
+- Parent sign-in on the website uses username/email plus password now; leave room for passkey / face sign-in later (Milestone 10).
+- Child profiles are controlled by the parent. Kids never register themselves. Collect minimal child data only (first name or nickname, avatar, age band); no child email or phone (COPPA-minded).
 
 ### What already exists (reuse it)
 
@@ -336,6 +344,8 @@ Meeting resolution order: session override, class default, global default. Valid
 **Goal:** assignments tied to existing eGeez content, offline-safe results, attendance from Join taps.
 
 **Files:** `api/routes/practice.js` (homework), `api/practiceStore.js`, `src/platform/practiceSync.js` (queue with client ids), `src/platform/classroom.js` (seeded assignments), `src/platform/notify.js` (local reminders); NEW `api/routes/attendance.js`; NEW `src/components/classroom/Assignments.jsx`.
+
+**Homework in the app (connected kids only, keep it simple for kids):** tap the homework, do it, done. On a profile a parent connected to eGeez Academy, the home screen shows the assigned homework next to today's class as one big card per item ("Homework: Letter family review, due Saturday"). Tapping it opens the matching eGeez lesson, game or review already in the app; finishing it submits automatically (queued offline, sent once with its `clientId`), and the card turns into "Done". No upload, no typing, no extra submit step. Practice the child does in the app anyway (the same families/content) can count toward the homework automatically. On an unconnected device none of this exists. Not built before this milestone.
 
 **API contracts:**
 

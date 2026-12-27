@@ -2785,9 +2785,10 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
         )}
       </AnimatePresence>
 
-      {/* Class kids only (a grown-up joined this profile to a class, the build
-         has an API and the server has the classroom on): today's class and
-         its gated Join button. Renders nothing for everyone else. */}
+      {/* Only a child whose profile a grown-up connected to eGeez Academy
+         (optional, with the parent's one-time code in Grown-ups), on a build
+         with an API while the server has the classroom on: today's class and
+         its gated Join button. Renders nothing, and asks nothing, otherwise. */}
       <TodayClassCard />
 
       {/* The living Ethiopian calendar shows itself only when it matters: on

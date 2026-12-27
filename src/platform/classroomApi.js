@@ -1,12 +1,17 @@
 /* ============================================================================
    CLASSROOM API — the class kid's "today's class" data (child side)
    ----------------------------------------------------------------------------
+   The eGeez app is a standalone kids' learning app. eGeez Academy is the
+   website product. Connecting the two is OPTIONAL and a parent's choice.
+
    Opt-in and off by default. Nothing here touches the network unless ALL of:
      1. the build has VITE_API_URL,
-     2. this child's profile is joined to a class (fq.classSync.v1 holds the
-        student token a grown-up set up), and
+     2. a grown-up connected THIS child's profile to eGeez Academy with the
+        parent's one-time code (fq.academyLink.v1 holds the token that code
+        gave; the teacher's class code alone never counts), and
      3. the server says classroom.enabled.
-   Every other user of the app gets no request and no change.
+   Every other user of the app gets no request and no change. An unconnected
+   profile does not even ask for the classroom flag.
 
    What arrives: the child's first name, the class name, the next class time
    and - only while Join is open - the meeting link. The link is never
@@ -16,11 +21,17 @@
    fq.classroomCfg.v1 = {enabled, hosts, at}     device-wide flag + allowed class-link hosts
    fq.classToday.v1   = {code, at, offset, data} this child's last answer,
                         for the offline card (data has NO join link)
+   fq.academyLink.v1  = {token, previous}       this child is connected to
+                        eGeez Academy; token = the seat token the parent code
+                        gave, previous = the class-code sharing record (and
+                        daily goal) from before, put back on disconnect
    ========================================================================== */
-import { apiBase, loadSync, saveLinkedSync } from './practiceSync'
+import { apiBase, loadSync, saveLinkedSync, leaveSync, SYNC_KEY } from './practiceSync'
+import { loadPractice, setPracticeGoal } from './practice'
 
 export const CFG_KEY = 'fq.classroomCfg.v1'
 export const TODAY_KEY = 'fq.classToday.v1'
+export const ACADEMY_KEY = 'fq.academyLink.v1'
 const CFG_TTL_MS = 10 * 60 * 1000
 
 const readJson = (key) => {
@@ -53,6 +64,37 @@ export async function classroomEnabled({ fetchImpl = globalThis.fetch, base = ap
 /** Hosts the server accepts for a class link (from the last config answer).
     Empty when unknown - and then no link is opened at all. */
 export const allowedMeetingHosts = () => cleanHosts(readJson(CFG_KEY)?.hosts)
+
+/** Did a grown-up connect THIS child's profile to eGeez Academy with the
+    parent's one-time code? True only while the seat token that code gave is
+    still the profile's class-sync token: joining with the teacher's class
+    code, or "Stop sharing", ends the connection by itself. Reads storage
+    only - never the network. */
+export function academyConnected() {
+  const link = readJson(ACADEMY_KEY)
+  const sync = loadSync()
+  return Boolean(link && typeof link.token === 'string' && link.token && sync && sync.token === link.token)
+}
+
+/** Disconnect this child's profile from eGeez Academy (Grown-ups only).
+    The class card and every academy request stop. If the profile shared
+    with a class through the teacher's class code before connecting, that
+    sharing (and its daily goal) comes back; otherwise the seat the parent
+    code set up is removed. Local only - no request. */
+export function disconnectAcademy() {
+  const link = readJson(ACADEMY_KEY)
+  const wasConnected = academyConnected()
+  try { localStorage.removeItem(ACADEMY_KEY) } catch { /* ignore */ }
+  try { localStorage.removeItem(TODAY_KEY) } catch { /* ignore */ }
+  if (!wasConnected) return
+  const prev = link?.previous
+  if (prev && typeof prev.sync === 'string' && prev.sync) {
+    try { localStorage.setItem(SYNC_KEY, prev.sync) } catch { /* ignore */ }
+    if (Number.isFinite(prev.goal)) setPracticeGoal(prev.goal)
+  } else {
+    leaveSync()
+  }
+}
 
 const isIso = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s))
 const text = (s, max) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim() : '')
@@ -95,7 +137,8 @@ export function cleanToday(body) {
     follows the server even when the device clock is wrong. */
 export async function fetchToday({ fetchImpl = globalThis.fetch, base = apiBase(), now = Date.now() } = {}) {
   const sync = loadSync()
-  if (!sync || !base || !fetchImpl) return { status: 'none' }
+  // Only a profile a parent connected to eGeez Academy asks for its class.
+  if (!sync || !base || !fetchImpl || !academyConnected()) return { status: 'none' }
   const cached = readJson(TODAY_KEY)
   const mine = cached && cached.code === sync.code ? cached : null
   const fallback = (status) => ({ status, today: mine ? cleanToday(mine.data) : null, offset: mine?.offset || 0, at: mine?.at || null })
@@ -152,8 +195,17 @@ export async function linkKidDevice(code, { fetchImpl = globalThis.fetch, base =
     if (res.status === 404 || res.status === 410) return { ok: false, error: 'bad-code' }
     if (res.status === 429) return { ok: false, error: 'slow-down' }
     if (!res.ok || !body.token) return { ok: false, error: 'server' }
+    // Remember what was there before (a teacher's class-code sharing, or an
+    // earlier academy seat's own "before"), so disconnect can put it back.
+    const earlier = readJson(ACADEMY_KEY)
+    const before = academyConnected()
+      ? (earlier.previous ?? null)
+      : (loadSync() ? { sync: localStorage.getItem(SYNC_KEY), goal: loadPractice().goal || 0 } : null)
     const saved = saveLinkedSync({ code: body.classCode, name: body.kid?.name, token: body.token, className: body.className, goalMin: body.goalMin })
-    return saved ? { ok: true } : { ok: false, error: 'server' }
+    if (!saved) return { ok: false, error: 'server' }
+    writeJson(ACADEMY_KEY, { token: body.token, previous: before })
+    try { localStorage.removeItem(TODAY_KEY) } catch { /* ignore */ }
+    return { ok: true }
   } catch {
     return { ok: false, error: 'offline' }
   }

@@ -3,13 +3,15 @@
    window on the server clock; offline fallback that never carries a link;
    and connecting a device with the parent's one-time code. */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { allowedMeetingHosts, classroomEnabled, fetchToday, joinState, cleanToday, safeJoinUrl, linkKidDevice, normalizeLinkCode, localStamp, CFG_KEY, TODAY_KEY } from './classroomApi'
+import { academyConnected, disconnectAcademy, allowedMeetingHosts, classroomEnabled, fetchToday, joinState, cleanToday, safeJoinUrl, linkKidDevice, normalizeLinkCode, localStamp, CFG_KEY, TODAY_KEY, ACADEMY_KEY } from './classroomApi'
 import { SYNC_KEY, loadSync } from './practiceSync'
 import { loadPractice } from './practice'
 
 const BASE = 'http://api.test'
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
 const joined = () => localStorage.setItem(SYNC_KEY, JSON.stringify({ code: 'AB12CD', name: 'Demo Kid A', token: 'tok-1', pending: [], lastSyncAt: null }))
+// A grown-up connected this profile to eGeez Academy with the parent's one-time code.
+const connected = () => { joined(); localStorage.setItem('fq.academyLink.v1', JSON.stringify({ token: 'tok-1', previous: null })) }
 const T0 = Date.parse('2027-01-09T16:40:00Z')
 const answer = (extra = {}) => ({
   kid: { name: 'Demo Kid A', avatar: 'anbessa' }, class: { name: 'DEMO Saturday Beginners' },
@@ -67,13 +69,13 @@ describe('fetchToday', () => {
   it('makes no request for a child who is not in a class', async () => {
     const fetchImpl = vi.fn()
     expect(await fetchToday({ fetchImpl, base: BASE })).toEqual({ status: 'none' })
-    joined()
+    connected()
     expect(await fetchToday({ fetchImpl, base: '' })).toEqual({ status: 'none' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('sends the student token and returns the cleaned answer with the clock offset', async () => {
-    joined()
+    connected()
     const fetchImpl = vi.fn().mockResolvedValue(json(200, answer()))
     const r = await fetchToday({ fetchImpl, base: BASE, now: T0 - 90000 }) // device clock 90 s behind
     expect(fetchImpl).toHaveBeenCalledWith(`${BASE}/api/classroom/me/today`, { headers: { authorization: 'Student tok-1' } })
@@ -83,7 +85,7 @@ describe('fetchToday', () => {
   })
 
   it('offline shows the last saved class - and the saved copy never has the link', async () => {
-    joined()
+    connected()
     allowHosts()
     const live = answer({ serverNow: '2027-01-09T17:05:00Z', meeting: { ...answer().meeting, joinUrl: 'https://meet.google.com/demo-fake-link' } })
     const ok = await fetchToday({ fetchImpl: vi.fn().mockResolvedValue(json(200, live)), base: BASE, now: T0 })
@@ -100,7 +102,7 @@ describe('fetchToday', () => {
   })
 
   it('offline with nothing saved, or a cache from another class, has no class to show', async () => {
-    joined()
+    connected()
     const down = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await fetchToday({ fetchImpl: down, base: BASE })).toEqual({ status: 'offline', today: null, offset: 0, at: null })
     localStorage.setItem(TODAY_KEY, JSON.stringify({ code: 'ZZ99ZZ', at: 1, offset: 0, data: answer() }))
@@ -109,7 +111,7 @@ describe('fetchToday', () => {
 
   it('a removed seat, a removed class or a switched-off classroom hides the card and drops the cache', async () => {
     for (const status of [401, 410, 404]) {
-      joined()
+      connected()
       localStorage.setItem(TODAY_KEY, JSON.stringify({ code: 'AB12CD', at: 1, offset: 0, data: answer() }))
       expect(await fetchToday({ fetchImpl: vi.fn().mockResolvedValue(json(status, {})), base: BASE })).toEqual({ status: 'none' })
       expect(localStorage.getItem(TODAY_KEY)).toBe(null)
@@ -117,7 +119,7 @@ describe('fetchToday', () => {
   })
 
   it('a malformed answer is an error, not a crash', async () => {
-    joined()
+    connected()
     const bad = { ok: true, status: 200, json: async () => { throw new Error('not json') } }
     expect((await fetchToday({ fetchImpl: vi.fn().mockResolvedValue(bad), base: BASE })).status).toBe('error')
   })
@@ -203,5 +205,52 @@ describe('linkKidDevice', () => {
     expect(await tryWith(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))).toEqual({ ok: false, error: 'offline' })
     expect(await linkKidDevice('ABCDE-FGHJK', { fetchImpl: vi.fn(), base: '' })).toEqual({ ok: false, error: 'offline' })
     expect(loadSync()).toBe(null)
+  })
+})
+
+describe('optional eGeez Academy connection', () => {
+  const linked = { token: 'tok-new', classCode: 'AB12CD', className: 'DEMO Saturday Beginners', goalMin: 20, kid: { name: 'Demo Kid A', avatar: 'anbessa' } }
+
+  it('a profile joined only with the teacher class code is not connected, and fetchToday asks nothing', async () => {
+    joined()
+    expect(academyConnected()).toBe(false)
+    const fetchImpl = vi.fn()
+    expect(await fetchToday({ fetchImpl, base: BASE })).toEqual({ status: 'none' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('the parent code connects; disconnect removes the seat it set up', async () => {
+    expect(academyConnected()).toBe(false)
+    expect(await linkKidDevice('ABCDE-FGHJK', { fetchImpl: vi.fn().mockResolvedValue(json(201, linked)), base: BASE })).toEqual({ ok: true })
+    expect(academyConnected()).toBe(true)
+    localStorage.setItem(TODAY_KEY, JSON.stringify({ code: 'AB12CD', at: 1, offset: 0, data: {} }))
+    disconnectAcademy()
+    expect(academyConnected()).toBe(false)
+    expect(loadSync()).toBe(null)
+    expect(localStorage.getItem(TODAY_KEY)).toBe(null)
+    expect(localStorage.getItem(ACADEMY_KEY)).toBe(null)
+  })
+
+  it('disconnect puts back the teacher class-code sharing and goal from before connecting', async () => {
+    const old = JSON.stringify({ code: 'OLD123', name: 'Kid', token: 'tok-old', pending: ['2027-01-08'], lastSyncAt: null })
+    localStorage.setItem(SYNC_KEY, old)
+    const { setPracticeGoal } = await import('./practice')
+    setPracticeGoal(10)
+    await linkKidDevice('ABCDE-FGHJK', { fetchImpl: vi.fn().mockResolvedValue(json(201, linked)), base: BASE })
+    expect(academyConnected()).toBe(true)
+    expect(loadPractice().goal).toBe(20)
+    disconnectAcademy()
+    expect(localStorage.getItem(SYNC_KEY)).toBe(old)
+    expect(loadPractice().goal).toBe(10)
+    expect(academyConnected()).toBe(false)
+  })
+
+  it('joining with the teacher class code, or stopping sharing, ends the academy connection', async () => {
+    await linkKidDevice('ABCDE-FGHJK', { fetchImpl: vi.fn().mockResolvedValue(json(201, linked)), base: BASE })
+    expect(academyConnected()).toBe(true)
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ code: 'NEW999', name: 'Kid', token: 'tok-teacher', pending: [], lastSyncAt: null }))
+    expect(academyConnected()).toBe(false)
+    localStorage.removeItem(SYNC_KEY)
+    expect(academyConnected()).toBe(false)
   })
 })

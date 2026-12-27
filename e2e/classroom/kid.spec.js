@@ -2,7 +2,7 @@
    screen of a child a grown-up connected to a class, and its Join button
    behind the parental gate. */
 import { test, expect } from '@playwright/test'
-import { APP, MEET_URL, appAtHome, linkDemoKidDevice, newDeviceCode, passParentalGate, setOnlySession, shot } from './helpers.js'
+import { APP, MEET_URL, appAtHome, demoClassCode, linkDemoKidDevice, newDeviceCode, passParentalGate, setOnlySession, shot } from './helpers.js'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -154,42 +154,107 @@ test('loading, no class, no link, error and offline states', async ({ page, cont
   await expect(card.getByTestId('today-class-join')).toBeVisible()
 })
 
-test('Grown-Ups > Practice report: connect the profile with the parent code', async ({ page, context, request }) => {
-  await appAtHome(context)
-  await page.goto(APP)
+async function openGrownUpsReport(page) {
   await page.getByRole('button', { name: 'Open backpack' }).click()
   await page.getByRole('button', { name: 'Parents' }).click()
   await passParentalGate(page)
   await page.getByTestId('open-practice-report').click()
+}
 
-  const box = page.getByTestId('kid-link')
+const academyRequests = (page) => {
+  const asked = []
+  page.on('request', (r) => { if (r.url().includes('/api/classroom/')) asked.push(r.url()) })
+  return asked
+}
+
+test('unconnected, classroom on: the home screen has nothing academy-related and asks the academy nothing', async ({ page, context }) => {
+  await appAtHome(context)
+  const asked = academyRequests(page)
+  await page.goto(APP)
+  await expect(page.getByRole('button', { name: 'Open backpack' })).toBeVisible()
+  await page.waitForTimeout(1200)
+  await expect(page.getByTestId('today-class')).toHaveCount(0)
+  expect(await page.locator('body').innerText()).not.toMatch(/academy/i)
+  expect(asked).toEqual([])
+  await shot(page, 'app-14-home-unconnected-flag-on')
+})
+
+test('joined with the teacher class code only, classroom on: still no class card and no academy request', async ({ page, context, request }) => {
+  const { code } = await demoClassCode(request)
+  await appAtHome(context)
+  await context.addInitScript((c) => {
+    if (!localStorage.getItem('fq.classSync.v1')) localStorage.setItem('fq.classSync.v1', JSON.stringify({ code: c, name: 'Demo Kid A', token: 'class-code-only-token', pending: [], lastSyncAt: null }))
+  }, code)
+  const asked = academyRequests(page)
+  await page.goto(APP)
+  await expect(page.getByRole('button', { name: 'Open backpack' })).toBeVisible()
+  await page.waitForTimeout(1200)
+  await expect(page.getByTestId('today-class')).toHaveCount(0)
+  expect(asked).toEqual([])
+})
+
+test('Grown-Ups > Practice report: optional connect to eGeez Academy, and disconnect', async ({ page, context, request }) => {
+  await setOnlySession(request, { startInMin: -5 })
+  await appAtHome(context)
+  const asked = academyRequests(page)
+  await page.goto(APP)
+  await openGrownUpsReport(page)
+
+  // Unconnected: the optional entry, with the line that the app works fully without it.
+  const box = page.getByTestId('academy-connect')
   await box.scrollIntoViewIfNeeded()
-  await expect(box).toContainText('Set up by a parent on easygeez.com?')
-  await shot(page, 'app-11-parent-code-empty')
+  await expect(box).toContainText('Connect to eGeez Academy (optional)')
+  await expect(box).toContainText('The app works fully without this.')
+  await expect(page.getByPlaceholder('Class code')).toBeVisible() // the teacher's class-code sharing is unchanged
+  await page.waitForTimeout(500)
+  expect(asked).toEqual([])
+  await shot(page, 'app-11-academy-unconnected-grownups')
+
+  // Connect: the code box.
+  await box.getByRole('button', { name: 'Connect to eGeez Academy' }).click()
+  const form = page.getByTestId('kid-link')
+  await form.scrollIntoViewIfNeeded()
+  await shot(page, 'app-12-academy-connect-code')
 
   // A wrong code is explained and nothing is connected.
-  await box.getByLabel('Code from the parent dashboard').fill('ZZZZZ-ZZZZZ')
-  await box.getByRole('button', { name: 'Connect this device' }).click()
-  await expect(box.getByRole('alert')).toContainText('That code did not work. Codes work once and for 7 days.')
-  await box.scrollIntoViewIfNeeded()
-  await shot(page, 'app-12-parent-code-wrong')
+  await form.getByLabel('Code from the parent dashboard').fill('ZZZZZ-ZZZZZ')
+  await form.getByRole('button', { name: 'Connect', exact: true }).click()
+  await expect(form.getByRole('alert')).toContainText('That code did not work. Codes work once and for 7 days.')
+  await form.scrollIntoViewIfNeeded()
+  await shot(page, 'app-13-academy-connect-wrong-code')
 
   // The real one-time code from the parent dashboard connects the profile.
   const { linkCode, classCode } = await newDeviceCode(request)
-  await box.getByLabel('Code from the parent dashboard').fill(linkCode)
-  await box.getByRole('button', { name: 'Connect this device' }).click()
+  await form.getByLabel('Code from the parent dashboard').fill(linkCode)
+  await form.getByRole('button', { name: 'Connect', exact: true }).click()
+  const done = page.getByTestId('academy-connected')
+  await expect(done).toContainText('Connected to eGeez Academy')
   await expect(page.getByText(`Sharing daily practice as Demo Kid A with class ${classCode}.`)).toBeVisible()
-  // The box stays, and now explains what typing another code would do.
-  await expect(page.getByTestId('kid-link-switch')).toContainText('do not need to stop sharing first')
-  await page.getByText(`Sharing daily practice as Demo Kid A with class ${classCode}.`).scrollIntoViewIfNeeded()
-  await shot(page, 'app-13-parent-code-connected')
-
-  // A code works once.
-  await page.getByTestId('kid-link').getByLabel('Code from the parent dashboard').fill(linkCode)
-  await page.getByTestId('kid-link').getByRole('button', { name: 'Connect this device' }).click()
-  await expect(page.getByTestId('kid-link').getByRole('alert')).toContainText('That code did not work.')
+  await box.scrollIntoViewIfNeeded()
+  await shot(page, 'app-15-academy-connected')
 
   // Back home, this child now has the class card.
   await page.goto(APP)
   await expect(page.getByTestId('today-class')).toContainText('DEMO Saturday Beginners')
+  await shot(page, 'app-16-home-connected')
+
+  // Disconnect, from the same Grown-ups screen.
+  await openGrownUpsReport(page)
+  await page.getByRole('button', { name: 'Disconnect from eGeez Academy' }).scrollIntoViewIfNeeded()
+  await page.getByTestId('academy-connect').scrollIntoViewIfNeeded()
+  await shot(page, 'app-17-academy-disconnect-before')
+  await page.getByRole('button', { name: 'Disconnect from eGeez Academy' }).click()
+  await expect(page.getByTestId('academy-connected')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Connect to eGeez Academy' })).toBeVisible()
+  await page.getByTestId('academy-connect').scrollIntoViewIfNeeded()
+  await shot(page, 'app-18-academy-disconnected')
+
+  // Home is back to the plain kids' app: no card.
+  const after = academyRequests(page)
+  await page.goto(APP)
+  await expect(page.getByRole('button', { name: 'Open backpack' })).toBeVisible()
+  await page.waitForTimeout(1200)
+  await expect(page.getByTestId('today-class')).toHaveCount(0)
+  expect(after).toEqual([])
+  await shot(page, 'app-19-home-after-disconnect')
 })

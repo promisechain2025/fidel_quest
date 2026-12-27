@@ -79,7 +79,19 @@ Retake with `E2E_SHOTS=docs/pr-classroom-m1-screenshots npm run e2e:classroom`.
 
 ![Wrong class code](web-10-join-class-wrong-code.jpg)
 
-## App: today's class card
+## App: home screen, not connected (classroom on)
+
+The eGeez app is a standalone kids' learning app. With the classroom switched on and the build pointed at the API, a profile no parent connected to eGeez Academy sees the home screen exactly as on main: no class card, no academy wording, no request to `/api/classroom/*`.
+
+### Home, not connected, classroom on
+
+![Home, not connected](app-14-home-unconnected-flag-on.jpg)
+
+### Home, after disconnecting
+
+![Home after disconnect](app-19-home-after-disconnect.jpg)
+
+## App: today's class card (only for a profile a parent connected to eGeez Academy)
 
 ### Join open
 
@@ -121,16 +133,34 @@ Retake with `E2E_SHOTS=docs/pr-classroom-m1-screenshots npm run e2e:classroom`.
 
 ![Error](app-09-today-class-error.jpg)
 
-## App: Grown-Ups > Practice report, parent code entry
+### Home, connected
 
-### Empty
+![Home, connected](app-16-home-connected.jpg)
 
-![Empty](app-11-parent-code-empty.jpg)
+## App: Grown-Ups > Practice report, optional connection to eGeez Academy
+
+Behind the grown-up gate. Labelled "Connect to eGeez Academy (optional)", with one line saying the app works fully without it. Nothing is asked of the academy until a grown-up presses Connect. The teacher's class-code sharing above it is unchanged.
+
+### Not connected
+
+![Not connected](app-11-academy-unconnected-grownups.jpg)
+
+### Connect: the code box
+
+![Connect](app-12-academy-connect-code.jpg)
 
 ### Wrong code
 
-![Wrong code](app-12-parent-code-wrong.jpg)
+![Wrong code](app-13-academy-connect-wrong-code.jpg)
 
-### Connected
+### Connected, with Disconnect
 
-![Connected](app-13-parent-code-connected.jpg)
+![Connected](app-15-academy-connected.jpg)
+
+### Disconnect
+
+![Disconnect](app-17-academy-disconnect-before.jpg)
+
+### After disconnecting
+
+![After disconnecting](app-18-academy-disconnected.jpg)

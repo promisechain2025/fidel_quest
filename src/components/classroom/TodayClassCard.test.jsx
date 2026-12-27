@@ -33,6 +33,8 @@ function mockApi() {
   })
 }
 const joined = () => localStorage.setItem(SYNC_KEY, JSON.stringify({ code: 'AB12CD', name: 'Demo Kid A', token: 'tok-1', pending: [], lastSyncAt: null }))
+// A grown-up connected this profile to eGeez Academy with the parent's one-time code.
+const connected = () => { joined(); localStorage.setItem('fq.academyLink.v1', JSON.stringify({ token: 'tok-1', previous: null })) }
 const clockNow = () => NOW
 const mount = (props = {}) => render(<TodayClassCard now={clockNow} {...props} />)
 
@@ -48,7 +50,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 describe('hidden unless everything is on', () => {
   it('no API in the build: renders nothing and makes no request', async () => {
     vi.stubEnv('VITE_API_URL', '')
-    joined()
+    connected()
     const { container } = mount()
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
@@ -64,7 +66,7 @@ describe('hidden unless everything is on', () => {
 
   it('server flag off: renders nothing and never asks for the class', async () => {
     config = { classroomEnabled: false }
-    joined()
+    connected()
     const { container } = mount()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1))
     await new Promise((r) => setTimeout(r, 20))
@@ -72,9 +74,26 @@ describe('hidden unless everything is on', () => {
     expect(globalThis.fetch.mock.calls.map((c) => String(c[0]))).toEqual(['http://api.test/api/classroom/config'])
   })
 
+  it('joined with the teacher class code only, flag on: renders nothing and asks the academy nothing', async () => {
+    joined()
+    const { container } = mount()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(container.innerHTML).toBe('')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('an academy connection for another seat token does not count', async () => {
+    joined()
+    localStorage.setItem('fq.academyLink.v1', JSON.stringify({ token: 'tok-other', previous: null }))
+    const { container } = mount()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(container.innerHTML).toBe('')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
   it('seat removed (401): the card goes away', async () => {
     today = () => json(401, { error: 'Unknown student token' })
-    joined()
+    connected()
     const { container } = mount()
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(container.innerHTML).toBe(''))
@@ -82,7 +101,7 @@ describe('hidden unless everything is on', () => {
 })
 
 describe('states', () => {
-  beforeEach(joined)
+  beforeEach(connected)
 
   it('loading, then the class with the Ethiopian date first and a small Gregorian label', async () => {
     let release
@@ -192,7 +211,7 @@ describe('states', () => {
 
 describe('class link safety', () => {
   it('a link on a host the server does not allow never gets a Join button', async () => {
-    joined()
+    connected()
     today = { ...answer(), meeting: { ...answer().meeting, joinUrl: 'https://example.com/not-a-class' } }
     mount()
     expect(await screen.findByText('Your teacher has not added the class link yet.')).toBeTruthy()
@@ -200,7 +219,7 @@ describe('class link safety', () => {
   })
 
   it('brings itself into view while loading, not only once loaded', async () => {
-    joined()
+    connected()
     const seen = []
     const real = Element.prototype.scrollIntoView
     Element.prototype.scrollIntoView = function scrollIntoView() { seen.push(this.textContent) }
@@ -219,7 +238,7 @@ describe('class link safety', () => {
 
 describe('network manners', () => {
   it('asks once on mount with the default clock - no request loop across re-renders', async () => {
-    joined()
+    connected()
     today = answer({ serverNow: Date.now(), startIn: 0 })
     const { rerender } = render(<TodayClassCard />)
     await screen.findByTestId('today-class')
@@ -231,7 +250,7 @@ describe('network manners', () => {
 })
 
 describe('Join sits behind the parental gate', () => {
-  beforeEach(joined)
+  beforeEach(connected)
 
   async function passGate() {
     // Hold two seconds, then type the number shown in words - the same way
@@ -272,7 +291,7 @@ describe('Join sits behind the parental gate', () => {
 
 describe('kid-safe', () => {
   it('never shows prices, payment, reviews, emails or a raw link in any state', async () => {
-    joined()
+    connected()
     const states = [answer(), answer({ startIn: 120, url: false }), answer({ link: false }), answer({ session: false }), answer({ startIn: -61, url: false })]
     for (const s of states) {
       today = { ...s, price: '$20', tuition: 'due', review: '5 stars', kid: { ...s.kid, email: 'kid@example.com' } }

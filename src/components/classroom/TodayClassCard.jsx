@@ -1,8 +1,10 @@
 /* ============================================================================
    TODAY'S CLASS — the class kid's card on the home screen
    ----------------------------------------------------------------------------
-   Shown only to a child whose profile a grown-up connected to a class, on a
-   build with VITE_API_URL, while the server has the classroom switched on.
+   Shown only to a child whose profile a grown-up connected to eGeez Academy
+   with the parent's one-time code (optional, in Grown-ups), on a build with
+   VITE_API_URL, while the server has the classroom switched on. Joining a
+   class with the teacher's class code alone does not show it.
    Everyone else: this renders nothing and makes no request.
 
    Kid-safe by construction:
@@ -21,8 +23,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CalendarDays, RefreshCw, Video, WifiOff } from 'lucide-react'
 import { t, getLang } from '../../platform/i18n'
 import { formatEthiopic, toEthiopic, formatGregorian } from '../../platform/ethioCalendar'
-import { apiBase, loadSync } from '../../platform/practiceSync'
-import { classroomEnabled, fetchToday, joinState, localStamp } from '../../platform/classroomApi'
+import { apiBase } from '../../platform/practiceSync'
+import { academyConnected, classroomEnabled, fetchToday, joinState, localStamp } from '../../platform/classroomApi'
 import ParentalGate from '../ParentalGate'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
@@ -50,7 +52,7 @@ export default function TodayClassCard({ now = deviceNow, open = openClassLink }
   const alive = useRef(true)
 
   const load = useCallback(async (showSpinner) => {
-    if (!apiBase() || !loadSync()) { setView((v) => (v.phase === 'idle' ? v : { phase: 'idle' })); return }
+    if (!apiBase() || !academyConnected()) { setView((v) => (v.phase === 'idle' ? v : { phase: 'idle' })); return }
     if (showSpinner) setView((v) => (v.phase === 'idle' ? v : { ...v, busy: true }))
     if (!(await classroomEnabled())) { if (alive.current) setView({ phase: 'idle' }); return }
     if (alive.current) setView((v) => (v.phase === 'idle' ? { phase: 'loading' } : v))

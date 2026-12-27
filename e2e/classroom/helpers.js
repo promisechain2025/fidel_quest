@@ -85,7 +85,11 @@ export async function appAtHome(context, sync = null) {
     localStorage.setItem('fq.setup.v1', JSON.stringify({ done: true }))
     localStorage.setItem('fq.onboarded.v1', JSON.stringify({ langpick: true, placeoffer: true }))
     localStorage.setItem('fq.pack', 'am')
-    if (s && !localStorage.getItem('fq.classSync.v1')) localStorage.setItem('fq.classSync.v1', JSON.stringify(s))
+    if (s && !localStorage.getItem('fq.classSync.v1')) {
+      localStorage.setItem('fq.classSync.v1', JSON.stringify(s))
+      // A seat linked with the parent's one-time code: the profile is connected to eGeez Academy.
+      if (!localStorage.getItem('fq.academyLink.v1')) localStorage.setItem('fq.academyLink.v1', JSON.stringify({ token: s.token, previous: null }))
+    }
   }, sync && { code: sync.classCode, name: sync.name, token: sync.token, pending: [], lastSyncAt: null })
 }
 
