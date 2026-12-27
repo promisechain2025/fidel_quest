@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Sparkles, Users, Smartphone, PenLine } from 'lucide-react'
-import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons, detectStore } from '../components.jsx'
+import { Card, CtaButton, Faq, LetterTile, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import { Mixed } from '../ui.jsx'
 import AppGallery from '../components/AppGallery.jsx'
 import { nameToFidel } from '../fidel.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
-import { APP_PRICE, APP_STORE_URL, APP_URL, PLAY_STORE_URL, WEB_TRIAL_SESSIONS } from '../config.js'
+import { APP_PRICE, APP_URL, WEB_TRIAL_SESSIONS } from '../config.js'
 
 const HERO_TILES = ['ሀ', 'ለ', 'መ', 'ሠ', 'ረ', 'ሰ', 'በ', 'ተ']
 
@@ -38,7 +38,7 @@ function NameWidget() {
           <span className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('nwEmpty', 'Their name will appear here, letter by letter.')}</span>
         )}
       </div>
-      <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
+      <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>
         {t('nwNote', 'A friendly approximation - real spelling has rules. In the app, kids learn to write it themselves, stroke by stroke.')}
       </p>
       {name && ok && (
@@ -51,9 +51,6 @@ function NameWidget() {
 }
 
 export default function Home() {
-  // On a phone the main button opens that phone's own store. On a computer
-  // there is nothing to install, so it opens the pricing page and says so.
-  const store = { ios: APP_STORE_URL, android: PLAY_STORE_URL }[detectStore()]
   return (
     <>
       <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." path="/" />
@@ -72,13 +69,11 @@ export default function Home() {
               {t('heroLede2', 'The app that teaches children the fidel: all 231 letters, first words, stories, and games. One-time $12.99, and you can try it free first.')}
             </p>
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
-              {store
-                ? <CtaButton href={store} tone="green">{t('buyCta', 'Get eGeez - $12.99')}</CtaButton>
-                : <CtaButton to="/pricing" >{t('buyCta3', `See what ${APP_PRICE} includes`)}</CtaButton>}
-              <CtaButton href={APP_URL} tone={store ? 'ghost' : 'green'} className={store ? '' : 'order-first'}>{t('tryFree', 'Try it free')}</CtaButton>
+              <CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton>
+              <CtaButton to="/pricing" className="max-sm:!hidden">{t('buyCta3', `See what ${APP_PRICE} includes`)}</CtaButton>
             </div>
             <StoreButtons className="mt-5" />
-            <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
+            <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>{t('heroNote3', `Free: ${WEB_TRIAL_SESSIONS} full sessions in any browser, no account. Then $12.99 once on the App Store and Google Play, with every path and 1 kid profile. No ads, no subscriptions. Works offline. Ages 3-9.`)}</p>
           </Reveal>
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
@@ -103,7 +98,7 @@ export default function Home() {
             ].map(([big, small], i) => (
               <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
                 <div className="text-3xl font-black" style={{ color: 'var(--accent-text)' }}>{big}</div>
-                <div className="mt-1 text-xs font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
+                <div className="mt-1 text-[13px] font-bold leading-snug" style={{ color: 'var(--muted)' }}>{small}</div>
               </div>
             ))}
           </div>
@@ -124,7 +119,7 @@ export default function Home() {
         {/* The whole product rests on a word many visitors do not know - and
             on a brand name that is a pun on it. Say both, once, plainly. */}
         <Reveal>
-          <p className="mb-6 max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+          <p className="mb-6 max-w-3xl leading-relaxed" style={{ color: 'var(--muted)' }}>
             {t('fidelWhat', 'Amharic and Tigrinya are both written in the fidel - the Ge’ez script (say it "GUH-ez"). It is a syllabary, not an alphabet: each of the 33 Amharic letter families has seven forms, one per vowel, which is how 33 letters become 231. That script is where eGeez gets its name.')}
           </p>
         </Reveal>
@@ -135,7 +130,7 @@ export default function Home() {
                 <LetterTile ch="አ" size={46} />
                 <div>
                   <h3 className="display-3">{t('amCard', 'Amharic')} · <span className="geez" lang="am">አማርኛ</span></h3>
-                  <p className="text-xs font-black" style={{ color: 'var(--go-ink)' }}>{t('amStatus', 'Available now')}</p>
+                  <p className="text-[13px] font-black" style={{ color: 'var(--go-ink)' }}>{t('amStatus', 'Available now')}</p>
                 </div>
               </div>
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -149,7 +144,7 @@ export default function Home() {
                 <LetterTile ch="ት" size={46} />
                 <div>
                   <h3 className="display-3">{t('tiCard', 'Tigrinya')} · <span className="geez" lang="ti">ትግርኛ</span></h3>
-                  <p className="text-xs font-black" style={{ color: 'var(--accent-text)' }}>{t('tiStatus', 'Foundations now · full course coming')}</p>
+                  <p className="text-[13px] font-black" style={{ color: 'var(--accent-text)' }}>{t('tiStatus', 'Foundations now · full course coming')}</p>
                 </div>
               </div>
               <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
@@ -173,36 +168,27 @@ export default function Home() {
                 <Icon className="mt-0.5 h-7 w-7 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
                 <div>
                   <h3 className="text-lg font-black md:mt-2">{title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{body}</p>
+                  <p className="mt-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{body}</p>
                 </div>
               </li>
             ))}
           </ul>
-        </Card>
-        <Card wash className="mt-4 md:flex md:items-center md:gap-8">
-          <div className="md:flex-1">
-            <h3 className="display-3">{t('trialT', 'Try it free on the web')}</h3>
-            <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {t('trialB', `Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey in any browser - no account, no card. After that, a grown-up can get the app on a phone. If your teacher gave your class a code, a grown-up can type it there to open the full web app.`)}
-            </p>
-          </div>
-          <CtaButton href={APP_URL} tone="green" className="mt-4 w-full shrink-0 sm:w-auto md:mt-0">{t('tryFree', 'Try it free')}</CtaButton>
         </Card>
       </Section>
 
       {/* Prayer book: ጸሎት ዘዘወትር and ውዳሴ ማርያም with reading marks. */}
       <Section mark="ጸ" eyebrow={t('prayE', 'ጸሎት · ውዳሴ ማርያም')} title={t('prayT', 'Read the prayers of the Church')}>
         <div className="grid items-center gap-6 md:grid-cols-[1fr_1fr]">
-          <Card wash>
-            <p className="geez text-center text-3xl font-black leading-snug" lang="gez">ጸሎት ዘዘወትር<br />ውዳሴ ማርያም</p>
+          <div className="night px-6 pb-8 pt-10">
+            <p className="geez text-center text-3xl font-black leading-snug sm:text-4xl" lang="gez">ጸሎት ዘዘወትር<br />ውዳሴ ማርያም</p>
             <p className="mt-3 text-center text-sm" style={{ color: 'var(--muted)' }}><Mixed lang="gez">{t('prayDays', 'ዘሰኑይ · ዘሠሉስ · ዘረቡዕ · ዘሐሙስ · ዘዓርብ · ዘቀዳሚት · ዘእሁድ')}</Mixed></p>
-          </Card>
+          </div>
           <div className="space-y-3 text-left">
             {[
               t('prayB1', 'The daily prayer and the Praises of Mary for each day of the week, in Ge’ez, page by page.'),
               t('prayB2', 'Traditional reading marks (ተነሽ, ተጣይ, ሰያፍ, ወዳቂ, ተናባቢ) shown above the words, so a child learns how the words are said in church, not just the letters. Tigrinya names (ተለዓሊ, ተዋሓጢ) when learning in Tigrinya.'),
               t('prayB3', 'Read aloud in a church teacher’s own recorded voice, word by word (recordings are still being added).'),
-            ].map((x, i) => <p key={i} className="flex gap-2 text-sm leading-relaxed"><span aria-hidden="true" style={{ color: 'var(--accent-text)' }}>✚</span><span><Mixed>{x}</Mixed></span></p>)}
+            ].map((x, i) => <p key={i} className="flex gap-2 leading-relaxed"><span aria-hidden="true" style={{ color: 'var(--accent-text)' }}>✚</span><span><Mixed>{x}</Mixed></span></p>)}
             <div className="pt-2"><CtaButton to="/teachers" tone="ghost">{t('prayTeach', 'Teaching a church class? See the teachers page')}</CtaButton></div>
           </div>
         </div>
@@ -222,6 +208,8 @@ export default function Home() {
              t('hqA2', 'You choose the pace in the app: one letter family a week is a gentle school year, two a week gets through all 33 Amharic families in about four months, and four a week in about two. Ten minutes a day is the whole ask - the daily warm-up reviews exactly what is starting to fade, so nothing needs cramming.')],
             [t('hqQ3', 'What does it cost?'),
              t('hqA3b', 'eGeez is a one-time $12.99 purchase on the App Store and Google Play: every learning path, the Bible books and 1 kid profile. If more children share the device, a grown-up can add a 2nd child for $4.99 and each child after for $2.49, up to 6 - one-time in-app purchases behind a parental gate. There are no ads and no subscriptions, and nothing inside the app ever asks your child to buy anything.')],
+            [t('hqQ6', 'How does the free trial work?'),
+             t('hqA6', `Tap Try it free. Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey in any browser - no account, no card. After that, a grown-up can get the app on a phone. If your teacher gave your class a code, a grown-up can type it there to open the full web app.`)],
             [t('hqQ4', 'Does my child need to speak Amharic or Tigrinya already?'),
              t('hqA4', 'No. It starts at the sound of a single letter and builds up - first letters, then first words with pictures, then short stories read along with the voice. Children who speak only English at home start at exactly the same place as children who hear Amharic every day.')],
             [t('hqQ5', 'Is it safe to hand my child the phone with this open?'),
@@ -232,14 +220,19 @@ export default function Home() {
 
       <div className="mx-auto max-w-5xl px-5 pb-6 sm:px-6">
         <Reveal>
-          <Card wash className="relative overflow-hidden text-center">
-            <Picture src="/art/kokeb.png" loading="lazy" decoding="async" width={90} height={90} alt="" aria-hidden="true" className="absolute right-6 top-6 hidden w-20 md:block" />
+          <div className="night px-6 pb-10 pt-12 text-center">
+            <div className="mb-4 flex items-end justify-center gap-2" aria-hidden="true">
+              <LetterTile ch="ሀ" size={44} /><LetterTile ch="ለ" size={44} />
+              <Picture src="/art/anbessa-cheer.png" loading="lazy" decoding="async" width={104} height={104} alt="" className="w-[104px]" />
+              <LetterTile ch="መ" size={44} /><LetterTile ch="ሠ" size={44} />
+            </div>
             <h2 className="display-2">{t('readyT', 'The whole journey is in the app')}</h2>
             <p className="mx-auto mt-2 max-w-xl" style={{ color: 'var(--muted)' }}>
               {t('readyB2', 'One-time $12.99. Works offline, with no ads.')}
             </p>
-            <StoreButtons className="mt-5" center />
-          </Card>
+            <div className="mt-6 flex justify-center"><CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton></div>
+            <StoreButtons className="mt-4" center />
+          </div>
         </Reveal>
       </div>
     </>

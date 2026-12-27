@@ -30,7 +30,7 @@ const WHO = [
 
 /* Teacher Mode in the app: no account, everything travels in links. */
 const STEPS = [
-  ['Open Teacher Mode', 'Open easygeez.com/app (or the eGeez app) on your phone, tablet or computer. Go to Grown-ups (hold-and-answer gate) and tap Teacher.'],
+  ['Open Teacher Mode', 'Open easygeez.com/app (or the eGeez app) on your phone, tablet or computer. Open the Backpack, tap Teacher, and answer the grown-up check.'],
   ['Create your class', 'Type your name and a class code you choose, e.g. STMARY1. The class lives on your device - no account and no server needed.'],
   ['Pick your pace', 'Choose letter families per week (2 matches the plan below). The term plan lays out every week with due dates.'],
   ['Unlock the app for your class', 'In “Unlock the web app for this class”, choose 30, 90 or 180 days and make the class unlock code. It rides inside your invite link.'],
@@ -62,8 +62,8 @@ const COMING = [
 
 const FAQ = [
   ['Do students need to buy the app?', API_URL
-    ? 'Not to join. In a browser, a child gets 3 free sessions; after that the family gets the app on a phone, or you open the full web app for the whole class with a class unlock code. You make that code in Teacher Mode in the app (Grown-ups, then Teacher) and send it to your group with the invite link.'
-    : 'For your class, no: the class unlock code opens the full web app (easygeez.com/app) on each student’s browser until it expires. Families who want it on their phone offline can get it from the App Store or Google Play.'],
+    ? 'Not to join. In a browser, a child gets 3 free sessions; after that the family gets the app on a phone, or you open the full web app for the whole class with a class unlock code. You make that code in Teacher Mode in the app (Backpack, then Teacher) and send it to your group with the invite link.'
+    : 'For your class, no: the class unlock code opens the full web app (easygeez.com/app) on each student’s browser until it expires. Families who want it on their phone offline can get it from the App Store or Google Play.', 'buy'],
   ['Does it work for Tigrinya and Amharic?', 'Yes. Teacher Mode, the TV board, homework and the term plan run in both learning packs. The prayer book is Ge’ez; when learning in Tigrinya the marks use the Tigrinya names ተለዓሊ and ተዋሓጢ.'],
   ['Do I need an account?', API_URL
     ? 'Not for Teacher Mode in the app: that class lives on your device and travels in links. The teacher dashboard on the web needs a teacher account, because it keeps your live roster online.'
@@ -105,6 +105,7 @@ function RequestForm() {
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label={t('tcName', 'Your name')}><input required autoComplete="name" className={inputCls} style={inputStyle} value={form.name} onChange={set('name')} /></Field>
         <Field label={t('tcEmail', 'Email')}><input required autoComplete="email" type="email" className={inputCls} style={inputStyle} value={form.email} onChange={set('email')} /></Field>
+        <details className="faq sm:col-span-2"><summary>{t('tcMore', 'Add details about your class (optional)')}</summary><div className="faq-a grid gap-4 sm:grid-cols-2">
         <Field label={t('tcParish', 'Parish / school')}><input autoComplete="organization" className={inputCls} style={inputStyle} value={form.parish} onChange={set('parish')} /></Field>
         <Field label={t('tcCity', 'City and country')}><input className={inputCls} style={inputStyle} value={form.city} onChange={set('city')} /></Field>
         <Field label={t('tcLang', 'Class language')}>
@@ -113,11 +114,12 @@ function RequestForm() {
           </select>
         </Field>
         <Field label={t('tcStudents', 'About how many students?')}><input inputMode="numeric" className={inputCls} style={inputStyle} value={form.students} onChange={set('students')} /></Field>
+        </div></details>
         <div className="sm:col-span-2"><Field label={t('tcMsg', 'Anything we should know?')}><textarea rows={3} className={inputCls} style={inputStyle} value={form.message} onChange={set('message')} /></Field></div>
         {err && <div className="sm:col-span-2"><ErrorNote>{err} You can also write to {CONTACT_EMAIL}.</ErrorNote></div>}
         <div className="sm:col-span-2"><CtaButton type="submit" tone="green" disabled={state === 'busy'}>{t('tcSubmit2', 'Send')}</CtaButton></div>
       </form>
-      {!API_URL && <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>{t('tcMailNote', 'Opens your email app with the details filled in, addressed to')} {CONTACT_EMAIL}.</p>}
+      {!API_URL && <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>{t('tcMailNote', 'Opens your email app with the details filled in, addressed to')} {CONTACT_EMAIL}.</p>}
     </Card>
   )
 }
@@ -128,7 +130,7 @@ function StepList({ steps }) {
       {steps.map(([h, b], i) => (
         <li key={h} className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black" style={{ background: 'var(--tile)', color: 'var(--glyph)', border: '2px solid var(--tile-deep)', boxShadow: '0 3px 0 var(--tile-deep)' }}>{i + 1}</span>
-          <div><h3 className="font-black" style={{ color: 'var(--ink)' }}>{h}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
+          <div><h3 className="font-black" style={{ color: 'var(--ink)' }}>{h}</h3><p className="mt-0.5 leading-relaxed" style={{ color: 'var(--muted)' }}>{b}</p></div>
         </li>
       ))}
     </ol>
@@ -153,7 +155,7 @@ export default function Teachers() {
           <div className="mt-7 grid gap-4 text-left md:grid-cols-2">
             <Card wash className="flex flex-col">
               <h2 className="text-lg font-black">{t('tcWebT', 'Online dashboard')}</h2>
-              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcWebB2', 'See who practiced and who turned in homework, without collecting anything by hand. Needs a teacher account.')}</p>
+              <p className="mt-1 flex-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcWebB2', 'See who practiced and who turned in homework, without collecting anything by hand. Needs a teacher account.')}</p>
               {mine
                 ? <CtaButton to="/classes" tone="green" className="mt-4">{t('tcWebMine', 'Go to my classes')}</CtaButton>
                 : <>
@@ -163,7 +165,7 @@ export default function Teachers() {
             </Card>
             <Card className="flex flex-col">
               <h2 className="text-lg font-black">{t('tcAppT', 'Teacher Mode in the app')}</h2>
-              <p className="mt-1 flex-1 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcAppB2', 'Choose this if you do not want an account. The class travels in links, and families send you their results. Open the app, go to Grown-ups, then tap Teacher.')}</p>
+              <p className="mt-1 flex-1 leading-relaxed" style={{ color: 'var(--muted)' }}>{t('tcAppB2', 'Choose this if you do not want an account. The class travels in links, and families send you their results. In the app, open the Backpack and tap Teacher.')}</p>
               <CtaButton href={APP_URL} className="mt-4">{t('tcAppCta', 'Open the app')}</CtaButton>
             </Card>
           </div>
@@ -173,7 +175,7 @@ export default function Teachers() {
               <CtaButton href={APP_URL} tone="green">{t('tcAppCta', 'Open the app')}</CtaButton>
               <CtaButton href="#request">{t('tcReq2', 'Ask for help')}</CtaButton>
             </div>
-            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('tcAppHint', 'In the app: Grown-ups, then Teacher.')}</p>
+            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('tcAppHint', 'In the app: Backpack, then Teacher.')}</p>
           </>
         )}
         <nav className="mt-5 flex flex-wrap justify-center gap-x-5 text-sm font-bold" aria-label="On this page">
@@ -198,7 +200,7 @@ export default function Teachers() {
 
       <div id="plan" />
       <Section mark="ቀ" eyebrow={t('tcPlanE', 'Curriculum · ትምህርት')} title={t('tcPlanT', 'A ready 17-week plan')}>
-        <p className="mb-4 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+        <p className="mb-4 leading-relaxed" style={{ color: 'var(--muted)' }}>
           <Mixed>{t('tcPlanB2', 'Two letter families a week, with words, reading and prayers alongside: first by ear, then reading ውዳሴ ማርያም with the reading marks.')}</Mixed>
         </p>
         <div className="grid gap-4 md:grid-cols-2">
@@ -239,7 +241,7 @@ export default function Teachers() {
             {WHO.map(([Icon, h, b]) => (
               <li key={h} className="flex gap-3">
                 <Icon className="mt-0.5 h-6 w-6 shrink-0" style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
-                <div><h3 className="font-black">{t(`tcWho_${h}`, h)}</h3><p className="mt-0.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}><Mixed>{b}</Mixed></p></div>
+                <div><h3 className="font-black">{t(`tcWho_${h}`, h)}</h3><p className="mt-0.5 leading-relaxed" style={{ color: 'var(--muted)' }}><Mixed>{b}</Mixed></p></div>
               </li>
             ))}
           </ul>

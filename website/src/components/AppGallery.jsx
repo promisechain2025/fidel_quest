@@ -29,8 +29,9 @@ const SHOTS = [
 export default function AppGallery({ pack = 'am', keys = null, className = '' }) {
   const shots = keys ? SHOTS.filter(([k]) => keys.includes(k)) : SHOTS
   const cols = 'sm:grid-cols-3'
+  const strip = shots.length === 4 // a sideways row on phones: four tall screens would push the page down
   return (
-    <div className={`grid ${shots.length === 4 ? 'grid-cols-2 gap-4 md:grid-cols-4' : `grid-cols-2 gap-4 ${cols}`} ${className}`}>
+    <div {...(strip ? { tabIndex: 0, role: 'group', 'aria-label': t('agLabel', 'Screens from the app') } : {})} className={`grid ${strip ? 'strip gap-4 md:grid-cols-4' : `grid-cols-2 gap-4 ${cols}`} ${className}`}>
       {shots.map(([key, tKey, fallback], i) => {
         const caption = t(tKey, fallback)
         return (
@@ -38,6 +39,8 @@ export default function AppGallery({ pack = 'am', keys = null, className = '' })
             <figure className="m-0">
               <div className="phone phone-sm"><Picture
                 src={`/shots/${pack}-${key}.png`}
+                small={`/shots/${pack}-${key}-sm.webp`}
+                sizes="(max-width: 767px) 44vw, 240px"
                 loading="lazy"
                 decoding="async"
                 width={560}

@@ -13,8 +13,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import * as api from './parentApi.js'
 import { localStamp } from './ethioDate.js'
-import { DualDate, KidAvatar } from './ParentArea.jsx'
-import { Btn, muted, useToggleFocus } from '../ui.jsx'
+import { KidAvatar } from './ParentArea.jsx'
+import { Btn, DualDate, muted, useToggleFocus } from '../ui.jsx'
 import { preparePhotoUpload, TOO_LARGE } from './photoResize.js'
 
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
@@ -123,7 +123,7 @@ export function KidPhotoPanel({ kid, onChanged }) {
   }
 
   return (
-    <div className="mt-3 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="kid-photo-panel">
+    <div className="mt-3 rounded-2xl p-3" style={{ border: '1px dashed var(--field-line)' }} data-testid="kid-photo-panel">
       <p className="flex items-center gap-2 text-sm font-black"><Camera className="h-4 w-4" aria-hidden="true" /> Photo (optional)</p>
       {mode === 'view' && (
         <>

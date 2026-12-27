@@ -54,7 +54,7 @@ export default function Help() {
           ['How do I get a refund?', 'Purchases are made through Apple or Google, so ask for the refund from your App Store or Google Play account.'],
           ...(parents ? [
             ['How do I join my child’s class?', <>There are two ways. If the teacher sent an invite link, open it on your child’s device, type a nickname and tap Join; no account is needed. If you have a class code, sign in on the <A to="/parent">parent page</A>, open your child, and type it under “Join a class”. With the code, the teacher approves your child first, and then you see class times and progress in your account.</>],
-            ['How do I connect my child’s app to the class?', <>Open your child on the <A to="/parent">parent page</A> and tap “Make a new code”. Then in the app go to Backpack, Grown-Ups, Practice report, and type that code.</>],
+            ['How do I connect my child’s app to the class?', <>Open your child on the <A to="/parent">parent page</A> and tap “Make a code”. Then in the app go to Backpack, Parents, Practice report, and type that code.</>],
           ] : []),
           ['What do you know about my child?', <>Learning progress lives on your own device. There are no ads and no chat. If you choose to join a class, the teacher sees the nickname you type and learning results. <A to="/privacy">Read the privacy page</A>.</>],
         ]} />
@@ -63,8 +63,8 @@ export default function Help() {
       <Section title={t('hpTeach', 'For teachers')} mark="መ">
         <Faq items={[
           ['How do I start a class?', API_URL
-            ? <>Sign in or create an account on the <A to="/classes">teacher dashboard</A>, make a class, and share its invite link. Prefer no account? Use Teacher Mode in the app: Grown-ups, then Teacher.</>
-            : <>Open the app, go to Grown-ups, then Teacher. Type your name and a class code you choose, then share the link. <A to="/teachers#how">See all the steps</A>.</>],
+            ? <>Sign in or create an account on the <A to="/classes">teacher dashboard</A>, make a class, and share its invite link. Prefer no account? Use Teacher Mode in the app: Backpack, then Teacher.</>
+            : <>Open the app, go to Backpack, then Teacher. Type your name and a class code you choose, then share the link. <A to="/teachers#how">See all the steps</A>.</>],
           ['Is there a lesson plan?', <>Yes, 17 weeks with letters, words, reading and prayers. <A to="/teachers/guide">See or print the guide</A>.</>],
           ['Can I teach on Zoom or Google Meet?', 'Yes. Open the TV lesson board or the prayer book and share your screen.'],
           ...(API_URL ? [['I did not get the confirmation email.', <>Check your spam folder. Then sign in on the <A to="/classes">teacher dashboard</A> and tap “Send the link again”.</>]] : []),

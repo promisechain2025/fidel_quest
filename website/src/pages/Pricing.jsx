@@ -1,4 +1,4 @@
-import { Check, Ban, UserPlus } from 'lucide-react'
+import { Check, Ban, ShieldCheck, UserPlus } from 'lucide-react'
 import { Card, Faq, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import PricingFree from './PricingFree.jsx'
 import { FREE_PRICING, APP_PRICE, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
@@ -103,7 +103,7 @@ export default function Pricing() {
                 <span className="min-w-0 text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('prOnce', 'one time, on the App Store and Google Play')}</span>
               </div>
               <h3 className="mt-5 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--accent-text)' }}>{t('prIncl', 'Everything included')}</h3>
-              <ul className="mt-3 space-y-3 text-sm leading-relaxed">
+              <ul className="mt-3 space-y-3 leading-relaxed">
                 {INCLUDED.map((s, i) => (
                   <li key={i} className="flex gap-3">
                     <Check className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />
@@ -114,13 +114,13 @@ export default function Pricing() {
               <ul className="mt-5 grid grid-cols-2 gap-2 text-sm font-bold">
                 {NEVER.map((s, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    <Ban className="h-4 w-4 shrink-0" style={{ color: 'var(--muted)' }} aria-hidden="true" />
+                    {s.startsWith('No ') ? <Ban className="h-4 w-4 shrink-0" style={{ color: 'var(--muted)' }} aria-hidden="true" /> : <ShieldCheck className="h-4 w-4 shrink-0" style={{ color: 'var(--go-ink)' }} aria-hidden="true" />}
                     <span>{t(`prM${i}`, s)}</span>
                   </li>
                 ))}
               </ul>
               <StoreButtons className="mt-auto pt-6" center />
-              <p className="mt-3 text-center text-xs" style={{ color: 'var(--muted)' }}>
+              <p className="mt-3 text-center text-[13px]" style={{ color: 'var(--muted)' }}>
                 {t('prStoreNote', 'Paid and refunded through your App Store or Google Play account.')}
               </p>
             </Card>
@@ -137,7 +137,7 @@ export default function Pricing() {
                   <li key={i} className="flex justify-between border-t py-2" style={{ borderColor: 'var(--line)' }}><span>{t(`prKid${i + 2}`, who)}</span><span>{price}</span></li>
                 ))}
               </ul>
-              <p className="mt-4 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+              <p className="mt-4 text-[13px] leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {t('prKidsNote', 'One-time purchases, no subscription. Unlocked in order from the grown-ups area, behind a parental gate, and restorable with Restore purchases. Already bought the Family Pack? All 6 profiles stay unlocked.')}
               </p>
             </Card>
@@ -152,7 +152,7 @@ export default function Pricing() {
             [t('prQ2', 'How many children can use it?'), t('prA2y', 'Up to 6 kids profiles on one device, each with their own journey, streak and closet. The first is included; each extra child is a one-time in-app purchase. A child picks their profile when the app opens.')],
             [t('prQ3', 'Does it work offline?'), t('prA3x', 'Completely. Once it is downloaded, nothing ever needs a connection and there is no account to create.')],
             [t('prQ4', 'Do I pay again on a new phone?'), t('prA4y', 'Not on the same store account: the App Store and Google Play let you download a purchased app again for free, and Restore purchases brings back your extra kids profiles. Each store sells its own copy, so an iPhone and an Android phone are bought separately.')],
-            [t('prQ5', 'Refunds?'), t('prA5x', `Purchases are made through Apple or Google, so refunds follow their policy - request one from your App Store or Google Play account. If something is not working, email ${CONTACT_EMAIL} and we will help.`)],
+            [t('prQ5', 'Refunds?'), t('prA5x', `Purchases are made through Apple or Google, so refunds follow their policy - request one from your App Store or Google Play account. If something is not working, write to us from the Help page and we will help.`)],
           ]} />
         </div>
       </Section>

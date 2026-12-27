@@ -17,19 +17,20 @@
    Needs VITE_API_URL; without it the page says the dashboard is not on.
    ========================================================================== */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, Plus, Trash2, RefreshCw, Users, BookOpen, AlertTriangle, Check, ShieldCheck, ChevronRight } from 'lucide-react'
 import { CtaButton } from '../components.jsx'
-import { BackBtn, Btn, Card, ConfirmBox, CopyBtn, ErrorNote, Field, Loading, PasswordField, Stat, TabPanel, Tabs, ViewHeading, cardStyle, focusField, inputCls, inputStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
+import { BackBtn, BinBtn, Btn, Card, ConfirmBox, CopyBtn, DualDate, ErrorNote, Field, Loading, PasswordField, ShareLink, Stat, TabPanel, Tabs, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
 import { signedIn, login, register, signOut, apiFetch, sessionRole } from '../auth.js'
-import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from '../parent/ethioDate.js'
+import { localStamp, clockLabel, weekdayLabel } from '../parent/ethioDate.js'
 import { classroomEnabled } from '../parent/parentApi.js'
 import { ForgotPassword } from '../parent/ParentAccount.jsx'
 import RoleSwitch from '../parent/RoleSwitch.jsx'
 import { API_URL, APP_URL, CONTACT_EMAIL } from '../config.js'
 import { classInviteUrl, homeworkUrl } from '../classLinks.js'
 import { FAMILY_IDS, familyChar } from '../familyIds.js'
+import { WEEKS } from '../teacherCurriculum.js'
 import Seo from '../Seo.jsx'
 import { RosterPhoto } from '../parent/RosterPhoto.jsx'
 import ClassSchedule, { NextClassBar, nextTime } from './ClassSchedule.jsx'
@@ -70,7 +71,7 @@ function SignIn({ onDone, classroom }) {
       <p className="mt-1 text-sm" style={muted}>{signup ? 'We email you a link to confirm your address before you can create a class.' : 'For teachers and Sunday schools.'}</p>
       <form onSubmit={submit} className="mt-4 grid gap-3">
         {signup && <Field label="Your name (students see it)"><input required autoComplete="name" className={inputCls} style={inputStyle} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
-        <Field label="Email" errId={wrong && 'teacher-err'}><input required type="email" autoComplete="email" className={inputCls} style={inputStyle} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <Field label={signup ? 'Email' : 'Email or username'} errId={wrong && 'teacher-err'}><input required type={signup ? 'email' : 'text'} autoComplete={signup ? 'email' : 'username'} autoCapitalize="none" spellCheck={false} className={inputCls} style={inputStyle} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <PasswordField label={signup ? 'Password (8 or more characters)' : 'Password'} errId={wrong && 'teacher-err'} name="password" required minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         {err && <ErrorNote id="teacher-err">{err}</ErrorNote>}
         <Btn type="submit" tone="go" disabled={busy}>{busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'}</Btn>
@@ -92,9 +93,13 @@ function StatusChip({ h }) {
   return <span className="inline-block rounded-md px-1.5 py-0.5 text-xs font-black" style={{ background: s.bg, color: s.fg, border: '1px solid var(--line)' }}>{s.t}</span>
 }
 
-function HomeworkForm({ code, onMade, onCancel }) {
+/* The site's 17-week plan, as homework: a title and that week's two families. */
+const idOf = (ch) => FAMILY_IDS.find((f) => f[1] === ch)?.[0]
+const weekHomework = (w) => ({ title: `Week ${w.week} · ${w.letters}`, familyIds: w.letters.split(' ').map(idOf).filter(Boolean) })
+
+function HomeworkForm({ code, nextWeek = 1, onMade, onCancel }) {
   const [busy, setBusy] = useState(false)
-  const [f, setF] = useState({ title: '', familyIds: [], count: 10, due: plusDays(7) })
+  const [f, setF] = useState({ ...weekHomework(WEEKS[nextWeek - 1]), count: 10, due: plusDays(7) })
   const [err, setErr] = useState('')
   const toggle = (id) => setF({ ...f, familyIds: f.familyIds.includes(id) ? f.familyIds.filter((x) => x !== id) : [...f.familyIds, id] })
   const submit = async (e) => {
@@ -103,14 +108,20 @@ function HomeworkForm({ code, onMade, onCancel }) {
   }
   return (
     <form onSubmit={submit} className="grid gap-3" aria-label="Set homework">
-      <Field label="Title"><input className={inputCls} style={inputStyle} placeholder="Week 3 · መ ሠ" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+      <Field label="Week of the 17-week plan" hint="Fills in the title and the letters. You can change both.">
+        <select className={inputCls} style={inputStyle} value={WEEKS.find((w) => weekHomework(w).title === f.title)?.week || ''} onChange={(e) => { const w = WEEKS.find((x) => x.week === Number(e.target.value)); setF({ ...f, ...(w ? weekHomework(w) : { title: '', familyIds: [] }) }) }}>
+          <option value="">My own homework</option>
+          {WEEKS.map((w) => <option key={w.week} value={w.week}>Week {w.week}: {w.letters}{w.week === nextWeek ? ' (next)' : ''}</option>)}
+        </select>
+      </Field>
+      <Field label="Title"><input className={inputCls} style={inputStyle} placeholder="Week 3 · ሠ ረ" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
       <fieldset>
         <legend className="mb-1 text-sm font-bold">Letter families</legend>
         <div className="flex flex-wrap gap-1.5">
           {FAMILY_IDS.map(([id, ch]) => (
             <button type="button" key={id} onClick={() => toggle(id)} aria-pressed={f.familyIds.includes(id)} aria-label={`${id}, ${ch}`}
-              className="geez relative h-11 w-11 rounded-lg text-lg font-black" lang="am"
-              style={{ background: f.familyIds.includes(id) ? 'var(--accent)' : 'var(--paper)', color: f.familyIds.includes(id) ? '#241a05' : 'var(--ink)', border: f.familyIds.includes(id) ? '3px solid var(--ink)' : '1px solid var(--field-line)' }}>{ch}{f.familyIds.includes(id) && <Check className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full" style={{ background: 'var(--ink)', color: 'var(--card)' }} strokeWidth={4} aria-hidden="true" />}</button>
+              className={`geez relative h-11 w-11 text-lg font-black ${f.familyIds.includes(id) ? 'lt' : 'rounded-xl'}`} lang="am"
+              style={f.familyIds.includes(id) ? undefined : { background: 'var(--paper)', color: 'var(--ink)', border: '1px solid var(--field-line)' }}>{ch}{f.familyIds.includes(id) && <Check className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full" style={{ background: 'var(--ink)', color: 'var(--card)' }} strokeWidth={4} aria-hidden="true" />}</button>
           ))}
         </div>
       </fieldset>
@@ -126,11 +137,6 @@ function HomeworkForm({ code, onMade, onCancel }) {
       </div>
     </form>
   )
-}
-
-/** A 44 px bin button. The label says exactly what it removes. */
-function BinBtn({ label, onClick }) {
-  return <button type="button" aria-label={label} title={label} onClick={onClick} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--paper)]" style={muted}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
 }
 
 /* ---- Students: who practiced, who turned homework in, who needs help ---- */
@@ -195,14 +201,14 @@ function Students({ cls, data, load, onInvite }) {
           <div className="mt-3 hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left text-sm" data-testid="roster-table">
               <thead><tr style={muted}>
-                <th className="py-2 pr-2">Student</th><th className="pr-2">Last active</th><th className="pr-2">This week</th><th className="pr-2">Accuracy</th>
-                {hw.map((h) => <th key={h.seed} className="pr-2" title={h.title}>{h.title.slice(0, 14)}</th>)}
-                <th className="pr-2">Trouble</th><th><span className="sr-only">Remove</span></th>
+                <th scope="col" className="py-2 pr-2">Student</th><th scope="col" className="pr-2">Last active</th><th scope="col" className="pr-2">This week</th><th scope="col" className="pr-2">Accuracy</th>
+                {hw.map((h) => <th scope="col" key={h.seed} className="max-w-[9rem] break-words pr-2">{h.title}</th>)}
+                <th scope="col" className="pr-2">Trouble</th><th scope="col"><span className="sr-only">Remove</span></th>
               </tr></thead>
               <tbody>
                 {students.map((s) => (
                   <tr key={s.id} style={{ borderTop: '1px solid var(--line)' }}>
-                    <td className="py-2 pr-2 font-black">{data.studentPhotos ? <span className="flex items-center gap-2"><RosterPhoto code={cls.code} student={s} /><span>{s.name}</span></span> : s.name}</td>
+                    <th scope="row" className="py-2 pr-2 font-black">{data.studentPhotos ? <span className="flex items-center gap-2"><RosterPhoto code={cls.code} student={s} /><span>{s.name}</span></span> : s.name}</th>
                     <td className="pr-2">{lastSeen(s.lastActive)}</td>
                     <td className="pr-2">{s.week.activeMin} min{s.week.prayerMin ? <span style={muted}> · ጸሎት {s.week.prayerMin}</span> : null}<div className="text-xs" style={muted}>{s.week.daysMetGoal}/7 days at goal</div></td>
                     <td className="pr-2">{s.week.accuracy == null ? '–' : `${s.week.accuracy}%`}</td>
@@ -239,6 +245,9 @@ const nameList = (names, max = 8) => (names.length > max ? `${names.slice(0, max
 
 function Homework({ cls, teacher, data, load }) {
   const hw = (data.homework || []).map((h, i) => ({ ...h, waiting: data.students.filter((s) => s.homework[i] && s.homework[i].status !== 'done').map((s) => s.name) })).reverse() // newest first
+  // The week after the latest one set from the plan.
+  const lastWeek = Math.max(0, ...hw.map((h) => Number(/^Week (\d+)/.exec(h.title)?.[1] || 0)))
+  const nextWeek = Math.min(WEEKS.length, lastWeek + 1)
   const [adding, setAdding] = useState(false)
   const [ask, setAsk] = useState('')
   const formOpen = adding || !hw.length
@@ -249,7 +258,7 @@ function Homework({ cls, teacher, data, load }) {
       {!hw.length && <p className="mt-1 text-sm" style={muted}>No homework yet. Pick the letters below and every student gets the same questions.</p>}
       <div className="mt-3" ref={addForm}>
         {formOpen
-          ? <HomeworkForm code={cls.code} onMade={() => { setAdding(false); load() }} onCancel={hw.length ? () => setAdding(false) : undefined} />
+          ? <HomeworkForm code={cls.code} nextWeek={nextWeek} onMade={() => { setAdding(false); load() }} onCancel={hw.length ? () => setAdding(false) : undefined} />
           : <Btn ref={addBtn} tone="go" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Set new homework</Btn>}
       </div>
       {hw.length > 0 && (
@@ -258,14 +267,14 @@ function Homework({ cls, teacher, data, load }) {
             <li key={h.seed} className="rounded-xl p-3" style={{ border: '1px solid var(--line)' }}>
               <div className="flex items-center gap-2">
                 <span className="min-w-0 break-words font-black">{h.title}</span>
-                <span className="geez" lang="am">{h.familyIds.map(familyChar).join(' ')}</span>
+                <Tiles letters={h.familyIds.map(familyChar)} />
                 <span className="ml-auto"><BinBtn label={`Delete homework ${h.title}`} onClick={() => setAsk(h.seed)} /></span>
               </div>
-              <div className="text-sm" style={muted}>Due {ethiopicLabel(h.due)} ({gregorianLabel(h.due)}) · <b style={{ color: 'var(--ink)' }}>{h.turnedIn} turned in</b></div>
+              <div className="text-sm" style={muted}>Due <DualDate stamp={h.due} /> · <b style={{ color: 'var(--ink)' }}>{h.turnedIn} turned in</b></div>
               {h.waiting.length > 0 && <div className="text-sm"><b>{h.overdue ? 'Missing' : 'Not yet'}:</b> {nameList(h.waiting)}</div>}
               <div className="mt-2">{ask === h.seed
                 ? <ConfirmBox text={`Delete “${h.title}” and its results?`} yes="Yes, delete" no="Keep homework" onYes={async () => { await apiFetch(`/api/practice/classes/${cls.code}/homework/${h.seed}`, { method: 'DELETE' }); setAsk(''); load() }} onNo={() => setAsk('')} />
-                : <CopyBtn text={homeworkUrl({ code: cls.code, teacher, homework: h })} label="Copy homework link" />}</div>
+                : <ShareLink url={homeworkUrl({ code: cls.code, teacher, homework: h })} text={`${h.title}: homework for ${cls.name}. Open it on your child’s device.`} label="Copy homework link" />}</div>
             </li>
           ))}
         </ul>
@@ -282,14 +291,14 @@ function Invite({ cls, teacher }) {
         <h3 className="flex items-center gap-2 text-lg font-black"><Users className="h-5 w-5" aria-hidden="true" /> Invite students</h3>
         <p className="mt-3 font-bold">Invite link: the quickest way, no account needed</p>
         <p className="mt-1 text-sm" style={muted}>Post it in your class WhatsApp or Telegram group. A grown-up opens it on the child’s device, types a nickname and taps Join. The child is on your roster right away.</p>
-        <div className="mt-3"><CopyBtn tone="go" text={invite} label="Copy invite link" /></div>
+        <div className="mt-3"><ShareLink tone="go" url={invite} text={`Join ${cls.name} on eGeez. Open this on your child’s device, type a nickname and tap Join.`} label="Copy invite link" /></div>
         <p className="mt-5 font-bold">Class code: for parents with an eGeez account</p>
         <p className="mt-1 text-sm" style={muted}>They type it on their child’s page. You approve each child, and the parent sees class times and progress.</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <span className="font-mono text-3xl font-black tracking-widest">{cls.code}</span>
+          <span className="rounded-2xl px-4 py-2 text-3xl font-black tabular-nums tracking-[0.18em]" style={insetStyle}>{cls.code}</span>
           <CopyBtn text={cls.code} label="Copy code" />
         </div>
-        <p className="mt-5 border-t pt-4 text-sm" style={{ ...muted, borderColor: 'var(--line)' }}>In a browser each child gets 3 free sessions, then needs the app. To open the full web app for your class, make a class unlock code in Teacher Mode in the app and post it with the link. <a className="font-bold underline" href="/teachers#faq">How that works</a></p>
+        <p className="mt-5 border-t pt-4 text-sm" style={{ ...muted, borderColor: 'var(--line)' }}>In a browser each child gets 3 free sessions, then needs the app. To open the full web app for your class, make a class unlock code in Teacher Mode in the app and post it with the link. <Link className="font-bold underline" to="/teachers#buy">How that works</Link></p>
       </Card>
       <Card>
         <h3 className="flex items-center gap-2 text-lg font-black"><ShieldCheck className="h-5 w-5" aria-hidden="true" /> What families share with you</h3>
@@ -327,8 +336,8 @@ function ClassRow({ cls, classroom, onOpen }) {
       <span className="lt geez shrink-0" aria-hidden="true" style={{ width: 48, height: 48, fontSize: 24 }}>{familyChar(d.hw?.familyIds?.[0] || FAMILY_IDS[0][0])}</span>
       <span className="min-w-0 flex-1 text-sm">
         <span className="block break-words text-lg font-black">{cls.name}</span>
-        <span className="block" style={muted}>{d.students != null && `${plural(d.students, 'student', 'students')} · `}Class code <span className="font-mono font-black tracking-wider">{cls.code}</span></span>
-        {day && <span className="block"><b>Next class:</b> {weekdayLabel(day)}, {ethiopicLabel(day)} <span className="text-xs" style={muted}>({gregorianLabel(day)})</span> <b className="whitespace-nowrap">{clockLabel(at)}</b> your time</span>}
+        <span className="block" style={muted}>{d.students != null && `${plural(d.students, 'student', 'students')} · `}Class code <span className="font-black tracking-wider">{cls.code}</span></span>
+        {day && <span className="block"><b>Next class:</b> {weekdayLabel(day)}, <DualDate stamp={day} /> <b className="whitespace-nowrap">{clockLabel(at)}</b> your time</span>}
         {d.hw && <span className="block"><b>Latest homework:</b> {d.hw.turnedIn} of {d.students} turned in</span>}
         {d.waiting > 0 && <span className="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-black text-white" style={{ background: 'var(--danger-fill)' }}>{plural(d.waiting, 'child is', 'children are')} waiting for your approval</span>}
       </span>
@@ -344,7 +353,7 @@ function ClassSettings({ cls, onDeleted }) {
     <details className="faq" data-testid="class-settings">
       <summary>Class settings</summary>
       <div className="faq-a">
-        <p>Daily goal: {cls.goalMin} minutes. Class code: <span className="font-mono font-black tracking-wider">{cls.code}</span></p>
+        <p>Daily goal: {cls.goalMin} minutes. Class code: <span className="font-black tracking-wider">{cls.code}</span></p>
         <p className="mt-2">Deleting removes the class with all its students and results.</p>
         <div className="mt-3 grid justify-items-start gap-3">
           <Btn tone="danger" onClick={() => setAsk(true)}><Trash2 className="h-4 w-4" aria-hidden="true" /> Delete class</Btn>
@@ -385,7 +394,7 @@ function ClassView({ cls, teacher, classroom, onBack, onDeleted }) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1"><ViewHeading className="break-words text-2xl font-black sm:text-3xl">{cls.name}</ViewHeading>
           <span className="text-xs" style={muted}>{at ? `Updated ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Updating…'}</span></div>
-          <button type="button" onClick={load} aria-label="Refresh" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ border: '1px solid var(--line)' }}><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" onClick={load} aria-label="Refresh" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ border: '2px solid var(--btn-edge)' }}><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       </div>
       <NextClassBar key={tab === 'schedule' ? 'editing' : 'view'} code={cls.code} onSetUp={() => setTab('schedule')} />
@@ -496,7 +505,7 @@ export default function ClassDashboard() {
   if (!API_URL) {
     return (<div className="mx-auto max-w-xl px-6 pt-10 text-center">{head}
       <h1 className="display-2">Teacher dashboard - coming soon</h1>
-      <p className="lede mt-3" style={muted}>We are getting the online class dashboard ready for parishes and Sunday schools. Until then, Teacher Mode in the app already lets you run a class with links: open the app, go to Grown-ups, then Teacher.</p>
+      <p className="lede mt-3" style={muted}>We are getting the online class dashboard ready for parishes and Sunday schools. Until then, Teacher Mode in the app already lets you run a class with links: open the app, go to Backpack, then Teacher.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3"><CtaButton href={APP_URL} tone="green">Open the app</CtaButton><CtaButton href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Teacher dashboard - tell me when it opens')}`} tone="ghost">Tell me when it opens</CtaButton></div>
     </div>)
   }
@@ -558,7 +567,7 @@ export default function ClassDashboard() {
           <div ref={newForm}>{adding || !classes.length
             ? <NewClass disabled={!me.emailVerified} onCancel={classes.length ? () => setAdding(false) : undefined}
                 onCreated={async (c) => { setAdding(false); await refresh(); setUrlParams({ class: c.code, tab: 'invite' }) }} />
-            : <Btn ref={newBtn} tone="go" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden="true" /> New class</Btn>}</div>
+            : <Btn ref={newBtn} onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden="true" /> New class</Btn>}</div>
         </div>
       )}
     </div>

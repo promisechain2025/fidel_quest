@@ -20,27 +20,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, CalendarDays, ChevronRight, Flame, KeyRound, LogOut, Pencil, Plus, Smartphone, Trash2, Video } from 'lucide-react'
 import { AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, MAX_KID_NAME, MAX_KIDS, validateKid, validateUsername, formatLinkCode, safeHttpsUrl } from './kidForm.js'
-import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
+import { localStamp, clockLabel, weekdayLabel } from './ethioDate.js'
 import * as api from './parentApi.js'
-import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, CopyBtn, ErrorNote, Field, Loading, PasswordField, Stat, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
+import { BackBtn, Btn, btnCls, Card as Panel, ConfirmBox, CopyBtn, DualDate, ErrorNote, Field, Loading, PasswordField, ShareLink, Stat, Tiles, ViewHeading, cardStyle, focusField, inputCls, inputStyle, insetStyle, linkBtnCls, muted, useToggleFocus } from '../ui.jsx'
 import { setUrlParams, useUrlParam } from '../urlView.js'
 import { familyChar } from '../familyIds.js'
+import { homeworkUrl } from '../classLinks.js'
 import { KidPhotoPanel, KidPicture } from './KidPhoto.jsx'
 import { ForgotPassword, VerifyEmailNotice, AccountPanel } from './ParentAccount.jsx'
 
 const OFFLINE_COPY = 'You are offline or the server cannot be reached. Check your connection and try again.'
 const humanError = (err, fallback) => (api.isOffline(err) ? OFFLINE_COPY : err?.message || fallback)
-
-/** Ethiopian date first, Gregorian as the small label. */
-export function DualDate({ stamp, className = '' }) {
-  if (!stamp) return null
-  return (
-    <span className={className} data-testid="dual-date">
-      <span className="font-bold">{ethiopicLabel(stamp)}</span>{' '}
-      <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
-    </span>
-  )
-}
 
 /** The avatar the family picked: the app's own drawings (src/components/
     ProfileAvatar.jsx), saved as small pictures. Anything unknown is Anbessa. */
@@ -245,6 +235,9 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
   const waiting = cls.seat === 'pending'
   const declined = cls.seat === 'declined'
   const joinUrl = waiting || declined ? '' : safeHttpsUrl(cls.next?.meeting?.joinUrl, hosts)
+  // Green only when it is time to join; six days early it opens an empty room.
+  const opens = Date.parse(cls.next?.meeting?.joinOpensAt || '') || Date.parse(s?.startsAt || '') - 15 * 60000
+  const joinSoon = Date.now() >= opens
   const hw = cls.homework || {}
   // Older servers send no total: done + still due + missing is the same number.
   const hwTotal = hw.total ?? (hw.done || 0) + (hw.due || 0) + (hw.missing || 0)
@@ -268,10 +261,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
         {s ? (
           <>
             <p className="mt-1">{weekdayLabel(localStamp(s.startsAt))}, <DualDate stamp={localStamp(s.startsAt)} /></p>
-            <p className="text-sm font-bold tabular-nums">{clockLabel(s.startsAt)} - {clockLabel(s.endsAt)} <span className="font-semibold" style={muted}>(your local time)</span></p>
+            <p className="text-sm font-bold tabular-nums">{clockLabel(s.startsAt)} - {clockLabel(s.endsAt)} <span className="font-semibold" style={muted}>your time</span></p>
             {s.title && <p className="text-sm" style={muted}>{s.title}</p>}
             {joinUrl ? (
-              <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-testid="class-link" className={btnCls('go', 'sm', 'mt-3 px-3')}>
+              <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-testid="class-link" className={btnCls(joinSoon ? 'go' : 'plain', 'sm', 'mt-3 px-3')}>
                 <Video className="h-4 w-4" aria-hidden="true" /> {cls.next.meeting.label ? `Open ${cls.next.meeting.label}` : 'Open the class link'}
               </a>
             ) : (
@@ -288,9 +281,10 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
         <div className="mt-3 rounded-2xl p-3" style={insetStyle} data-testid="homework-todo">
           <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><BookOpen className="h-4 w-4" aria-hidden="true" /> Homework to do</h4>
           <ul className="mt-1 grid gap-1">
-            {hw.todo.map((h) => <li key={h.seed}><b>{h.title}</b> <span className="geez" lang="am">{h.familyIds.map(familyChar).join(' ')}</span> <span className="text-sm">· due <DualDate stamp={h.due} /></span></li>)}
+            {hw.todo.map((h) => <li key={h.seed} className="grid gap-1.5 py-1"><span className="flex flex-wrap items-center gap-2"><b>{h.title}</b> <Tiles letters={h.familyIds.map(familyChar)} /></span> <span className="text-sm">Due <DualDate stamp={h.due} /></span>
+              <ShareLink url={homeworkUrl({ code: cls.code, homework: h })} text={`${h.title}: homework for ${kid.name}`} label="Copy homework link" /></li>)}
           </ul>
-          <p className="mt-1 text-sm" style={muted}>To start, open the homework link from your teacher on {kid.name}&apos;s device.</p>
+          <p className="mt-1 text-sm" style={muted}>Open the link on {kid.name}&apos;s device to start.</p>
         </div>
       )}
 
@@ -306,14 +300,14 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
       {!w.minutes && <p className="mt-2 text-sm" style={muted}>No practice has synced this week. Practice shows here after {kid.name}&apos;s device is connected and online.</p>}
 
       {!waiting && !declined && (
-      <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--line)' }} data-testid="device-box">
+      <div className="mt-4 rounded-2xl p-3" style={{ border: '1px dashed var(--field-line)' }} data-testid="device-box">
         <p className="flex items-center gap-2 text-sm font-black"><Smartphone className="h-4 w-4" aria-hidden="true" /> {cls.deviceLinked ? `${kid.name}'s app is connected` : `Connect ${kid.name}'s app`}</p>
         {freshCode ? (
           <div ref={codeBox} tabIndex={-1} className="view-heading mt-2" role="status">
             <p className="text-sm" style={muted}>One-time code. It works once, for 7 days. We only show it now.</p>
             <p className="mt-1 text-2xl font-black tracking-[0.2em]" data-testid="link-code">{formatLinkCode(freshCode)}</p>
             <div className="mt-2"><CopyBtn text={formatLinkCode(freshCode)} label="Copy code" /></div>
-            <p className="mt-2 text-sm" style={muted}>In the eGeez app: Backpack, then Grown-Ups, then Practice report, then type this code.</p>
+            <p className="mt-2 text-sm" style={muted}>In the eGeez app: Backpack, then Parents, then Practice report, then type this code.</p>
             <p className="mt-1 text-sm" style={muted}>If the app already shares with a class from the teacher&apos;s class code, type this code anyway. It moves the profile to this seat; you do not need to stop sharing first.</p>
           </div>
         ) : (
@@ -324,7 +318,7 @@ function ClassCard({ kid, cls, hosts, freshCode, onChanged, onCode }) {
                   : 'Make a one-time code and type it into the eGeez app on your child\'s device.'}
             </p>
             <Btn className="mt-2" disabled={busy === 'code'} onClick={() => run('code', async () => { const r = await api.newLinkCode(kid.id, cls.code); onCode(cls.code, r.linkCode) })}>
-              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : 'Make a new code'}
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> {busy === 'code' ? 'Making a code…' : cls.deviceLinked || cls.linkCodePending ? 'Make a new code' : 'Make a code'}
             </Btn>
           </>
         )}

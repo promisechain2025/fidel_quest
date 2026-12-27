@@ -32,7 +32,7 @@
      --sky measured 2.13:1 on --card here, i.e. effectively invisible. */
   --focus: #ffcb33;
   --wash: rgba(226, 192, 105, 0.05);
-  --btn-edge: #46527a; /* edge of a plain button: visible on paper */
+  --btn-edge: #6b78a3; /* edge of a plain button: visible on paper and card */
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -54,20 +54,20 @@
   --focus: #3f63a0;
   --tile: #ffc61f;
   --tile-deep: #d99e12;
-  --glyph: #7c4f00;
+  --glyph: #704700;
   --danger: #b23b2e;
   --field-line: #8f7f52;
-  --btn-edge: #bda669;
+  --btn-edge: #a8925a;
   --wash: rgba(124, 79, 0, 0.05);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    color-scheme: light; --field-line: #8f7f52; --btn-edge: #bda669;
+    color-scheme: light; --field-line: #8f7f52; --btn-edge: #a8925a;
     --paper: #f7edcf; --paper-2: #e5d2a4; --ink: #3c3529; --muted: #5c4f34;
     --card: #fffaf0; --line: #e7dab2; --accent: #c99a33; --accent-deep: #9c7420;
     --accent-text: #6f4f0a; --focus: #3f63a0;
     --star: #f0b400; --go-soft: #d7ffb8; --go-ink: #3f7a1e; --tile: #ffc61f;
-    --tile-deep: #d99e12; --danger: #b23b2e; --wash: rgba(124, 79, 0, 0.05);
+    --glyph: #704700; --tile-deep: #d99e12; --danger: #b23b2e; --wash: rgba(124, 79, 0, 0.05);
   }
 }
 
@@ -83,12 +83,14 @@
   src: url("/fonts/noto-sans-ethiopic-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
 }
 @font-face {
   font-family: "Noto Sans Ethiopic";
   src: url("/fonts/noto-sans-ethiopic-900.woff2") format("woff2");
   font-weight: 900;
   font-display: swap;
+  unicode-range: U+1200-139F, U+2D80-2DDF, U+AB00-AB2F;
 }
 /* A small cut of the same face with the letters this site prints. It comes
    last, so it wins for these; the full file loads only when a page shows
@@ -221,6 +223,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--go-deep); }
 
 .phone-sm { border-radius: 26px; padding: 6px; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.5); }
 .phone-sm img { border-radius: 20px; }
+
+@media (max-width: 767px) {
+  .strip { grid-auto-flow: column; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -1.25rem; padding: 6px 1.25rem 12px; scroll-padding-inline: 1.25rem; }
+  .strip > * { scroll-snap-align: start; }
+}
+
+/* The one loud block on a page: the night sky of the app, in both themes.
+   It re-declares the dark palette, so everything inside follows. */
+.night {
+  color-scheme: dark;
+  --paper: #1b2233; --card: #2a3350; --ink: #f6efdc; --muted: #c3c9da; --line: #3c4767;
+  --accent-text: #ffd25e; --go-ink: #9be36d; --btn-edge: #6b78a3; --focus: #ffcb33;
+  position: relative; overflow: hidden; border-radius: 28px;
+  background: radial-gradient(120% 140% at 85% 0%, #33406b 0%, #1b2440 45%, #131a2e 100%); color: var(--ink);
+  border: 1px solid #3c4767; box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.7);
+}
+.night::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: repeating-linear-gradient(90deg, #2f7d46 0 10px, #c99a33 10px 20px, #b23b2e 20px 30px, #2f6fb0 30px 40px); }
 
 /* soft branded card wash */
 .wash { background: linear-gradient(160deg, var(--wash), transparent 55%); }

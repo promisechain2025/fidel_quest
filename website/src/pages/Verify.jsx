@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, AlertCircle } from 'lucide-react'
-import { Card, CtaButton, Reveal, useAccounts } from '../components.jsx'
+import { CheckCircle2 } from 'lucide-react'
+import { Card, CtaButton, Picture, Reveal, useAccounts } from '../components.jsx'
 import { API_URL } from '../config.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
@@ -51,7 +51,7 @@ export default function Verify() {
         )}
         {state.status === 'error' && (
           <Card className="text-center">
-            <AlertCircle className="mx-auto h-12 w-12" style={{ color: 'var(--danger)' }} aria-hidden="true" />
+            <Picture src="/art/anbessa-happy.png" width={110} height={110} alt="" aria-hidden="true" className="mx-auto" />
             <h1 className="display-2 mt-3">{t('vrErrT', 'We could not confirm this link')}</h1>
             <p className="mt-2 text-sm font-bold" role="alert" style={{ color: 'var(--danger)' }}>{state.error}</p>
             <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>

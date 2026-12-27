@@ -9,7 +9,8 @@
    from the root vitest run, which cannot resolve react-router-dom.
    ========================================================================== */
 import { cloneElement, useEffect, useId, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Check, Copy, RefreshCw, WifiOff } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, Copy, RefreshCw, Share2, Trash2, WifiOff } from 'lucide-react'
+import { ethiopicLabel, gregorianLabel } from './parent/ethioDate.js'
 
 export const muted = { color: 'var(--muted)' }
 /* 16px font prevents iOS zoom-on-focus; generous padding for touch. */
@@ -105,6 +106,43 @@ export function CopyBtn({ text, label, tone = 'plain' }) {
       {state === 'done' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
       <span aria-live="polite">{state === 'done' ? 'Copied' : state === 'failed' ? 'Could not copy' : label}</span>
     </Btn>
+  )
+}
+
+/** Copy, and on a phone also Share: straight into WhatsApp or Telegram. */
+export function ShareLink({ url, text, label, tone = 'plain' }) {
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const share = () => navigator.share({ text, url }).catch(() => { /* closed the share sheet */ })
+  return (
+    <div className="flex flex-wrap gap-2">
+      {canShare && <Btn tone={tone} onClick={share}><Share2 className="h-4 w-4" aria-hidden="true" /> Share</Btn>}
+      <CopyBtn tone={canShare ? 'plain' : tone} text={url} label={label} />
+    </div>
+  )
+}
+
+/** A quiet 44 px bin for one row of a list. The label says what it removes. */
+export function BinBtn({ label, onClick }) {
+  return <button type="button" aria-label={label} title={label} onClick={onClick} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--paper)]" style={muted}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+}
+
+/** Ethiopian date first, Gregorian as the small label. */
+export function DualDate({ stamp, className = '' }) {
+  if (!stamp) return null
+  return (
+    <span className={className} data-testid="dual-date">
+      <span className="font-bold">{ethiopicLabel(stamp)}</span>{' '}
+      <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small>
+    </span>
+  )
+}
+
+/** Letters as the brand's gold tiles, small. */
+export function Tiles({ letters, size = 28 }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1 align-middle" lang="am">
+      {letters.map((ch) => <span key={ch} className="lt geez" style={{ width: size, height: size, fontSize: size * 0.55, borderWidth: 1, boxShadow: '0 2px 0 var(--tile-deep)', marginBottom: 2 }}>{ch}</span>)}
+    </span>
   )
 }
 
@@ -206,12 +244,19 @@ export function TabPanel({ id, children }) {
   return <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} tabIndex={-1} className="view-heading grid min-w-0 grid-cols-1 gap-4 [&>*]:min-w-0">{children}</div>
 }
 
-/** Questions and answers that open on tap. The answers stay in the page. */
+/** Questions and answers that open on tap. The answers stay in the page.
+    items: [question, answer, id?]. A link to #id arrives with it open. */
 export function Faq({ items }) {
+  const box = useRef(null)
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    const hit = id && [...box.current.querySelectorAll('details')].find((d) => d.id === id)
+    if (hit) hit.open = true
+  }, [])
   return (
-    <div className="grid gap-3">
-      {items.map(([q, a]) => (
-        <details key={q} className="faq">
+    <div ref={box} className="grid gap-3">
+      {items.map(([q, a, id]) => (
+        <details key={q} id={id} className="faq">
           <summary><Mixed>{q}</Mixed></summary>
           <div className="faq-a"><Mixed>{a}</Mixed></div>
         </details>

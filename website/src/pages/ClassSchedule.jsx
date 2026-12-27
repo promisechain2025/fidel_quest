@@ -19,7 +19,7 @@ import { CalendarDays, Pencil, Plus, Trash2, Video } from 'lucide-react'
 import { apiFetch } from '../auth.js'
 import { classroomConfig, meetingHosts, isOffline } from '../parent/parentApi.js'
 import { ethiopicLabel, gregorianLabel, localStamp, clockLabel, weekdayLabel } from '../parent/ethioDate.js'
-import { Btn, btnCls, Card, ConfirmBox, ErrorNote, Field, OkNote, cardStyle, focusField, inputCls, inputStyle, muted, useToggleFocus } from '../ui.jsx'
+import { BinBtn, Btn, btnCls, Card, ConfirmBox, DualDate, ErrorNote, Field, OkNote, cardStyle, focusField, inputCls, inputStyle, muted, useToggleFocus } from '../ui.jsx'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -154,7 +154,7 @@ export function NextClassBar({ code, onSetUp }) {
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style={muted}><CalendarDays className="h-4 w-4" aria-hidden="true" /> Next class</p>
         {next
-          ? <p className="mt-0.5">{weekdayLabel(stamp)}, <span className="font-black">{ethiopicLabel(stamp)}</span> <small className="whitespace-nowrap text-xs font-semibold" style={muted}>({gregorianLabel(stamp)})</small> <span className="whitespace-nowrap max-sm:block"><b>{clockLabel(new Date(next.start).toISOString())}</b> your time</span></p>
+          ? <p className="mt-0.5">{weekdayLabel(stamp)}, <DualDate stamp={stamp} /> <span className="whitespace-nowrap max-sm:block"><b>{clockLabel(new Date(next.start).toISOString())}</b> your time</span></p>
           : <p className="mt-0.5 text-sm" style={muted}>No class time is set.</p>}
       </div>
       {next && data.meeting
@@ -262,7 +262,7 @@ export default function ClassSchedule({ code }) {
   return (
     <div data-testid="class-schedule" className="grid gap-4"><Card>
       <h3 className="flex items-center gap-2 text-lg font-black"><CalendarDays className="h-5 w-5" aria-hidden="true" /> Class times</h3>
-      <p className="mt-1 text-sm" style={muted}>Parents see the next class time and, when it is time to join, the class link.</p>
+      <p className="mt-1 text-sm" style={muted}>Parents see the next class time and the class link in their account. The child’s app shows a Join button shortly before class.</p>
       {loadErr && <div className="mt-3"><ErrorNote onRetry={load} offline={isOffline({ message: loadErr })}>{loadErr}</ErrorNote></div>}
       <ul className="mt-3 grid gap-2" data-testid="session-list">
         {sessions.map((s) => {
@@ -277,7 +277,7 @@ export default function ClassSchedule({ code }) {
                 <div className="text-xs" style={muted}>{d.repeat} · {d.zone}</div>
               </div>
               <button type="button" onClick={() => startEdit(s)} className={btnCls('plain')} aria-label={'Edit ' + d.title + ', ' + d.when}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</button>
-              <button type="button" onClick={() => setAsk(s.id)} className={btnCls('plain')} aria-label={'Remove ' + d.title + ', ' + d.when}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button>
+              <BinBtn label={'Remove ' + d.title + ', ' + d.when} onClick={() => setAsk(s.id)} />
               {ask === s.id && <div className="basis-full"><ConfirmBox text={`Remove ${d.title} (${d.repeat.toLowerCase()})?`} yes="Yes, remove" onYes={() => removeSession(s)} onNo={() => setAsk('')} /></div>}
             </li>
           )
@@ -328,7 +328,7 @@ export default function ClassSchedule({ code }) {
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ border: '1px solid var(--line)' }} data-testid="meeting-current">
             <div className="min-w-0 flex-1 basis-48"><div className="font-black">{meeting.label}</div><div className="break-all text-sm" style={muted}>{meeting.joinUrl}</div></div>
             <button ref={linkBtn} type="button" onClick={() => { setLink({ provider: meeting.provider, joinUrl: meeting.joinUrl }); setLinkErr(''); setLinkOk(''); setEditLink(true) }} className={btnCls('plain')}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit link</button>
-            <button type="button" onClick={() => setAsk('link')} className={btnCls('plain')}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove link</button>
+            <BinBtn label="Remove link" onClick={() => setAsk('link')} />
           </div>
         ) : data && <p className="mt-2 text-sm" style={muted}>No class link yet.</p>}
         {ask === 'link' && <div className="mt-3"><ConfirmBox text="Remove the class link? Families will not see a link until you add a new one." yes="Yes, remove link" onYes={removeLink} onNo={() => setAsk('')} /></div>}

@@ -286,8 +286,8 @@ test('parent dashboard: kid details, classes, schedule, join link, practice and 
   assert.deepEqual([c.next.meeting.provider, c.next.meeting.label, c.next.meeting.joinUrl, c.next.meeting.requiresGrownUp], ['meet', 'Google Meet', 'https://meet.google.com/demo-fake-link', true])
   assert.deepEqual([c.week.minutes, c.week.goalMin, c.week.sessions, c.week.daysMetGoal, c.week.accuracy], [20, 15, 2, 1, 85])
   assert.equal(c.lastActive, today)
-  const { seed, title, familyIds, due } = hw.body.homework
-  assert.deepEqual(c.homework, { total: 1, done: 0, due: 1, missing: 0, todo: [{ seed, title, familyIds, due }] })
+  const { seed, title, familyIds, due, count, orders } = hw.body.homework
+  assert.deepEqual(c.homework, { total: 1, done: 0, due: 1, missing: 0, todo: [{ seed, title, familyIds, due, count, orders }] })
   assert.deepEqual(d.progress, { day: today, letters: 14, streak: 2, nodesDone: 2, nodesTotal: 80 })
   assert.match(d.serverNow, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
 

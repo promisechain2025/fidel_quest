@@ -29,7 +29,7 @@ function NotFound() {
       {/* Without this an unknown URL served the homepage's title and
           description with no canonical - a soft 404 search engines index. */}
       <Seo title="Page not found - eGeez" description="That page is not on the eGeez site. Pricing, the store links, and the app start from the home page." path={pathname} noindex />
-      <Picture src="/art/anbessa-think.png" width={120} height={120} alt="" aria-hidden="true" className="mx-auto" />
+      <Picture src="/art/anbessa-happy.png" width={120} height={120} alt="" aria-hidden="true" className="mx-auto" />
       <h1 className="display-2 mt-4">Hmm, this path is not on the journey.</h1>
       <p className="lede mt-3" style={{ color: 'var(--muted)' }}>The page you are looking for does not exist.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">

@@ -91,11 +91,12 @@ export function Reveal({ children, delay = 0, className = '' }) {
     actually renders, which is where the page weight was going: the hero shot
     alone was a 160 kB PNG painted into a 298px box. `pic` is
     display:contents so the wrapper never disturbs the layout. */
-export function Picture({ src, alt = '', className = '', ...rest }) {
-  const webp = src.replace(/\.png$/, '.webp')
+export function Picture({ src, alt = '', className = '', small = '', sizes, ...rest }) {
+  // `small`: a second webp, 360 px wide, for narrow columns.
+  const webp = small ? `${small} 360w, ${src.replace(/\.png$/, '.webp')} 560w` : src.replace(/\.png$/, '.webp')
   return (
     <picture className="pic">
-      <source srcSet={webp} type="image/webp" />
+      <source srcSet={webp} sizes={sizes} type="image/webp" />
       <img src={src} alt={alt} className={className} {...rest} />
     </picture>
   )
@@ -211,7 +212,13 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     window.addEventListener('keydown', onKey)
+    // Turning a tablet can make the screen wide enough for the full header,
+    // which hides this menu: close it, or the page behind stays locked.
+    const wide = window.matchMedia('(min-width: 64rem)')
+    const onWide = () => { if (wide.matches) onClose() }
+    wide.addEventListener('change', onWide)
     return () => {
+      wide.removeEventListener('change', onWide)
       document.body.style.overflow = prev
       window.removeEventListener('keydown', onKey)
       if (root) { root.removeAttribute('aria-hidden'); root.inert = false }
@@ -233,7 +240,7 @@ function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
         >
           <Tibeb />
           <div className="flex items-center justify-between px-5 py-3">
-            <Link to="/" onClick={onClose} className="flex items-center gap-2.5 font-black">
+            <Link to="/" onClick={onClose} className="flex min-h-[44px] items-center gap-2.5 font-black">
               <BrandMark size={34} /> <span className="text-lg">eGeez</span>
             </Link>
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu"
@@ -350,7 +357,9 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   // Signed out: one "Sign in" (the page itself offers parent or teacher).
-  const account = accounts[0] && { to: accounts[0].to, mine: accounts[0].mine, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
+  // On the teachers pages it opens the teacher side.
+  const forTeachers = /^\/(teachers|classes)(\/|$)/.test(pathname)
+  const account = accounts[0] && { to: forTeachers && !accounts[0].mine ? '/classes' : accounts[0].to, mine: accounts[0].mine, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
   const onAccount = accounts.some((x) => x.to === pathname)
   return (
     <header className="sticky top-0 z-40"
@@ -366,9 +375,9 @@ export function Header() {
       <Tibeb />
       <div className="mx-auto flex max-w-5xl items-center gap-1 px-4 sm:px-6"
         style={{ paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12, transition: 'padding .2s ease' }}>
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg py-1 pr-2 font-black">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 font-black">
           <BrandMark size={scrolled ? 32 : 38} />
-          <span className="text-lg tracking-tight">eGeez</span>
+          <span className="min-w-0 overflow-hidden text-lg tracking-tight">eGeez</span>
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
@@ -381,7 +390,7 @@ export function Header() {
         </nav>
         {account && <Link to={account.to} className="nav-link ml-auto whitespace-nowrap lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
         <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
-          className={`${account ? '' : 'ml-auto'} rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
+          className={`${account ? '' : 'ml-auto'} shrink-0 rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>

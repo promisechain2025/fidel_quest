@@ -146,7 +146,7 @@ router.get('/parents/kids/:id', ...parent, async (req, res, next) => {
           // the teacher approved the seat.
           ...(approved ? {
             todo: homework.filter((h) => h.due >= to && !mine.some((s) => s.seed === h.seed)).slice(0, 5)
-              .map(({ seed, title, familyIds, due }) => ({ seed, title, familyIds, due })),
+              .map(({ seed, title, familyIds, due, count, orders }) => ({ seed, title, familyIds, due, count, orders })),
           } : {}),
         },
       }

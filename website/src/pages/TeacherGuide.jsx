@@ -30,7 +30,7 @@ export default function TeacherGuide() {
         </>
       )}
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
-        <li>Open {APP_URL.replace('https://', '')} → Grown-ups → Teacher. Create the class (your name + a class code).</li>
+        <li>Open {APP_URL.replace('https://', '')} → Backpack → Teacher. Create the class (your name + a class code).</li>
         <li>Set the pace to 2 letter families a week.</li>
         <li>Make the class unlock code (90 or 180 days) so students get the full web app.</li>
         <li>Post the class link or QR code in your family group. Ask each family to tap Join and type the child’s first name.</li>
@@ -39,7 +39,7 @@ export default function TeacherGuide() {
 
       <h2 className="mt-8 text-xl font-black">Every lesson (60 minutes)</h2>
       <table className="mt-2 w-full text-left text-sm [overflow-wrap:anywhere]"><tbody>
-        {LESSON_PLAN.map(([time, h, b]) => <tr key={h} style={{ borderTop: '1px solid var(--line)' }}><td className="py-2 pr-3 align-top font-bold">{time}</td><td className="py-2"><b><Mixed>{`${h}.`}</Mixed></b> <Mixed>{b}</Mixed></td></tr>)}
+        {LESSON_PLAN.map(([time, h, b]) => <tr key={h} style={{ borderTop: '1px solid var(--line)' }}><td className="py-2 pr-3 align-top w-[4.5rem] font-bold whitespace-nowrap">{time}</td><td className="py-2"><b><Mixed>{`${h}.`}</Mixed></b> <Mixed>{b}</Mixed></td></tr>)}
       </tbody></table>
 
       <h2 className="mt-8 text-xl font-black">Reading marks <span className="geez" lang="gez">· ምልክቶች</span></h2>

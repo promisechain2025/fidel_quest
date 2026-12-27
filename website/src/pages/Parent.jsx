@@ -58,7 +58,7 @@ export default function Parent({ fallback = null }) {
       <h1 ref={h1} tabIndex={-1} className={authed && child ? 'sr-only' : 'view-heading display-2'}>{authed && sessionRole() !== 'teacher' ? 'Your children' : 'Parent account'}</h1>
       {!authed && <p className="mt-2" style={{ color: 'var(--muted)' }}>See your children&apos;s classes, homework and progress.</p>}
       {!authed && !resetToken && <RoleSwitch active="parent" />}
-      <div className="mt-4">
+      <div className={authed && child ? '' : 'mt-4'}>
         {resetToken ? (
           <ResetPassword token={resetToken} onDone={() => { window.history.replaceState(null, '', window.location.pathname); signOut(); setResetToken(''); setAuthed(false) }} />
         ) : authed && sessionRole() === 'teacher' ? (
