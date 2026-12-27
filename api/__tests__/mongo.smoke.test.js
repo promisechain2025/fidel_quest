@@ -16,13 +16,14 @@ import assert from 'node:assert/strict'
 const URI = process.env.TEST_MONGO_URI || ''
 const RUN = Boolean(URI)
 
-let store, connect, disconnect, mongoose
+let store, connect, disconnect, mongoose, appConfigStore, DEFAULTS
 
 before(async () => {
   if (!RUN) return
   // config/store read MONGO_URI at import time, so set it before importing.
   process.env.MONGO_URI = URI
   ;({ store, connect, disconnect } = await import('../store.js'))
+  ;({ appConfigStore, DEFAULTS } = await import('../appConfigStore.js'))
   mongoose = (await import('mongoose')).default
   const res = await connect()
   assert.equal(res.backend, 'mongo', 'smoke test must run against Mongo')
@@ -79,4 +80,50 @@ test('Mongo backend: full onboarding chain + idempotent money path', { skip: !RU
   assert.equal(second.created, false, 'duplicate delivery must NOT create a second order')
   assert.equal(second.order.code, 'EGZTEST1', 'idempotent: original code preserved')
   assert.equal((await store.findOrderBySessionId('cs_smoke')).code, 'EGZTEST1')
+})
+
+test('Mongo backend: classroom appconfig collection (set, upsert, precedence, bad rows)', { skip: !RUN && 'set TEST_MONGO_URI to run' }, async () => {
+  const col = mongoose.connection.db.collection('appconfig')
+  await col.deleteMany({})
+
+  // Defaults on an empty collection; the classroom stays off.
+  assert.deepEqual(await appConfigStore.getAll(), { ...DEFAULTS, 'meetings.allowedHosts': ['zoom.us', 'meet.google.com'] })
+  assert.equal((await appConfigStore.publicConfig()).classroomEnabled, false)
+
+  // set() upserts one row per key and a second set() overwrites it.
+  await appConfigStore.set('classroom.enabled', true, { updatedBy: 'smoke' })
+  await appConfigStore.set('classroom.enabled', false, { updatedBy: 'smoke-2' })
+  await appConfigStore.set('join.opensMinutesBefore', 15)
+  await appConfigStore.set('meetings.allowedHosts', [' Zoom.US ', 'zoom.us'])
+  const rows = await col.find({}).sort({ key: 1 }).toArray()
+  assert.deepEqual(rows.map((r) => [r.key, r.value]), [
+    ['classroom.enabled', false],
+    ['join.opensMinutesBefore', 15],
+    ['meetings.allowedHosts', ['zoom.us']],
+  ])
+  assert.equal(rows[0].updatedBy, 'smoke-2')
+  assert.ok(rows[0].updatedAt instanceof Date)
+  // Index builds are asynchronous; wait for the model's own index build first.
+  await mongoose.models.AppConfig.init()
+  const indexes = await col.indexes()
+  assert.ok(indexes.some((i) => i.unique && i.key && i.key.key === 1), 'appconfig.key has a unique index')
+
+  // Invalid writes are rejected and leave the stored row alone.
+  await assert.rejects(() => appConfigStore.set('join.opensMinutesBefore', 999), /invalid app config/)
+  await assert.rejects(() => appConfigStore.set('jwt.secret', 'x'), /invalid app config/)
+  assert.equal(await appConfigStore.get('join.opensMinutesBefore'), 15)
+
+  // Rows written straight into Mongo that fail validation are dropped on read.
+  await col.insertOne({ key: 'billing.graceDays', value: 'lots' })
+  await col.insertOne({ key: 'not.a.key', value: true })
+  const cfg = await appConfigStore.getAll()
+  assert.equal(cfg['billing.graceDays'], DEFAULTS['billing.graceDays'])
+  assert.ok(!('not.a.key' in cfg))
+
+  // The public shape never exposes the allow-list or billing settings.
+  const pub = await appConfigStore.publicConfig()
+  assert.deepEqual(pub.meetingProviders, [{ id: 'zoom', label: 'Zoom' }, { id: 'other', label: 'Online class' }])
+  assert.deepEqual(Object.keys(pub).sort(), ['classroomEnabled', 'join', 'meetingProviders', 'serverNow'])
+
+  await col.deleteMany({})
 })
