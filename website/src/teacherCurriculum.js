@@ -63,3 +63,11 @@ export const MARKS = [
   ['ወዳቂ', 'ወዳቂ'],
   ['ተናባቢ', 'ተናባቢ'],
 ]
+
+/* The online dashboard (/classes), on a build that has it. */
+export const WEB_STEPS = [
+  ['Create a teacher account', 'Use your email and a password, then open the link we send you to confirm your address.'],
+  ['Make your class', 'Type a class name and a daily goal in minutes. You get a class code and an invite link.'],
+  ['Invite families', 'Copy the invite link into your WhatsApp or Telegram group. A grown-up opens it, types the child’s nickname and taps Join.'],
+  ['Teach and follow along', 'Set homework in a few taps. The roster shows who practiced, who turned homework in, and which letters the class misses most.'],
+]

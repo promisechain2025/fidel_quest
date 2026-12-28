@@ -1,5 +1,5 @@
 /* What easygeez.com still publishes.
-   The phone app is the product. The public site is the landing, the store
+   The phone app is the product. The public site is the landing, Help, the store
    price, the teachers page, About, the legal pages a store listing needs, and the progress-card link
    the app itself shares. Guides, the alphabet chart, homeschool,
    accounts, and the language marketing pages are closed until they are ready.

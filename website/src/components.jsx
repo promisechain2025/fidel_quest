@@ -3,11 +3,15 @@
    chunk buttons), section scaffolding, and form fields. */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Moon, Sun, Menu, X, ExternalLink } from 'lucide-react'
-import { APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME } from './config.js'
+import { btnCls, Mixed } from './ui.jsx'
+import { sessionRole, onSessionChange } from './auth.js'
+import { API_URL, APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME } from './config.js'
 import { t, currentLang, setLang } from './i18n.js'
 import { classroomEnabled } from './parent/parentApi.js'
+
+export { Card, Field, Faq, inputCls, inputStyle } from './ui.jsx'
 
 /* HIDDEN AT LAUNCH (owner decision): the toggle must not offer Amharic UI
    without Tigrinya UI - both communities get served together or neither.
@@ -38,7 +42,7 @@ export function Tibeb({ className = '' }) {
 export function BrandMark({ size = 36, className = '' }) {
   return (
     <img src="/icon-192.png" width={size} height={size} alt="" aria-hidden="true"
-      className={`rounded-[24%] ${className}`} style={{ boxShadow: '0 2px 0 rgba(0,0,0,.25)' }} />
+      className={`shrink-0 rounded-[24%] ${className}`} style={{ boxShadow: '0 2px 0 rgba(0,0,0,.25)' }} />
   )
 }
 
@@ -87,27 +91,23 @@ export function Reveal({ children, delay = 0, className = '' }) {
     actually renders, which is where the page weight was going: the hero shot
     alone was a 160 kB PNG painted into a 298px box. `pic` is
     display:contents so the wrapper never disturbs the layout. */
-export function Picture({ src, alt = '', className = '', ...rest }) {
-  const webp = src.replace(/\.png$/, '.webp')
+export function Picture({ src, alt = '', className = '', small = '', sizes, ...rest }) {
+  // `small`: a second webp, 360 px wide, for narrow columns.
+  const webp = small ? `${small} 360w, ${src.replace(/\.png$/, '.webp')} 520w` : src.replace(/\.png$/, '.webp')
   return (
     <picture className="pic">
-      <source srcSet={webp} type="image/webp" />
+      <source srcSet={webp} sizes={sizes} type="image/webp" />
       <img src={src} alt={alt} className={className} {...rest} />
     </picture>
   )
 }
 
-export function CtaButton({ href, to, onClick, children, tone = 'gold', external = false, className = '', type, disabled = false }) {
-  const styles = tone === 'green'
-    ? { background: 'var(--go-deep)', color: '#fff', boxShadow: '0 4px 0 var(--go-deep)' }
-    : tone === 'ghost'
-      ? { background: 'var(--card)', color: 'var(--ink)', border: '2px solid var(--line)', boxShadow: '0 4px 0 var(--line)' }
-      : { background: 'var(--accent)', color: '#241a05', boxShadow: '0 4px 0 var(--accent-deep)' }
-  if (disabled) { styles.opacity = 0.55; styles.pointerEvents = 'none' }
-  const cls = `chunk inline-flex items-center justify-center gap-2 px-6 py-3 text-base ${className}`
-  if (to) return <Link to={to} className={cls} style={styles}>{children}</Link>
-  if (href) return <a href={href} className={cls} style={styles} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>{children}{external && <ExternalLink className="h-4 w-4" aria-hidden="true" />}</a>
-  return <button type={type || 'button'} onClick={onClick} disabled={disabled} className={cls} style={styles}>{children}</button>
+/** The large site button. tone: green (main action), ghost (secondary), gold. */
+export function CtaButton({ href, to, onClick, children, tone = 'ghost', external = false, className = '', type, disabled = false }) {
+  const cls = btnCls(tone === 'green' ? 'go' : tone === 'gold' ? 'gold' : 'plain', 'lg', className)
+  if (to) return <Link to={to} className={cls}>{children}</Link>
+  if (href) return <a href={href} className={cls} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>{children}{external && <ExternalLink className="h-4 w-4" aria-hidden="true" />}</a>
+  return <button type={type || 'button'} onClick={onClick} disabled={disabled} className={cls}>{children}</button>
 }
 
 /** Which store this visitor's phone uses: 'ios' | 'android' | null (desktop). */
@@ -125,15 +125,15 @@ export function StoreButtons({ className = '', center = false }) {
   const play = { key: 'android', href: PLAY_STORE_URL, top: t('getOn', 'Get it on'), name: 'Google Play', Icon: PlayGlyph }
   const list = store === 'android' ? [play, apple] : [apple, play]
   return (
-    <div className={`flex flex-wrap gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'} ${className}`}>
+    <div className={`flex flex-wrap gap-2 sm:gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'} ${className}`}>
       {list.map(({ key, href, top, name, Icon }) => {
         const mine = store === key
         return (
           <a key={key} href={href} target="_blank" rel="noreferrer" data-store={key}
-            className="chunk inline-flex items-center gap-2.5 px-4 py-2"
-            style={{ minHeight: 52, background: mine || !store ? '#000' : 'var(--card)', color: mine || !store ? '#fff' : 'var(--ink)', border: '2px solid ' + (mine || !store ? '#000' : 'var(--line)') }}>
+            className={`inline-flex items-center gap-2 rounded-2xl border-2 px-2.5 py-2 sm:gap-2.5 sm:px-4 hover:brightness-110 ${mine || !store ? 'store-mine' : ''}`}
+            style={{ minHeight: 52, ...(mine || !store ? {} : { background: 'var(--card)', color: 'var(--ink)', borderColor: 'var(--field-line)' }) }}>
             <Icon />
-            <span className="text-left leading-tight"><span className="block text-[11px] font-bold opacity-80">{top}</span><span className="block text-lg font-black">{name}</span></span>
+            <span className="text-left leading-tight"><span className="block text-xs font-bold opacity-80">{top}</span><span className="block whitespace-nowrap text-base font-black sm:text-lg">{name}</span></span>
           </a>
         )
       })}
@@ -149,64 +149,46 @@ function PlayGlyph() {
 
 export function Section({ eyebrow, title, children, center = false, className = '', mark = '' }) {
   return (
-    <section className={`watermark mx-auto w-full max-w-5xl px-5 py-14 sm:px-6 md:py-20 ${className}`} data-mark={mark}>
+    <section className={`watermark mx-auto w-full max-w-5xl px-5 py-9 sm:px-6 md:py-12 ${className}`} data-mark={mark}>
       <Reveal>
-        {eyebrow && <div className={`text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}>{eyebrow}</div>}
-        {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''}`}>{title}</h2>}
+        {eyebrow && <div className={`eyebrow text-xs font-black uppercase tracking-[0.22em] ${center ? 'text-center' : ''}`} style={{ color: 'var(--accent-text)' }}><Mixed>{eyebrow}</Mixed></div>}
+        {title && <h2 className={`display-2 mt-2 ${center ? 'text-center' : ''} ${mark ? 'md:max-w-[84%]' : ''}`}>{title}</h2>}
       </Reveal>
-      <div className="mt-7 md:mt-9">{children}</div>
+      <div className="mt-5 md:mt-7">{children}</div>
     </section>
   )
 }
 
-export function Card({ children, className = '', wash = false }) {
-  return (
-    <div className={`rounded-3xl p-6 md:p-7 ${wash ? 'wash' : ''} ${className}`}
-      style={{ background: 'var(--card)', border: '1px solid var(--line)', boxShadow: '0 10px 30px -18px rgba(0,0,0,.35)' }}>
-      {children}
-    </div>
-  )
-}
-
-export function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-bold">{label}</span>
-      {children}
-    </label>
-  )
-}
-/* 16px font prevents iOS zoom-on-focus; generous padding for touch. */
-export const inputCls = 'w-full rounded-xl px-4 py-3 text-[16px]'
-export const inputStyle = { background: 'var(--paper)', border: '2px solid var(--line)', color: 'var(--ink)' }
-
-/* Only the store price in the bar. The logo is Home. Other product pages
+/* Only the public pages in the bar. The logo is Home. Other product pages
    redirect home (see siteAccess.js). */
 const NAV = [
   ['/teachers', 'For teachers'],
   ['/pricing', 'Pricing'],
   ['/about', 'About'],
+  ['/help', 'Help'],
 ]
-
-const ALL_NAV = [
-  ['/', 'Home'],
-  ['/teachers', 'For teachers'],
-  ['/pricing', 'Pricing'],
-  ['/about', 'About'],
-]
+const ALL_NAV = [['/', 'Home'], ...NAV]
 
 function useTheme() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme !== 'light')
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    try { localStorage.setItem('egz.site.theme', dark ? 'dark' : 'light') } catch { /* private mode */ }
-  }, [dark])
-  return [dark, setDark]
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
+  // Remembered only when the visitor chooses; until then the device decides.
+  const choose = (next) => {
+    setDark(next)
+    try { localStorage.setItem('egz.site.theme', next ? 'dark' : 'light') } catch { /* private mode */ }
+  }
+  return [dark, choose]
+}
+
+/** The app button in the header and menu. Someone signed in came to use their
+    account, so for them it is not the loudest thing on the screen. */
+function AppBtn({ mine, size, className = '' }) {
+  return <a href={APP_URL} className={btnCls(mine ? 'plain' : 'go', size, className)}>{mine ? t('openApp', 'Open the app') : t('tryFree', 'Try it free')}</a>
 }
 
 /** Full-screen mobile menu: scroll-locked, Escape closes, focus starts on
     the close button. */
-function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
+function MobileMenu({ open, onClose, dark, setDark, accounts, returnRef }) {
   const closeRef = useRef(null)
   const panelRef = useRef(null)
   useEffect(() => {
@@ -230,12 +212,19 @@ function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     window.addEventListener('keydown', onKey)
+    // Turning a tablet can make the screen wide enough for the full header,
+    // which hides this menu: close it, or the page behind stays locked.
+    const wide = window.matchMedia('(min-width: 64rem)')
+    const onWide = () => { if (wide.matches) onClose() }
+    wide.addEventListener('change', onWide)
     return () => {
+      wide.removeEventListener('change', onWide)
       document.body.style.overflow = prev
       window.removeEventListener('keydown', onKey)
       if (root) { root.removeAttribute('aria-hidden'); root.inert = false }
+      returnRef.current?.focus()
     }
-  }, [open, onClose])
+  }, [open, onClose, returnRef])
   // Portal to <body>: keeps this fixed overlay out of the header's stacking
   // context entirely. (It was required when the header used backdrop-filter,
   // which created a containing block; it stays because a sticky, shadowed
@@ -244,14 +233,14 @@ function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
     <>
       {open && (
         <div
-          className="menu-in fixed inset-0 z-50 flex flex-col lg:hidden"
+          className="menu-in fixed inset-0 z-50 flex flex-col overflow-y-auto lg:hidden [&>*]:shrink-0"
           style={{ background: 'var(--paper)' }}
           role="dialog" aria-modal="true" aria-label="Menu"
           ref={panelRef}
         >
           <Tibeb />
           <div className="flex items-center justify-between px-5 py-3">
-            <Link to="/" onClick={onClose} className="flex items-center gap-2.5 font-black">
+            <Link to="/" onClick={onClose} className="flex min-h-[44px] items-center gap-2.5 font-black">
               <BrandMark size={34} /> <span className="text-lg">eGeez</span>
             </Link>
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu"
@@ -259,22 +248,23 @@ function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
               <X className="h-7 w-7" aria-hidden="true" />
             </button>
           </div>
-          <nav className="flex flex-1 flex-col justify-center gap-1 px-7" aria-label="Main">
-            {(parentLink ? [...ALL_NAV, ['/parent', 'Parents']] : ALL_NAV).map(([to, label], i) => (
+          <nav className="my-auto flex flex-col gap-0.5 px-7 py-2" aria-label="Main">
+            {ALL_NAV.map(([to, label], i) => (
               <div key={to} className="menu-item" style={{ '--i': i }}>
-                <NavLink to={to} end={to === '/'} onClick={onClose}
-                  className="block rounded-xl px-3 py-3.5 text-2xl font-black"
-                  style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--ink)' })}>
-                  {t(to, label)}
-                </NavLink>
+                <NavLink to={to} end={to === '/'} onClick={onClose} className="nav-link w-full" style={{ fontSize: '1.4rem', minHeight: 52 }}>{t(to, label)}</NavLink>
               </div>
             ))}
+            {accounts.length > 0 && (
+              <div className="menu-item mt-3 border-t pt-3" style={{ '--i': ALL_NAV.length, borderColor: 'var(--line)' }}>
+                <p className="px-3 text-xs font-black uppercase tracking-[0.18em]" style={{ color: 'var(--muted)' }}>{accounts[0].mine ? 'Your account' : 'Accounts'}</p>
+                {accounts.map(({ to, label }) => (
+                  <NavLink key={to} to={to} onClick={onClose} className="nav-link w-full" style={{ fontSize: '1.15rem', minHeight: 48 }}>{label}</NavLink>
+                ))}
+              </div>
+            )}
           </nav>
-          <div className="flex items-center gap-3 px-7 pb-10">
-            <a href={APP_URL} className="chunk flex-1 px-4 py-3.5 text-center text-base"
-              style={{ background: 'var(--go-deep)', color: '#fff', boxShadow: '0 4px 0 var(--go-deep)' }}>
-              {t('openApp', 'Open the app')}
-            </a>
+          <div className="flex items-center gap-3 px-7 pb-8 pt-3">
+            <AppBtn mine={Boolean(accounts[0]?.mine)} size="lg" className="flex-1" />
             <LangToggle className="border-2 p-3" />
             <button type="button" onClick={() => setDark(!dark)}
               aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -290,10 +280,10 @@ function MobileMenu({ open, onClose, dark, setDark, parentLink = false }) {
   )
 }
 
-/* "Parents" appears in the menu only when the build has an API AND the
-   server has the classroom switched on. With no API this makes no request. */
+/* The parent area appears only when the build has an API AND the server has
+   the classroom switched on. With no API this makes no request. */
 function useParentLink() {
-  const [on, setOn] = useState(false)
+  const [on, setOn] = useState(null) // null: still asking
   useEffect(() => {
     let alive = true
     classroomEnabled().then((v) => { if (alive) setOn(v) })
@@ -302,39 +292,85 @@ function useParentLink() {
   return on
 }
 
+/** The signed-in role ('parent', 'teacher' or ''), live across sign in/out. */
+function useRole() {
+  const [role, setRole] = useState(sessionRole)
+  useEffect(() => onSessionChange(() => setRole(sessionRole())), [])
+  return role
+}
+
+/** Where people sign in, or - once signed in - the one place that is theirs.
+    Empty on a build without an API. */
+export function useAccounts() {
+  const parents = useParentLink()
+  const role = useRole()
+  if (!API_URL) return []
+  if (role === 'teacher') return [{ to: '/classes', label: 'My classes', mine: true }]
+  if (role === 'parent' && parents) return [{ to: '/parent', label: 'My children', mine: true }]
+  return [...(parents ? [{ to: '/parent', label: 'Parent sign in' }] : []), { to: '/classes', label: 'Teacher sign in' }]
+}
+
 export function Header() {
   const [dark, setDark] = useTheme()
-  const parentLink = useParentLink()
+  const accounts = useAccounts()
+  const menuRef = useRef(null)
+  const firstPath = useRef(true)
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
   // A deep link with a fragment (/teachers#apply) must not be yanked back
   // to the top; and because routes are lazy the target usually does not
   // exist yet on a cold load, so retry briefly until it mounts.
   useEffect(() => {
     setOpen(false)
-    if (!hash) { window.scrollTo(0, 0); return undefined }
+    if (!hash) {
+      window.scrollTo(0, 0)
+      // A new page: start keyboard and screen reader users at its content.
+      // Not on the first load, where the browser already starts at the top.
+      if (firstPath.current) { firstPath.current = false; return undefined }
+      const raf = requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
+      return () => cancelAnimationFrame(raf)
+    }
+    firstPath.current = false
     let tries = 0
     const id = setInterval(() => {
       // getElementById, not querySelector: a data fragment such as /progress#p=<token>
       // is not a valid selector and used to throw on every tick (20x per load).
       let el = null
       try { el = document.getElementById(decodeURIComponent(hash.slice(1))) } catch { /* malformed escape: no target */ }
-      if (el) { el.scrollIntoView(); clearInterval(id) }
+      if (el) {
+        clearInterval(id)
+        el.scrollIntoView()
+        if (!el.hasAttribute('tabindex')) el.tabIndex = -1
+        el.style.outline = 'none'
+        el.focus({ preventScroll: true })
+      }
       else if (++tries > 20) clearInterval(id)
     }, 50)
     return () => clearInterval(id)
-  }, [pathname, hash])
+    // `key` changes on every tap, so the same jump link works twice.
+  }, [pathname, hash, hash && key])
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  const linkCls = 'rounded-lg px-3 py-2 text-sm font-bold'
-  const linkStyle = ({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--ink)', opacity: isActive ? 1 : 0.8 })
+  // Signed out: one "Sign in" (the page itself offers parent or teacher).
+  // On the teachers pages it opens the teacher side.
+  const forTeachers = /^\/(teachers|classes)(\/|$)/.test(pathname)
+  const account = accounts[0] && { to: forTeachers && !accounts[0].mine ? '/classes' : accounts[0].to, mine: accounts[0].mine, label: accounts[0].mine ? accounts[0].label : 'Sign in' }
+  const onAccount = accounts.some((x) => x.to === pathname)
+  // Tapped before the server has said which sign-ins exist: ask, then go to
+  // the right one, so a parent never lands on the teacher page.
+  const navigate = useNavigate()
+  const toAccount = async (e) => {
+    if (account.mine || forTeachers || accounts.length > 1) return
+    e.preventDefault()
+    navigate((await classroomEnabled()) ? '/parent' : '/classes')
+  }
   return (
-    <header className="sticky top-0 z-40"
+    <header className="site-header sticky top-0 z-40"
       style={{
         // Opaque on purpose. At 90% the page slid visibly underneath - the
         // tibeb border and headings read straight through the bar - and the
@@ -347,35 +383,52 @@ export function Header() {
       <Tibeb />
       <div className="mx-auto flex max-w-5xl items-center gap-1 px-4 sm:px-6"
         style={{ paddingTop: scrolled ? 8 : 12, paddingBottom: scrolled ? 8 : 12, transition: 'padding .2s ease' }}>
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg py-1 pr-2 font-black">
+        <Link to="/" className="flex h-[46px] min-w-[46px] flex-wrap content-start items-center gap-x-2.5 gap-y-4 overflow-hidden rounded-lg py-1 pr-2 font-black" aria-label="eGeez home">
           <BrandMark size={scrolled ? 32 : 38} />
-          <span className="text-lg tracking-tight">eGeez</span>
+          <span className="text-lg leading-[38px] tracking-tight">eGeez</span>
         </Link>
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
-          {NAV.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={linkCls} style={linkStyle}>{t(to, label)}</NavLink>)}
-          {parentLink && <NavLink to="/parent" className={linkCls} style={linkStyle}>Parents</NavLink>}
+          {/* Signed in: their own page first. The rest is in the footer. */}
+          {account?.mine && <Link to={account.to} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+          {account?.mine && account.to === '/classes' && <NavLink to="/teachers/guide" className="nav-link">Teacher guide</NavLink>}
+          {NAV.filter(([to]) => !account?.mine || to === '/help').map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className="nav-link">{t(to, label)}</NavLink>)}
+          {account && !account.mine && <Link to={account.to} onClick={toAccount} className="nav-link" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
           <LangToggle />
-          <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="rounded-lg p-2" style={{ color: 'var(--muted)' }}>
+          <button type="button" onClick={() => setDark(!dark)} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="inline-flex h-11 w-11 items-center justify-center rounded-xl" style={{ color: 'var(--muted)' }}>
             {dark ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
           </button>
-          <a href={APP_URL} className="chunk ml-1.5 px-4 py-2 text-sm" style={{ background: 'var(--go-deep)', color: '#fff', boxShadow: '0 3px 0 var(--go-deep)', minHeight: 40 }}>{t('openApp', 'Open the app')}</a>
+          <AppBtn mine={Boolean(account?.mine)} size="sm" className="ml-1.5" />
         </nav>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
-          className="ml-auto rounded-xl p-2.5 lg:hidden" style={{ color: 'var(--ink)' }}>
+        {account && <Link to={account.to} onClick={toAccount} className="nav-link ml-auto min-w-0 !text-[length:min(1rem,5vw)] text-center leading-tight lg:hidden" aria-current={onAccount ? 'page' : undefined}>{account.label}</Link>}
+        <button ref={menuRef} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}
+          className={`${account ? '' : 'ml-auto'} shrink-0 rounded-xl p-2.5 lg:hidden`} style={{ color: 'var(--ink)' }}>
           <Menu className="h-6 w-6" aria-hidden="true" />
         </button>
       </div>
-      <MobileMenu open={open} onClose={() => setOpen(false)} dark={dark} setDark={setDark} parentLink={parentLink} />
+      <MobileMenu open={open} onClose={() => setOpen(false)} dark={dark} setDark={setDark} accounts={accounts} returnRef={menuRef} />
     </header>
   )
 }
 
 export function Footer() {
+  const accounts = useAccounts()
+  const { pathname } = useLocation()
+  // Signing in and the signed-in tools: one short row, not the sales footer.
+  if (accounts.some((x) => x.to === pathname)) {
+    return (
+      <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 px-5 py-3 text-sm font-bold" aria-label="Footer" style={{ color: 'var(--muted)' }}>
+          {[...(pathname === '/classes' ? [['/teachers/guide', 'Teacher guide']] : []), ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded hover:underline">{label}</Link>)}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-[44px] items-center break-all rounded hover:underline">{CONTACT_EMAIL}</a>
+        </nav>
+        <Tibeb />
+      </footer>
+    )
+  }
   return (
-    <footer className="mt-16" style={{ borderTop: '1px solid var(--line)' }}>
-      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
+    <footer className="mt-10" style={{ borderTop: '1px solid var(--line)' }}>
+      <div className="mx-auto grid max-w-5xl gap-8 px-5 py-8 sm:px-6 md:grid-cols-[1fr_auto] md:items-start">
         <div className="flex min-w-0 items-start gap-4">
-          <Picture src="/art/anbessa-happy.png" loading="lazy" decoding="async" width={64} height={64} alt="" aria-hidden="true" className="mt-1 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-lg font-black">
               <BrandMark size={26} /> eGeez
@@ -385,14 +438,20 @@ export function Footer() {
             </p>
           </div>
         </div>
-        <nav className="grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm font-bold" aria-label="Footer" style={{ color: 'var(--muted)' }}>
-          {ALL_NAV.map(([to, label]) => <Link key={to} to={to} className="rounded py-0.5 hover:underline">{label}</Link>)}
-          <Link to="/privacy" className="rounded py-0.5 hover:underline">{t('navPrivacy', 'Privacy')}</Link>
-          <Link to="/terms" className="rounded py-0.5 hover:underline">{t('navTerms', 'Terms')}</Link>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-2 rounded py-0.5 hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>
+        <nav className="grid grid-cols-2 gap-x-10 text-sm font-bold sm:grid-cols-3" aria-label="Footer" style={{ color: 'var(--muted)' }}>
+          {[
+            [['/', 'Home'], ['/pricing', 'Pricing'], ['/teachers', 'For teachers']],
+            [['/help', 'Help'], ...accounts.map((x) => [x.to, x.label])],
+            [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']],
+          ].map((group) => (
+            <ul key={group[0][0]}>{group.map(([to, label]) => (
+              <li key={to}><Link to={to} className="inline-flex min-h-[44px] items-center rounded hover:underline">{t(to, label)}</Link></li>
+            ))}</ul>
+          ))}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>
         </nav>
       </div>
-      <p className="pb-6 text-center text-xs" style={{ color: 'var(--muted)' }}>© {new Date().getFullYear()} {COMPANY_NAME} · eGeez</p>
+      <p className="pb-6 text-center note" style={{ color: 'var(--muted)' }}>© {new Date().getFullYear()} {COMPANY_NAME} · eGeez</p>
       <Tibeb />
     </footer>
   )

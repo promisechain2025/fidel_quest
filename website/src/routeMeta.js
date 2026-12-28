@@ -22,7 +22,7 @@ export const SITE = 'https://easygeez.com'
 export const ROUTE_META = Object.freeze({
   '/': {
     title: 'eGeez - the fidel app for families',
-    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99.',
+    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99.',
   },
   '/pricing': {
     title: 'Pricing - eGeez',
@@ -39,6 +39,10 @@ export const ROUTE_META = Object.freeze({
   '/about': {
     title: 'About eGeez - why a church teacher built it',
     description: 'eGeez is built by a church teacher who has taught many deacons, so every child in the diaspora can read the fidel, the prayers and their language.',
+  },
+  '/help': {
+    title: 'Help and contact - eGeez',
+    description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
   },
   // noindex: prerendered so S3 serves a real 200 page, kept out of search.
   '/classes': {
@@ -60,7 +64,7 @@ export const ROUTE_META = Object.freeze({
   },
   '/privacy': {
     title: 'Privacy - eGeez',
-    description: 'What the offline app stores on the device, what the website and accounts collect, and what never leaves your phone. No ads, no child data.',
+    description: 'What the offline app stores on the device, what the website and accounts collect, and what never leaves your phone. No ads and no chat.',
   },
   '/terms': {
     title: 'Terms of Service - eGeez',

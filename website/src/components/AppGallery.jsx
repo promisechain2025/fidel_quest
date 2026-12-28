@@ -28,25 +28,26 @@ const SHOTS = [
 
 export default function AppGallery({ pack = 'am', keys = null, className = '' }) {
   const shots = keys ? SHOTS.filter(([k]) => keys.includes(k)) : SHOTS
-  const cols = shots.length <= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-3'
+  const cols = 'sm:grid-cols-3'
+  const strip = shots.length === 4 // a sideways row on phones: four tall screens would push the page down
   return (
-    <div className={`grid grid-cols-2 gap-4 ${cols} ${className}`}>
+    <div {...(strip ? { tabIndex: 0, role: 'group', 'aria-label': t('agLabel', 'Screens from the app') } : {})} className={`grid ${strip ? 'strip gap-4 md:grid-cols-4' : `grid-cols-2 gap-4 ${cols}`} ${className}`}>
       {shots.map(([key, tKey, fallback], i) => {
         const caption = t(tKey, fallback)
         return (
           <Reveal key={key} delay={i * 0.04}>
             <figure className="m-0">
-              <Picture
+              <div className="phone phone-sm"><Picture
                 src={`/shots/${pack}-${key}.png`}
+                small={`/shots/${pack}-${key}-sm.webp`}
+                sizes="(max-width: 767px) 30vw, 240px"
                 loading="lazy"
                 decoding="async"
                 width={560}
                 height={1212}
                 alt={caption}
-                className="w-full rounded-2xl"
-                style={{ border: '1px solid var(--line)' }}
-              />
-              <figcaption className="mt-2 text-center text-xs font-bold" style={{ color: 'var(--muted)' }}>
+              /></div>
+              <figcaption className="mt-2 text-center note font-bold" style={{ color: 'var(--muted)' }}>
                 {caption}
               </figcaption>
             </figure>

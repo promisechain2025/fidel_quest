@@ -2,7 +2,7 @@
    editor, parent password reset, and the account export/delete panel. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react'
-import ClassSchedule, { validateSessionForm, validateMeetingLink, zonedToUtc } from '../../website/src/pages/ClassSchedule.jsx'
+import ClassSchedule, { fillIn, NextClassBar, nextTime, validateSessionForm, validateMeetingLink, zonedToUtc } from '../../website/src/pages/ClassSchedule.jsx'
 import { ForgotPassword, ResetPassword, AccountPanel, VerifyEmailNotice, resetTokenFromHash } from '../../website/src/parent/ParentAccount.jsx'
 import * as parentApi from '../../website/src/parent/parentApi.js'
 import ParentDashboard, { ParentSignIn } from '../../website/src/parent/ParentArea.jsx'
@@ -53,6 +53,35 @@ describe('schedule form validation', () => {
   })
 })
 
+describe('next class time', () => {
+  const once = { startsAt: '2027-01-09T17:00:00.000Z', endsAt: '2027-01-09T18:00:00.000Z', timeZone: 'America/Chicago', recurrence: null }
+  const weekly = { ...once, recurrence: { freq: 'weekly', byWeekday: [6] } }
+  const at = (s, now) => { const n = nextTime(s, Date.parse(now)); return n && new Date(n.start).toISOString() }
+  it('one-time classes: next until they end, then nothing', () => {
+    expect(at(once, '2027-01-01T00:00:00Z')).toBe('2027-01-09T17:00:00.000Z')
+    expect(at(once, '2027-01-09T17:30:00Z')).toBe('2027-01-09T17:00:00.000Z')
+    expect(at(once, '2027-01-09T18:00:00Z')).toBe(null)
+  })
+  it('weekly classes keep their local time across daylight saving and stop on the last day', () => {
+    expect(at(weekly, '2026-12-01T00:00:00Z')).toBe('2027-01-09T17:00:00.000Z') // not before the first one
+    expect(at(weekly, '2027-01-09T18:00:00Z')).toBe('2027-01-16T17:00:00.000Z')
+    expect(at(weekly, '2027-07-05T00:00:00Z')).toBe('2027-07-10T16:00:00.000Z') // 11:00 in Chicago, summer
+    expect(at({ ...weekly, recurrence: { ...weekly.recurrence, until: '2027-01-16' } }, '2027-01-17T00:00:00Z')).toBe(null)
+  })
+  it('the bar shows the next class and its link, and nothing while the classroom is off', async () => {
+    vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: [] })
+    const soon = new Date(Date.now() + 86400000).toISOString()
+    routes['GET /api/classroom/classes/AB12CD'] = json(200, { sessions: [{ id: 's1', title: '', startsAt: soon, endsAt: new Date(Date.parse(soon) + 3600000).toISOString(), timeZone: 'UTC', recurrence: null }], meeting: { provider: 'meet', label: 'Google Meet', joinUrl: 'https://meet.google.com/abc' } })
+    const { unmount } = render(<NextClassBar code="AB12CD" onSetUp={vi.fn()} />)
+    expect((await screen.findByRole('link', { name: 'Open Google Meet' })).getAttribute('href')).toBe('https://meet.google.com/abc')
+    unmount()
+    parentApi.classroomConfig.mockResolvedValue({ enabled: false, studentPhotos: false, meetingHosts: [] })
+    render(<NextClassBar code="AB12CD" onSetUp={vi.fn()} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByTestId('next-class')).toBe(null)
+  })
+})
+
 describe('teacher schedule and link editor', () => {
   it('stays hidden while the classroom is off', async () => {
     vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: false, studentPhotos: false, meetingHosts: [] })
@@ -70,23 +99,48 @@ describe('teacher schedule and link editor', () => {
     routes['PUT /api/classroom/classes/AB12CD/meeting'] = () => json(400, { error: 'This meeting provider is not allowed for classes' })
     render(<ClassSchedule code="AB12CD" />)
     await screen.findByTestId('class-schedule')
-    fireEvent.click(screen.getByRole('button', { name: 'Add class time' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add class time' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/Choose the date/)
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-09' } })
     fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '11:00' } })
     fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '12:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change time zone' }))
     fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/Chicago' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add class time' }))
     await screen.findByText('Class time added.')
     expect(calls.find((c) => c.key === 'POST /api/classroom/classes/AB12CD/sessions').body).toMatchObject({ startsAt: '2027-01-09T17:00:00.000Z', timeZone: 'America/Chicago' })
     expect(await screen.findByTestId('session-row')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'http://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Zoom or Google Meet link/), { target: { value: 'http://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/https/)
-    fireEvent.change(screen.getByLabelText(/^Link \(https\)/), { target: { value: 'https://meet.google.com/x' } })
+    fireEvent.change(screen.getByLabelText(/^Zoom or Google Meet link/), { target: { value: 'https://meet.google.com/x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not allowed/))
+  })
+  it('takes a Zoom link without asking which service it is', async () => {
+    vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: ['zoom.us', 'meet.google.com'] })
+    vi.spyOn(parentApi, 'meetingHosts').mockResolvedValue(['zoom.us', 'meet.google.com'])
+    routes['GET /api/classroom/classes/AB12CD'] = () => json(200, { sessions: [], meeting: null })
+    routes['PUT /api/classroom/classes/AB12CD/meeting'] = () => json(200, { ok: true })
+    render(<ClassSchedule code="AB12CD" />)
+    fireEvent.change(await screen.findByLabelText(/^Zoom or Google Meet link/), { target: { value: 'https://us02web.zoom.us/j/1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save class link' }))
+    await screen.findByText('Class link saved.')
+    expect(calls.find((c) => c.key.startsWith('PUT')).body).toEqual({ provider: 'zoom', joinUrl: 'https://us02web.zoom.us/j/1' })
+  })
+  it('fills in the weekday and the end time, and never replaces a choice', () => {
+    const blank = { date: '', start: '', end: '', weekly: true, days: [] }
+    const sat = fillIn(blank, { date: '2027-01-09' })
+    expect(sat.days).toEqual([6])
+    expect(fillIn(sat, { date: '2027-01-10' }).days).toEqual([0])
+    expect(fillIn({ ...sat, days: [2, 4] }, { date: '2027-01-10' }).days).toEqual([2, 4])
+    expect(fillIn({ ...blank, weekly: false, date: '2027-01-09' }, { weekly: true }).days).toEqual([6])
+    const ten = fillIn(sat, { start: '10:00' })
+    expect(ten.end).toBe('11:00')
+    expect(fillIn(ten, { start: '12:30' }).end).toBe('13:30')
+    expect(fillIn({ ...ten, end: '11:45' }, { start: '10:30' }).end).toBe('11:45')
+    expect(fillIn(blank, { start: '23:30' }).end).toBe('')
   })
   it('editing a class time adds the new one, then removes the old one', async () => {
     vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: ['zoom.us', 'meet.google.com'] })
@@ -105,6 +159,21 @@ describe('teacher schedule and link editor', () => {
     const order = calls.map((c) => c.key).filter((k) => k.startsWith('POST') || k.startsWith('DELETE'))
     expect(order).toEqual(['POST /api/classroom/classes/AB12CD/sessions', 'DELETE /api/classroom/classes/AB12CD/sessions/s1'])
     expect(screen.getAllByTestId('session-row')).toHaveLength(1)
+  })
+  it('removing a class time asks first, in the page', async () => {
+    vi.spyOn(parentApi, 'classroomConfig').mockResolvedValue({ enabled: true, studentPhotos: false, meetingHosts: [] })
+    let sessions = [{ id: 's1', title: 'Old', startsAt: '2027-01-09T17:00:00.000Z', endsAt: '2027-01-09T18:00:00.000Z', timeZone: 'America/Chicago', recurrence: null }]
+    routes['GET /api/classroom/classes/AB12CD'] = () => json(200, { sessions, meeting: null })
+    routes['DELETE /api/classroom/classes/AB12CD/sessions/s1'] = () => { sessions = []; return json(200, { ok: true }) }
+    render(<ClassSchedule code="AB12CD" />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Remove Old/ }))
+    expect(calls.some((c) => c.key.startsWith('DELETE'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByRole('button', { name: 'Yes, remove' })).toBe(null)
+    fireEvent.click(screen.getByRole('button', { name: /^Remove Old/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+    await screen.findByText('Class time removed.')
+    expect(window.confirm).not.toHaveBeenCalled()
   })
 })
 
@@ -132,7 +201,7 @@ describe('parent password reset and account controls', () => {
   it('reset checks the two passwords and reports an expired link', async () => {
     const token = 'b'.repeat(64)
     render(<ResetPassword token={token} onDone={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText(/^New password\s*8 or more/), { target: { value: 'longenough1' } })
+    fireEvent.change(screen.getByLabelText(/^New password$/), { target: { value: 'longenough1' } })
     fireEvent.change(screen.getByLabelText('New password again'), { target: { value: 'different11' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(/do not match/)
@@ -146,7 +215,7 @@ describe('parent password reset and account controls', () => {
     routes['POST /api/auth/reset'] = json(200, { ok: true })
     const done = vi.fn()
     render(<ResetPassword token={'c'.repeat(64)} onDone={done} />)
-    fireEvent.change(screen.getByLabelText(/^New password\s*8 or more/), { target: { value: 'longenough1' } })
+    fireEvent.change(screen.getByLabelText(/^New password$/), { target: { value: 'longenough1' } })
     fireEvent.change(screen.getByLabelText('New password again'), { target: { value: 'longenough1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save new password' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Go to sign in' }))
@@ -155,7 +224,7 @@ describe('parent password reset and account controls', () => {
   it('delete asks for the password, shows a wrong-password error, then signs out', async () => {
     const deleted = vi.fn()
     render(<AccountPanel onDeleted={deleted} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Show' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Your account and data' }))
     expect(screen.getByRole('button', { name: /Download my data/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Delete my account/ }))
     routes['DELETE /api/auth/account'] = json(403, { error: 'That password is not right. Your account was not deleted.' })

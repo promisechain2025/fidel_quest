@@ -128,9 +128,9 @@ export default function Privacy() {
 
       <H2>Contact</H2>
       <P>
-        Questions or requests: <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold underline" style={{ color: 'var(--accent)' }}>{CONTACT_EMAIL}</a>.
+        Questions or requests: <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-bold underline" style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a>.
         {' '}This service is operated by [operator legal entity], [address], governed as described in our{' '}
-        <Link to="/terms" className="font-bold underline" style={{ color: 'var(--accent)' }}>Terms of Service</Link>.
+        <Link to="/terms" className="font-bold underline" style={{ color: 'var(--accent-text)' }}>Terms of Service</Link>.
       </P>
     </div>
   )

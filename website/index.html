@@ -15,7 +15,7 @@
     <meta name="apple-itunes-app" content="app-id=6789703688" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>eGeez - the fidel app for families</title>
-    <meta name="description" content="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99." />
+    <meta name="description" content="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." />
     <!-- 32px PNG, not the 63 kB icon.svg: this is a 16px tab icon. -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -25,7 +25,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="eGeez" />
     <meta property="og:title" content="eGeez - the fidel app for families" />
-    <meta property="og:description" content="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no child data. One-time $12.99." />
+    <meta property="og:description" content="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." />
     <meta property="og:image" content="https://easygeez.com/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -33,7 +33,7 @@
     <link rel="preload" href="/fonts/nunito-var.woff2" as="font" type="font/woff2" crossorigin />
     <!-- The hero letter tiles are Ethiopic; without this the face is only
          discovered once the CSS parses, making it the slowest asset. -->
-    <link rel="preload" href="/fonts/noto-sans-ethiopic-900.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/noto-sans-ethiopic-900-core.woff2" as="font" type="font/woff2" crossorigin />
     <script type="application/ld+json">
       {"@context":"https://schema.org","@graph":[
         {"@type":"Organization","name":"eGeez","url":"https://easygeez.com","logo":"https://easygeez.com/icon-512.png"},
@@ -52,6 +52,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="max-width:34rem;margin:3rem auto;padding:0 1.25rem;font:1.1rem/1.6 system-ui,sans-serif">eGeez teaches children the fidel: Amharic and Tigrinya letters, words and stories. This page needs JavaScript. You can also find eGeez on the App Store and on Google Play.</p></noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

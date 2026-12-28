@@ -38,8 +38,16 @@ describe('web teacher dashboard links', () => {
   it('dashboard is kid-safe: no child email or birthday fields, consent draft is marked for legal review', () => {
     const src = fs.readFileSync(path.join(ROOT, 'website/src/pages/ClassDashboard.jsx'), 'utf8')
     expect(src).toMatch(/\[LEGAL REVIEW\]/)
+    // The draft is kept in the source but not shown until it is approved.
+    expect(src).toMatch(/const CONSENT_NOTICE_APPROVED = false/)
+    expect(src).toMatch(/\{CONSENT_NOTICE_APPROVED && <ConsentNotice \/>\}/)
     expect(src).not.toMatch(/childEmail|birthDate|type="date"[^>]*birth/i)
     const api = fs.readFileSync(path.join(ROOT, 'api/routes/practice.js'), 'utf8')
     expect(api).toMatch(/cleanName\(req\.body\?\.name, 16\)/) // nickname, 16 chars max
+  })
+
+  it('the teachers page shows no unfinished prices or placeholders', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'website/src/pages/Teachers.jsx'), 'utf8')
+    expect(src).not.toMatch(/\[CONFIRM/)
   })
 })

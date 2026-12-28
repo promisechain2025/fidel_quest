@@ -44,10 +44,10 @@ export default function Progress() {
       ) : (
         <Reveal>
           <div className="text-center">
-            <Picture src="/art/anbessa-think.png" width={110} height={110} alt="" aria-hidden="true" className="mx-auto" />
+            <Picture src="/art/anbessa-happy.png" width={110} height={110} alt="" aria-hidden="true" className="mx-auto" />
             <h1 className="display-2 mt-3">{t('prgEmptyT', 'No report in this link')}</h1>
             <p className="lede mx-auto mt-3 max-w-md" style={{ color: 'var(--muted)' }}>
-              {t('prgEmptyB', 'Progress reports are created inside the eGeez app: open the Grown-ups corner and tap "Share progress report" - then open that link here.')}
+              {t('prgEmptyB', 'Progress reports are created inside the eGeez app: open the Backpack, tap Parents, then "Share progress report" - then open that link here.')}
             </p>
             <div className="mt-6"><CtaButton href={APP_URL} tone="green">{t('prgOpenApp', 'Open the app')}</CtaButton></div>
           </div>

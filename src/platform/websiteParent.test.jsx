@@ -8,9 +8,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toEthiopic as siteEthiopic, ethiopicLabel, gregorianLabel, localStamp } from '../../website/src/parent/ethioDate.js'
+import { DualDate } from '../../website/src/ui.jsx'
 import { AVATARS as SITE_AVATARS, AVATAR_LABELS, AGE_BANDS, ageBandLabel, validateKid, validateUsername, formatLinkCode, safeHttpsUrl, USERNAME_RE, MAX_KID_NAME } from '../../website/src/parent/kidForm.js'
 import * as api from '../../website/src/parent/parentApi.js'
-import ParentDashboard, { ParentSignIn, KidForm, KidList, KidDetails, DualDate } from '../../website/src/parent/ParentArea.jsx'
+import ParentDashboard, { ParentSignIn, KidForm, KidList, KidDetails } from '../../website/src/parent/ParentArea.jsx'
 import { toEthiopic, formatEthiopic } from './ethioCalendar'
 import { AVATARS as APP_AVATARS } from './profiles'
 
@@ -52,6 +53,7 @@ const DETAIL_B = { kid: KID_B, classes: [], progress: null, serverNow: '2027-01-
 
 beforeEach(() => {
   localStorage.clear()
+  window.history.replaceState(null, '', '/') // the open child is in the address
   api._resetClassroomFlag()
   // The class-link allow-list normally arrives with the classroom config.
   vi.spyOn(api, 'meetingHosts').mockResolvedValue(HOSTS)
@@ -254,11 +256,17 @@ describe('ParentDashboard', () => {
   it('loading, then the list of children (requests carry the bearer token)', async () => {
     routes['GET /api/auth/me'] = json(200, ME)
     routes['GET /api/classroom/parents/kids'] = json(200, { kids: [{ ...KID_A, classCount: 1 }, { ...KID_B, classCount: 0 }] })
+    routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
     render(<ParentDashboard onSignedOut={vi.fn()} />)
     expect(screen.getByRole('status').textContent).toBe('Loading your children…')
     const list = await screen.findByTestId('kid-list')
-    expect(within(list).getAllByRole('button').map((b) => b.textContent.replace(/\s+/g, ' '))).toEqual(['Demo Kid AAges 6 to 7 · 1 classView', 'ZDemo Kid BAge not given · 0 classesView']) // Z = the zebra avatar initial (aria-hidden)
-    expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids'])
+    // The row also says when the child meets next; a child in no class asks for nothing.
+    expect(await within(list).findByText('Next class:')).toBeTruthy()
+    const [a, b] = within(list).getAllByRole('button').map((x) => x.textContent.replace(/\s+/g, ' '))
+    expect(a).toMatch(/^Demo Kid AAges 6 to 7 · 1 classNext class: Sat, Tir 1, 2019 \(Jan 9, 2027\) .*your timeView$/)
+    expect(b).toBe('Demo Kid BAge not given · 0 classesView') // B = the child's initial (aria-hidden)
+    expect(within(list).getByTestId('dual-date').textContent).toBe('Tir 1, 2019 (Jan 9, 2027)')
+    expect(calls.map((c) => c.key).sort()).toEqual(['GET /api/auth/me', 'GET /api/classroom/parents/kids', 'GET /api/classroom/parents/kids/k1'])
     expect(screen.getByText('demoparent')).toBeTruthy()
     expect(calls.every((c) => c.auth === 'Bearer tok-1')).toBe(true)
   })
@@ -279,6 +287,22 @@ describe('ParentDashboard', () => {
     expect(within(details).getByRole('heading', { level: 2 }).textContent).toBe('Demo Kid B')
     expect(within(details).getByTestId('classes-empty').textContent).toMatch(/is not in a class yet/)
     expect(within(details).getByTestId('kid-progress').textContent).toMatch(/No progress has been shared yet/)
+  })
+
+  it('the open child is in the address: Back returns to the list, a refresh stays', async () => {
+    routes['GET /api/auth/me'] = json(200, ME)
+    routes['GET /api/classroom/parents/kids'] = json(200, { kids: [{ ...KID_A, classCount: 1 }] })
+    routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
+    const { unmount } = render(<ParentDashboard onSignedOut={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Demo Kid A/ }))
+    await screen.findByTestId('kid-details')
+    expect(window.location.search).toBe('?child=k1')
+    unmount()
+    render(<ParentDashboard onSignedOut={vi.fn()} />) // a refresh
+    await screen.findByTestId('kid-details')
+    window.history.back()
+    expect(await screen.findByTestId('kid-list')).toBeTruthy()
+    expect(window.location.search).toBe('')
   })
 
   it('offline: human copy with a retry that recovers', async () => {
@@ -343,6 +367,21 @@ describe('KidDetails', () => {
   beforeEach(() => localStorage.setItem(TOKEN_KEY, 'tok-1'))
   const mount = (props = {}) => render(<KidDetails kidId="k1" onBack={vi.fn()} onRemoved={vi.fn()} onSignedOut={vi.fn()} {...props} />)
 
+  it('shows the approval when the parent comes back to the page, and survives a failed refresh', async () => {
+    const seat = (v) => json(200, { ...DETAIL_A, classes: [{ ...DETAIL_A.classes[0], seat: v }] })
+    routes['GET /api/classroom/parents/kids/k1'] = seat('pending')
+    mount()
+    await screen.findByTestId('seat-pending')
+    routes['GET /api/classroom/parents/kids/k1'] = seat('approved')
+    fireEvent(document, new Event('visibilitychange'))
+    await waitFor(() => expect(screen.queryByTestId('seat-pending')).toBe(null))
+    routes['GET /api/classroom/parents/kids/k1'] = json(500, { error: 'down' })
+    fireEvent(document, new Event('visibilitychange'))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.getByTestId('kid-details')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBe(null)
+  })
+
   it('shows the profile, progress, class schedule (Ethiopian date first) and the class link', async () => {
     routes['GET /api/classroom/parents/kids/k1'] = json(200, DETAIL_A)
     mount()
@@ -365,10 +404,10 @@ describe('KidDetails', () => {
     const link = within(card).getByTestId('class-link')
     expect(link.getAttribute('href')).toBe('https://meet.google.com/demo-fake-link')
     expect(link.getAttribute('rel')).toBe('noopener noreferrer')
-    expect(link.textContent).toContain('Open the class link (Google Meet)')
+    expect(link.textContent).toContain('Open Google Meet')
     expect(card.textContent).not.toContain('meet.google.com') // a labelled button, not a raw URL
     // heading order: h2 (child) -> h3 (sections / class) -> h4 (within a class)
-    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H3', 'H3', 'H4', 'H3'])
+    expect([...details.querySelectorAll('h2,h3,h4')].map((h) => h.tagName)).toEqual(['H2', 'H3', 'H4', 'H4', 'H3', 'H3'])
   })
 
   it('no schedule, no link, no practice: each says so plainly; an unsafe link is never rendered', async () => {
@@ -504,7 +543,14 @@ describe('the parent area is off unless switched on', () => {
     expect(read('website/src/App.jsx')).toContain('<Route path="/parent" element={<Parent fallback={<NotFound />} />} />')
     expect(read('website/src/routeMeta.js')).not.toContain("'/parent'")
     expect(read('website/public/sitemap.xml')).not.toContain('/parent')
-    expect(read('website/src/components.jsx')).toContain("{parentLink && <NavLink to=\"/parent\"")
+    // The menu lists /parent only when the server switch is on, and nothing at all without an API.
+    const nav = read('website/src/components.jsx')
+    expect(nav).toContain('if (!API_URL) return []')
+    expect(nav).toContain("...(parents ? [{ to: '/parent', label: 'Parent sign in' }] : [])")
+    expect(nav).toContain("if (role === 'parent' && parents)")
+    // The third is the early tap on Sign in, which asks the server first.
+    expect(nav).toContain("navigate((await classroomEnabled()) ? '/parent' : '/classes')")
+    expect(nav.match(/['"]\/parent['"]/g)).toHaveLength(3) // only those three
   })
   it('no workflow sets VITE_API_URL', () => {
     const dir = path.join(ROOT, '.github', 'workflows')

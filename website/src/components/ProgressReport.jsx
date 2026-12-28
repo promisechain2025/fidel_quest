@@ -30,7 +30,7 @@ export default function ProgressReport({ snap }) {
       </div>
 
       <div className="mt-5 flex items-baseline gap-2">
-        <span className="display-2" style={{ color: 'var(--accent)' }}>{snap.letters}</span>
+        <span className="display-2" style={{ color: 'var(--accent-text)' }}>{snap.letters}</span>
         <span className="font-black">/ {totalLetters} {t('prpLetters', 'letters learned')}</span>
       </div>
       <div className="mt-2 h-3 overflow-hidden rounded-full" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>
@@ -128,7 +128,7 @@ function AppLevel({ snap }) {
         {t('prpAppTitle', 'Across the whole app')}
       </h3>
       <div className="mt-2 flex items-baseline gap-2">
-        <span className="display-2" style={{ color: 'var(--accent)' }} data-testid="prp-app-tried">{tried}</span>
+        <span className="display-2" style={{ color: 'var(--accent-text)' }} data-testid="prp-app-tried">{tried}</span>
         <span className="font-black">/ {total} {t('prpAppTried', 'places explored')}</span>
       </div>
       <div className="mt-2 h-3 overflow-hidden rounded-full" style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}>

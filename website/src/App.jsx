@@ -15,6 +15,7 @@ const Terms = lazy(() => import('./pages/Terms.jsx'))
 const Teachers = lazy(() => import('./pages/Teachers.jsx'))
 const TeacherGuide = lazy(() => import('./pages/TeacherGuide.jsx'))
 const About = lazy(() => import('./pages/About.jsx'))
+const Help = lazy(() => import('./pages/Help.jsx'))
 const ClassDashboard = lazy(() => import('./pages/ClassDashboard.jsx'))
 const Verify = lazy(() => import('./pages/Verify.jsx'))
 // Classroom parent account: answers "not found" unless the build has an API
@@ -28,11 +29,14 @@ function NotFound() {
       {/* Without this an unknown URL served the homepage's title and
           description with no canonical - a soft 404 search engines index. */}
       <Seo title="Page not found - eGeez" description="That page is not on the eGeez site. Pricing, the store links, and the app start from the home page." path={pathname} noindex />
-      <Picture src="/art/anbessa-think.png" width={120} height={120} alt="" aria-hidden="true" className="mx-auto" />
+      <Picture src="/art/anbessa-happy.png" width={120} height={120} alt="" aria-hidden="true" className="mx-auto" />
       <h1 className="display-2 mt-4">Hmm, this path is not on the journey.</h1>
       <p className="lede mt-3" style={{ color: 'var(--muted)' }}>The page you are looking for does not exist.</p>
-      <div className="mt-6"><CtaButton to="/pricing">See pricing</CtaButton></div>
-      <p className="mt-3 text-sm"><CtaButton to="/" tone="ghost">Back to the start</CtaButton></p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <CtaButton to="/" tone="green">Back to the start</CtaButton>
+        <CtaButton to="/pricing">See pricing</CtaButton>
+        <CtaButton to="/help">Get help</CtaButton>
+      </div>
     </div>
   )
 }
@@ -40,7 +44,7 @@ function NotFound() {
 export default function App() {
   const location = useLocation()
   const routes = (
-    <Suspense fallback={<div className="py-24" aria-hidden="true" />}>
+    <Suspense fallback={<div className="min-h-dvh" aria-hidden="true" />}>
     <Routes location={location}>
       <Route path="/" element={<Home />} />
       <Route path="/progress" element={<Progress />} />
@@ -51,6 +55,7 @@ export default function App() {
       <Route path="/teachers" element={<Teachers />} />
       <Route path="/teachers/guide" element={<TeacherGuide />} />
       <Route path="/about" element={<About />} />
+      <Route path="/help" element={<Help />} />
       <Route path="/classes" element={<ClassDashboard />} />
       <Route path="/verify" element={<Verify />} />
       <Route path="/parent" element={<Parent fallback={<NotFound />} />} />
@@ -68,7 +73,7 @@ export default function App() {
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="skip-link">Skip to content</a>
       <Header />
-      <main id="main" className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1">
         {/* Keyed on the path so React remounts and the CSS enter animation
             replays; .route-in is a no-op under prefers-reduced-motion. */}
         <div key={location.pathname} className="route-in">{routes}</div>

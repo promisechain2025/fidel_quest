@@ -50,6 +50,9 @@ for (const [route, meta] of Object.entries(ROUTE_META)) {
   html = upsert(html, /<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(meta.title)}" />`)
   html = upsert(html, /<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(meta.description)}" />`)
 
+  // The home picture is the biggest thing on the first screen: fetch it early.
+  if (route === '/') html = html.replace('</head>', '    <link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/shots/app-journey.webp" />\n  </head>')
+
   if (meta.noindex) html = upsert(html, /<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')
 
   const out = route === '/' ? join(dist, 'index.html') : join(dist, route.slice(1), 'index.html')

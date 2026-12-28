@@ -1,14 +1,14 @@
 /* Parent side, on the website, classroom ON: sign in, add / edit / remove a
    child, and one child's details (progress, class, schedule, class link). */
 import { test, expect } from '@playwright/test'
-import { SITE, API, MEET_URL, parentSignIn, setOnlySession, shot } from './helpers.js'
+import { SITE, API, MEET_URL, PASSWORD, parentSignIn, setOnlySession, shot } from './helpers.js'
 
 test.describe.configure({ mode: 'serial' })
 
 test('the Parents link and page exist because the classroom is on', async ({ page }) => {
   await page.goto(`${SITE}/`)
   await page.getByRole('button', { name: 'Open menu' }).click()
-  await page.getByRole('link', { name: 'Parents' }).click()
+  await page.getByRole('link', { name: 'Parent sign in' }).click()
   await expect(page).toHaveURL(`${SITE}/parent`)
   await expect(page.getByRole('heading', { level: 1, name: 'Parent account' })).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
@@ -107,7 +107,7 @@ test("a child's details: progress, class, schedule and class link", async ({ pag
   await expect(card).toContainText('Minutes practiced')
   const link = card.getByTestId('class-link')
   await expect(link).toHaveAttribute('href', MEET_URL)
-  await expect(link).toContainText('Open the class link (Google Meet)')
+  await expect(link).toContainText('Open Google Meet')
   await shot(page, 'web-12-child-details')
 
   await card.getByRole('button', { name: 'Make a new code' }).click()
@@ -160,4 +160,23 @@ test('empty, loading, offline and error states of the dashboard', async ({ page,
   await shot(page, 'web-17-add-child-offline')
   await page.unroute('**/api/**')
   await context.clearCookies()
+})
+
+test("the teacher's parent link carries the class code to the join form", async ({ page }) => {
+  await page.goto(`${SITE}/parent?new=1&join=ZZ99ZZ`)
+  await expect(page.getByRole('heading', { name: 'Create a parent account' })).toBeVisible()
+  await page.getByRole('button', { name: 'I already have an account' }).click()
+  await page.getByLabel('Username or email').fill('demoparent')
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByTestId('class-invite')).toContainText('code is ready')
+  await page.getByRole('button', { name: /Demo Kid B/ }).click()
+  await expect(page.getByLabel('Class code from the teacher')).toHaveValue('ZZ99ZZ')
+
+  // Back closes an open form, not the child.
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  await expect(page.getByTestId('kid-form')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('kid-form')).toHaveCount(0)
+  await expect(page.getByTestId('kid-details')).toBeVisible()
 })

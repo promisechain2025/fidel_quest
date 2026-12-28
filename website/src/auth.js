@@ -4,14 +4,32 @@ import { API_URL } from './config.js'
 import { UNREACHABLE } from './api.js'
 
 const KEY = 'egz.site.token'
+const CHANGED = 'egz-session'
 
 export function getToken() {
   try { return localStorage.getItem(KEY) || '' } catch { return '' }
 }
 export function setToken(tok) {
   try { tok ? localStorage.setItem(KEY, tok) : localStorage.removeItem(KEY) } catch { /* private mode */ }
+  window.dispatchEvent(new Event(CHANGED))
 }
 export const signedIn = () => !!getToken()
+
+/** Runs fn on every sign in / sign out. Returns the unsubscribe. */
+export function onSessionChange(fn) {
+  window.addEventListener(CHANGED, fn)
+  return () => window.removeEventListener(CHANGED, fn)
+}
+
+/** 'parent' | 'teacher' | '' read from the token, only to label the menu.
+    It grants nothing: the server checks the signed token on every request. */
+export function sessionRole() {
+  try {
+    const body = getToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { role } = JSON.parse(atob(body))
+    return role === 'parent' || role === 'teacher' ? role : ''
+  } catch { return '' }
+}
 
 export async function apiFetch(path, { method = 'GET', body } = {}) {
   let res

@@ -190,12 +190,18 @@ export const practiceStore = {
     return pickHw(doc)
   },
   async listHomework(code) {
-    const rows = useMongo ? await models().PHomework.find({ classCode: code }).lean() : mem.homework.filter((h) => h.classCode === code)
-    return rows.map(pickHw).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.seed - b.seed))
+    const rows = useMongo ? await models().PHomework.find({ classCode: code }).sort({ _id: 1 }).lean() : mem.homework.filter((h) => h.classCode === code)
+    // By due date; two due the same day stay in the order they were set.
+    return rows.map(pickHw).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
   },
   async findHomework(code, seed) {
     const h = useMongo ? await models().PHomework.findOne({ classCode: code, seed }).lean() : mem.homework.find((x) => x.classCode === code && x.seed === seed)
     return h ? pickHw(h) : null
+  },
+  async updateHomework(code, seed, { due }) {
+    if (useMongo) await models().PHomework.updateOne({ classCode: code, seed }, { due })
+    else { const h = mem.homework.find((x) => x.classCode === code && x.seed === seed); if (h) h.due = due }
+    return this.findHomework(code, seed)
   },
   async deleteHomework(code, seed) {
     if (useMongo) {
