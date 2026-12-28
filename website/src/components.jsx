@@ -445,7 +445,7 @@ export function Footer() {
             [['/about', 'About'], ['/privacy', 'Privacy'], ['/terms', 'Terms']],
           ].map((group) => (
             <ul key={group[0][0]}>{group.map(([to, label]) => (
-              <li key={to}><Link to={to} className="inline-flex min-h-[44px] items-center rounded hover:underline">{t(to, label)}</Link></li>
+              <li key={to}><Link to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center rounded px-1 hover:underline">{t(to, label)}</Link></li>
             ))}</ul>
           ))}
           <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>

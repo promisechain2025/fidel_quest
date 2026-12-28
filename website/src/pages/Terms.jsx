@@ -115,8 +115,8 @@ export default function Terms() {
       <H2>Contact</H2>
       <P>
         Operated by [operator legal entity]. Questions:{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-bold underline" style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a>.
-        {' '}See also our <Link to="/privacy" className="font-bold underline" style={{ color: 'var(--accent-text)' }}>Privacy Policy</Link>.
+        <a href={`mailto:${CONTACT_EMAIL}`} className="tap-inline break-all font-bold underline" style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a>.
+        {' '}See also our <Link to="/privacy" className="tap-inline font-bold underline" style={{ color: 'var(--accent-text)' }}>Privacy Policy</Link>.
       </P>
     </div>
   )

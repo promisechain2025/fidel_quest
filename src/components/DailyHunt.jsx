@@ -138,12 +138,12 @@ export default function DailyHunt({ seed, forms, soundOn = true, treasureReady =
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl md:max-w-2xl flex-col px-7 pb-8 pt-4 fq-safe">
       <header className="flex items-center gap-3">
-        <button type="button" onClick={onBack} aria-label={t('back', 'Back')} className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
+        <button type="button" onClick={onBack} aria-label={t('back', 'Back')} className={`chunk flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </button>
         <div className="min-w-0">
           <h1 className="text-xl font-black leading-tight">{t('huntTitle', 'Daily Letter Hunt')}</h1>
-          <p className="truncate text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('huntSub', 'Jibby hid the letters! Find them by sound')}</p>
+          <p className="line-clamp-2 text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('huntSub', 'Jibby hid the letters! Find them by sound')}</p>
         </div>
         <span className="ml-auto flex shrink-0 items-center gap-1 rounded-2xl px-3 py-1.5 font-black" style={{ background: 'var(--card)', border: '2px solid var(--line)' }}>
           <Star className="h-4 w-4" fill="currentColor" style={{ color: 'var(--star)' }} aria-hidden="true" />

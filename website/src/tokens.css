@@ -281,6 +281,7 @@ select { appearance: none; padding-right: 2.75rem !important; background-repeat:
 /* Skip link: off-screen until focused, then a real button at the top left. */
 .skip-link {
   position: absolute; left: -9999px; top: 0; z-index: 100;
+  display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box;
   padding: 0.6rem 1rem; font-weight: 900; border-radius: 0 0 10px 0;
   background: var(--go-deep); color: #fff;
 }
@@ -354,3 +355,7 @@ select { appearance: none; padding-right: 2.75rem !important; background-repeat:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Inline text links: at least a 44px tall tap area. Vertical padding on an
+   inline box grows the hit area without changing the line boxes around it. */
+.tap-inline { padding-block: 12px; }

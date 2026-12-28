@@ -2640,8 +2640,24 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
   const worn = wornLayers(journey.collection)
   const [stepInView, setStepInView] = useState(true)
   const jumpToStep = () => currentRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  // On load, bring the current step into view only when it is below the fold,
+  // and then land it just under the sticky header (scroll-margin-top) so the
+  // header never covers "Already knows some letters?" or Today's plan. A fresh
+  // first load, where the current step is already near the top, stays at the top.
+  const headerRef = useRef(null)
   useEffect(() => {
-    jumpToStep()
+    const el = currentRef.current
+    if (!el) return
+    const headerH = headerRef.current?.getBoundingClientRect().height || 0
+    const r = el.getBoundingClientRect()
+    const belowFold = r.bottom > window.innerHeight
+    const aboveHeader = r.top < headerH
+    if (!belowFold && !aboveHeader) return
+    const prev = el.style.scrollMarginTop
+    el.style.scrollMarginTop = `${Math.ceil(headerH) + 8}px`
+    el.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+    const t = setTimeout(() => { el.style.scrollMarginTop = prev }, 1200)
+    return () => clearTimeout(t)
   }, [current?.id])
   // Show a "jump to my step" button only while the current node is off-screen.
   useEffect(() => {
@@ -2654,7 +2670,7 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl md:max-w-2xl flex-col px-7 pb-28 pt-3">
-      <header className="sticky top-0 z-20 -mx-7 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-7 py-2" style={{ background: 'var(--paper)', paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
+      <header ref={headerRef} className="sticky top-0 z-20 -mx-7 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-7 py-2" style={{ background: 'var(--paper)', paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
         <div className="flex min-w-[6.5rem] flex-1 items-center gap-2 max-[439px]:min-w-[12rem]">
           <button type="button" onClick={onCloset} aria-label={t('openCloset', "Open Anbessa's Closet")} className={`shrink-0 rounded-2xl ${FOCUS}`} style={{ outlineColor: 'var(--sky)' }}>
             <Hero size={48} worn={worn} />
@@ -3450,7 +3466,7 @@ function Backpack({ onClose, onWho, onExplore, onBeats, onGrownUps, onFamily, on
             {/* Reviewer entry: web-only. Hidden in the packaged app so a kids-
                category store build has no un-gated external link. */}
             {!isNativePlatform() && (
-              <BackpackTile icon={<ClipboardCheck className="h-6 w-6" />} tone="var(--muted)" title={t('reviewShort', 'Review')} onClick={() => window.open('/review', '_blank', 'noopener,noreferrer')} />
+              <BackpackTile icon={<ClipboardCheck className="h-6 w-6" />} tone="var(--muted)" title={t('reviewShort', 'Review')} onClick={() => window.open(`${import.meta.env.BASE_URL}review/`, '_blank', 'noopener,noreferrer')} />
             )}
           </div>
         </div>
