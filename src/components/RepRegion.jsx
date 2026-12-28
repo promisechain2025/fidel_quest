@@ -62,7 +62,7 @@ export function RepresentativesList({ load }) {
     <section className="rounded-3xl border-2 p-4" style={card} data-testid="rep-list">
       <h3 className="flex items-start gap-2 text-base font-black"><Users className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" /><Tri en="eGeez representatives" /></h3>
       {reps && reps.length === 0 && (
-        <p className="mt-2 text-sm font-bold" data-testid="rep-list-empty"><Tri en="Representatives will be listed here soon." /></p>
+        <p className="mt-2 text-sm font-bold" data-testid="rep-list-empty"><Tri en="No representatives are listed yet." /></p>
       )}
       {reps && reps.length > 0 && (
         <ul className="mt-2 grid gap-2">

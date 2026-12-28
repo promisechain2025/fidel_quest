@@ -1212,7 +1212,7 @@ export default function Runner({ seed, soundOn, onExit, onRetry, pool }) {
             type="button"
             onClick={() => playForm(targetForm, soundOn)}
             disabled={boss}
-            className={`chunk inline-flex items-center gap-1.5 rounded-xl px-3 py-1 align-middle text-white ${FOCUS}`}
+            className={`chunk inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-1 align-middle text-white ${FOCUS}`}
             style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}
             aria-label={`Play the sound ${targetForm?.sound} again`}
           >

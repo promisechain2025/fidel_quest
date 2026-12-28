@@ -37,7 +37,7 @@ function WriteToUs() {
 export default function Help() {
   const accounts = useAccounts()
   const parents = accounts.some((x) => x.to === '/parent')
-  const A = ({ to, children }) => <Link to={to} className="font-bold underline">{children}</Link>
+  const A = ({ to, children }) => <Link to={to} className="tap-inline font-bold underline">{children}</Link>
   return (
     <>
       <Seo title="Help and contact - eGeez" description="Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email." path="/help" />
@@ -49,7 +49,7 @@ export default function Help() {
       <Section title={t('hpFam', 'For families')} mark="ቤ">
         <Faq items={[
           ['How do I get the app, and what does it cost?', <>One-time {APP_PRICE} on the App Store or Google Play, with 1 kid profile. A 2nd child is {SECOND_PROFILE_PRICE} and each child after is {EXTRA_PROFILE_PRICE}, up to 6. No subscriptions, no ads. <A to="/pricing">See pricing and the store links</A>.</>],
-          ['Can we try it first?', <>Yes. Your child gets {WEB_TRIAL_SESSIONS} full sessions free in any browser, with no account and no card. <a href={APP_URL} className="font-bold underline">Try it free</a>.</>],
+          ['Can we try it first?', <>Yes. Your child gets {WEB_TRIAL_SESSIONS} full sessions free in any browser, with no account and no card. <a href={APP_URL} className="tap-inline font-bold underline">Try it free</a>.</>],
           ['I have a new phone. Do I pay again?', 'Not on the same store account. Download the app again from the App Store or Google Play, then use Restore purchases for any extra kids profiles. An iPhone and an Android phone are bought separately.'],
           ['How do I get a refund?', 'Purchases are made through Apple or Google, so ask for the refund from your App Store or Google Play account.'],
           ...(parents ? [
