@@ -14,6 +14,8 @@
    languages but are right-to-left and need layout work first — tracked for
    a later pass.)
    ========================================================================== */
+// \u00AD in a short label is a soft hyphen: invisible, and the only place a long
+// word may break when its tile is narrow.
 // Order shown in the picker. `label` is the language's own endonym.
 export const LANG_META = [
   { id: 'en', label: 'English' },
@@ -64,7 +66,7 @@ export const LANGPACKS = {
   de: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
     tcRegion: "Meine Klasse", tcLoading: "Deine Klasse wird gesucht...", tcToday: "Klasse heute", tcNext: "Nächste Klasse", tcJoin: "Zur Klasse", tcGrownUp: "Ein Erwachsener öffnet die Klasse mit dir.", tcSoon: "Beitreten ab {time}.", tcNoLink: "Dein Lehrer hat den Klassenlink noch nicht eingetragen.", tcNone: "Noch keine Klasse geplant.", tcEnded: "Die Klasse ist für heute vorbei. Gut gemacht!", tcOffline: "Keine Verbindung. Geh online, um beizutreten.", tcOfflineEmpty: "Keine Verbindung. Deine Klasse erscheint, sobald du online bist.", tcError: "Deine Klasse konnte nicht geladen werden.", tcStaleError: "Deine Klasse konnte nicht aktualisiert werden.", tcUpdatedLabel: "Zuletzt aktualisiert:", tcRetry: "Nochmal versuchen", tcGateTitle: "Erwachsenen-Check", tcGateIntro: "Der Klassenbeitritt öffnet einen Videoanruf. Das macht ein Erwachsener.",
-    towerShort: 'Buchstaben-Turm',
+    towerShort: 'Buch\u00ADstaben-Turm',
     sectionN: 'Abschnitt {n}',
         backpack: 'Rucksack', home: 'Start', continue: 'Weiter', gotIt: 'Verstanden',
     nice: 'Toll!', amazing: 'Fantastisch! {n} in Folge!', notQuite: 'Nicht ganz!',
@@ -78,7 +80,7 @@ export const LANGPACKS = {
     back: 'Zurück', playAll: 'Alle abspielen', stop: 'Stopp', pace_slow: 'Langsam', pace_normal: 'Normal', pace_fast: 'Schnell',
     exploreHeader: 'Buchstaben-Entdecker', exploreHeaderSub: 'Wähle einen Vokal und tippe eine Familie, um sie zu hören',
     exploreFamilyTitle: 'Die {name}-Familie', exploreFamilySub: 'Sieben Formen, ein Buchstabe — tippe, um jede zu hören',
-    closetShort: 'Kleiderschrank', teeShort: 'T-Shirt-Shop', explorerShort: 'Entdecker', practiceShort: 'Üben', familyShort: 'Familie', fvShort: 'Familienstimme', nameShort: 'Mein Name', grownupsShort: 'Erwachsene', reviewShort: 'Rezension',
+    closetShort: 'Kleider\u00ADschrank', teeShort: 'T-Shirt-Shop', explorerShort: 'Ent\u00ADdecker', practiceShort: 'Üben', familyShort: 'Familie', fvShort: 'Familien\u00ADstimme', nameShort: 'Mein Name', grownupsShort: 'Erwachsene', reviewShort: 'Rezension',
     nameTitle: 'Schreib deinen Namen', nameSub: 'Buchstabiere ihn im Fidel, Laut für Laut',
     nameHint: 'Wähle unten einen Vokal, tippe dann Buchstaben, um deinen Namen zu schreiben.',
     namePlay: 'Namen anhören', nameBackspace: 'Letzten Buchstaben entfernen', nameClear: 'Löschen', nameVowel: 'Vokal', nameLetters: 'Buchstaben', nameShare: 'Meinen Namen teilen',
@@ -149,7 +151,7 @@ export const LANGPACKS = {
     fvUseVoice: 'Hier verwenden',
     giftAllDone: 'Du hast alles gesammelt – schön, dass du wieder da bist!',
     giftTitle: 'Ein Geschenk von Anbessa!',
-    gpAccuracy: 'Genauigkeit',
+    gpAccuracy: 'Genauig\u00ADkeit',
     gpCorrect: 'richtig',
     gpHold: 'Halt mich',
     gpHoldHint: 'Zwei Sekunden gedrückt halten',
@@ -163,7 +165,7 @@ export const LANGPACKS = {
     gateAnswer: 'Deine Antwort',
     gateDelete: 'Löschen',
     gpIntro: 'Dieser Bereich ist für Erwachsene: Fortschrittsdetails und Übungstipps.',
-    gpLessonStars: 'Lektionssterne',
+    gpLessonStars: 'Lektions\u00ADsterne',
     gpMasteryLegend: 'Grün: sicher · Gelb: fast · Rot: braucht Hilfe · Grau: noch nicht geübt. Quizze üben derzeit die Buchstaben erster Ordnung.',
     gpOpenExplorer: 'Im Explorer öffnen',
     gpPlayerName: 'Spielername',
@@ -508,7 +510,7 @@ export const LANGPACKS = {
   sv: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
     tcRegion: "Min klass", tcLoading: "Letar efter din klass...", tcToday: "Dagens lektion", tcNext: "Nästa lektion", tcJoin: "Gå med i klassen", tcGrownUp: "En vuxen öppnar lektionen med dig.", tcSoon: "Du kan gå med från {time}.", tcNoLink: "Din lärare har inte lagt in klasslänken än.", tcNone: "Ingen lektion är planerad än.", tcEnded: "Lektionen är slut för idag. Bra jobbat!", tcOffline: "Ingen anslutning. Gå online för att gå med.", tcOfflineEmpty: "Ingen anslutning. Din klass visas när du är online.", tcError: "Det gick inte att hämta din klass.", tcStaleError: "Det gick inte att uppdatera din klass.", tcUpdatedLabel: "Senast uppdaterad:", tcRetry: "Försök igen", tcGateTitle: "Vuxenkontroll", tcGateIntro: "Att gå med i klassen öppnar ett videosamtal. Det gör en vuxen.",
-    towerShort: 'Bokstavstornet',
+    towerShort: 'Bok\u00ADstavs\u00ADtornet',
     sectionN: 'Avsnitt {n}',
         backpack: 'Ryggsäck', home: 'Hem', continue: 'Fortsätt', gotIt: 'Klart',
     nice: 'Bra!', amazing: 'Fantastiskt! {n} i rad!', notQuite: 'Inte riktigt!',
@@ -522,7 +524,7 @@ export const LANGPACKS = {
     back: 'Tillbaka', playAll: 'Spela alla', stop: 'Stopp', pace_slow: 'Långsam', pace_normal: 'Normal', pace_fast: 'Snabb',
     exploreHeader: 'Bokstavsutforskaren', exploreHeaderSub: 'Välj en vokal och tryck på en familj för att höra den',
     exploreFamilyTitle: 'Familjen {name}', exploreFamilySub: 'Sju former, en bokstav — tryck för att höra var och en',
-    closetShort: 'Garderob', teeShort: 'T-shirtbutik', explorerShort: 'Utforska', practiceShort: 'Öva', familyShort: 'Familj', fvShort: 'Familjeröst', nameShort: 'Mitt namn', grownupsShort: 'Vuxna', reviewShort: 'Recension',
+    closetShort: 'Garderob', teeShort: 'T-shirtbutik', explorerShort: 'Utforska', practiceShort: 'Öva', familyShort: 'Familj', fvShort: 'Familje\u00ADröst', nameShort: 'Mitt namn', grownupsShort: 'Vuxna', reviewShort: 'Recension',
     nameTitle: 'Skriv ditt namn', nameSub: 'Stava det i Fidel, ett ljud i taget',
     nameHint: 'Välj ett vokalljud nedan, tryck sedan på bokstäver för att stava ditt namn.',
     namePlay: 'Hör namnet', nameBackspace: 'Ta bort sista bokstaven', nameClear: 'Rensa', nameVowel: 'Vokalljud', nameLetters: 'Bokstäver', nameShare: 'Dela mitt namn',
@@ -593,7 +595,7 @@ export const LANGPACKS = {
     fvUseVoice: 'Använd den här',
     giftAllDone: 'Du har samlat allt - så glad att du kom tillbaka!',
     giftTitle: 'En present från Anbessa!',
-    gpAccuracy: 'Träffsäkerhet',
+    gpAccuracy: 'Träff\u00ADsäker\u00ADhet',
     gpCorrect: 'rätt',
     gpHold: 'Håll mig',
     gpHoldHint: 'Tryck och håll i två sekunder',
@@ -607,7 +609,7 @@ export const LANGPACKS = {
     gateAnswer: 'Ditt svar',
     gateDelete: 'Radera',
     gpIntro: 'Det här området är för vuxna: framsteg i detalj och övningstips.',
-    gpLessonStars: 'Lektionsstjärnor',
+    gpLessonStars: 'Lektions\u00ADstjärnor',
     gpMasteryLegend: 'Grön: säker · Gul: på gång · Röd: behöver hjälp · Grå: inte övad än. Frågesporterna övar just nu första ordningens bokstäver.',
     gpOpenExplorer: 'Öppna i Utforskaren',
     gpPlayerName: 'Spelarnamn',
@@ -730,7 +732,7 @@ export const LANGPACKS = {
   nl: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
     tcRegion: "Mijn klas", tcLoading: "Je klas wordt opgezocht...", tcToday: "Les van vandaag", tcNext: "Volgende les", tcJoin: "Naar de les", tcGrownUp: "Een volwassene opent de les met jou.", tcSoon: "Meedoen kan vanaf {time}.", tcNoLink: "Je leraar heeft de leslink nog niet toegevoegd.", tcNone: "Er is nog geen les gepland.", tcEnded: "De les is voorbij voor vandaag. Goed gedaan!", tcOffline: "Geen verbinding. Ga online om mee te doen.", tcOfflineEmpty: "Geen verbinding. Je klas verschijnt als je online bent.", tcError: "Je klas kon niet worden geladen.", tcStaleError: "Je klas kon niet worden bijgewerkt.", tcUpdatedLabel: "Laatst bijgewerkt:", tcRetry: "Opnieuw proberen", tcGateTitle: "Controle voor volwassenen", tcGateIntro: "Meedoen met de les opent een videogesprek. Dat doet een volwassene.",
-    towerShort: 'Lettertoren',
+    towerShort: 'Letter\u00ADtoren',
     sectionN: 'Sectie {n}',
         backpack: 'Rugzak', home: 'Home', continue: 'Verder', gotIt: 'Begrepen',
     nice: 'Goed zo!', amazing: 'Geweldig! {n} op een rij!', notQuite: 'Net niet!',
@@ -744,7 +746,7 @@ export const LANGPACKS = {
     back: 'Terug', playAll: 'Alles afspelen', stop: 'Stop', pace_slow: 'Langzaam', pace_normal: 'Normaal', pace_fast: 'Snel',
     exploreHeader: 'Letterontdekker', exploreHeaderSub: 'Kies een klinker en tik op een familie om te horen',
     exploreFamilyTitle: 'De {name}-familie', exploreFamilySub: 'Zeven vormen, één letter — tik om elke te horen',
-    closetShort: 'Kledingkast', teeShort: 'T-shirtwinkel', explorerShort: 'Ontdek', practiceShort: 'Oefenen', familyShort: 'Familie', fvShort: 'Familiestem', nameShort: 'Mijn naam', grownupsShort: 'Volwassenen', reviewShort: 'Beoordeling',
+    closetShort: 'Kleding\u00ADkast', teeShort: 'T-shirtwinkel', explorerShort: 'Ontdek', practiceShort: 'Oefenen', familyShort: 'Familie', fvShort: 'Familie\u00ADstem', nameShort: 'Mijn naam', grownupsShort: 'Volwassenen', reviewShort: 'Beoordeling',
     nameTitle: 'Schrijf je naam', nameSub: 'Spel hem in Fidel, één klank per keer',
     nameHint: 'Kies hieronder een klinker, tik dan op letters om je naam te spellen.',
     namePlay: 'Hoor de naam', nameBackspace: 'Laatste letter verwijderen', nameClear: 'Wissen', nameVowel: 'Klinker', nameLetters: 'Letters', nameShare: 'Mijn naam delen',
@@ -815,7 +817,7 @@ export const LANGPACKS = {
     fvUseVoice: 'Gebruik het hier',
     giftAllDone: 'Je hebt alles verzameld - fijn dat je terug bent!',
     giftTitle: 'Een cadeau van Anbessa!',
-    gpAccuracy: 'Nauwkeurigheid',
+    gpAccuracy: 'Nauw\u00ADkeurig\u00ADheid',
     gpCorrect: 'goed',
     gpHold: 'Houd me vast',
     gpHoldHint: 'Twee seconden ingedrukt houden',
@@ -952,7 +954,7 @@ export const LANGPACKS = {
   no: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
     tcRegion: "Klassen min", tcLoading: "Leter etter klassen din...", tcToday: "Dagens time", tcNext: "Neste time", tcJoin: "Bli med i timen", tcGrownUp: "En voksen åpner timen sammen med deg.", tcSoon: "Du kan bli med fra {time}.", tcNoLink: "Læreren din har ikke lagt inn klasselenken ennå.", tcNone: "Ingen time er planlagt ennå.", tcEnded: "Timen er over for i dag. Bra jobbet!", tcOffline: "Ingen tilkobling. Gå på nett for å bli med.", tcOfflineEmpty: "Ingen tilkobling. Klassen din vises når du er på nett.", tcError: "Kunne ikke hente klassen din.", tcStaleError: "Kunne ikke oppdatere klassen din.", tcUpdatedLabel: "Sist oppdatert:", tcRetry: "Prøv igjen", tcGateTitle: "Voksensjekk", tcGateIntro: "Å bli med i timen åpner en videosamtale. Det gjør en voksen.",
-    towerShort: 'Bokstavtårnet',
+    towerShort: 'Bok\u00ADstav\u00ADtårnet',
     sectionN: 'Del {n}',
         backpack: 'Ryggsekk', home: 'Hjem', continue: 'Fortsett', gotIt: 'Skjønner',
     nice: 'Bra!', amazing: 'Fantastisk! {n} på rad!', notQuite: 'Ikke helt!',
@@ -966,7 +968,7 @@ export const LANGPACKS = {
     back: 'Tilbake', playAll: 'Spill alle', stop: 'Stopp', pace_slow: 'Sakte', pace_normal: 'Normal', pace_fast: 'Rask',
     exploreHeader: 'Bokstavutforskeren', exploreHeaderSub: 'Velg en vokal og trykk på en familie for å høre den',
     exploreFamilyTitle: '{name}-familien', exploreFamilySub: 'Sju former, én bokstav — trykk for å høre hver',
-    closetShort: 'Garderobe', teeShort: 'T-skjortebutikk', explorerShort: 'Utforsk', practiceShort: 'Øv', familyShort: 'Familie', fvShort: 'Familiestemme', nameShort: 'Mitt navn', grownupsShort: 'Voksne', reviewShort: 'Vurdering',
+    closetShort: 'Garde\u00ADrobe', teeShort: 'T-skjortebutikk', explorerShort: 'Utforsk', practiceShort: 'Øv', familyShort: 'Familie', fvShort: 'Familie\u00ADstemme', nameShort: 'Mitt navn', grownupsShort: 'Voksne', reviewShort: 'Vurdering',
     nameTitle: 'Skriv navnet ditt', nameSub: 'Stav det i Fidel, én lyd om gangen',
     nameHint: 'Velg en vokallyd nedenfor, trykk så på bokstaver for å stave navnet ditt.',
     namePlay: 'Hør navnet', nameBackspace: 'Fjern siste bokstav', nameClear: 'Tøm', nameVowel: 'Vokallyd', nameLetters: 'Bokstaver', nameShare: 'Del navnet mitt',
@@ -1037,7 +1039,7 @@ export const LANGPACKS = {
     fvUseVoice: 'Bruk den her',
     giftAllDone: 'Du har samlet alt - så glad for at du kom tilbake!',
     giftTitle: 'En gave fra Anbessa!',
-    gpAccuracy: 'Treffsikkerhet',
+    gpAccuracy: 'Treff\u00ADsikker\u00ADhet',
     gpCorrect: 'riktig',
     gpHold: 'Hold meg',
     gpHoldHint: 'Trykk og hold i to sekunder',
@@ -1051,7 +1053,7 @@ export const LANGPACKS = {
     gateAnswer: 'Svaret ditt',
     gateDelete: 'Slett',
     gpIntro: 'Dette området er for voksne: fremgangsdetaljer og øvingstips.',
-    gpLessonStars: 'Leksjonsstjerner',
+    gpLessonStars: 'Leksjons\u00ADstjerner',
     gpMasteryLegend: 'Grønn: sitter · Gul: på vei · Rød: trenger hjelp · Grå: ikke øvd ennå. Quizene øver nå på førsteordens bokstaver.',
     gpOpenExplorer: 'Åpne i Utforsker',
     gpPlayerName: 'Spillernavn',
@@ -1188,7 +1190,7 @@ export const LANGPACKS = {
     back: 'Retour', playAll: 'Tout jouer', stop: 'Stop', pace_slow: 'Lent', pace_normal: 'Normal', pace_fast: 'Rapide',
     exploreHeader: 'Explorateur de Lettres', exploreHeaderSub: 'Choisis une voyelle, puis touche une famille pour l’entendre',
     exploreFamilyTitle: 'La famille {name}', exploreFamilySub: 'Sept formes, une lettre — touche pour entendre chacune',
-    closetShort: 'Armoire', teeShort: 'Boutique T-shirt', explorerShort: 'Explorer', practiceShort: 'Entraînement', familyShort: 'Famille', fvShort: 'Voix de Famille', nameShort: 'Mon nom', grownupsShort: 'Adultes', reviewShort: 'Avis',
+    closetShort: 'Armoire', teeShort: 'Boutique T-shirt', explorerShort: 'Explorer', practiceShort: 'Entraî\u00ADne\u00ADment', familyShort: 'Famille', fvShort: 'Voix de Famille', nameShort: 'Mon nom', grownupsShort: 'Adultes', reviewShort: 'Avis',
     nameTitle: 'Écris ton nom', nameSub: 'Épelle-le en Fidel, un son à la fois',
     nameHint: 'Choisis un son de voyelle ci-dessous, puis touche les lettres pour écrire ton nom.',
     namePlay: 'Entendre le nom', nameBackspace: 'Enlever la dernière lettre', nameClear: 'Effacer', nameVowel: 'Voyelle', nameLetters: 'Lettres', nameShare: 'Partager mon nom',

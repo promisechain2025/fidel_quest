@@ -97,7 +97,7 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       {/* Vowel-sound selector */}
       <div className="mt-2.5">
         <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('nameVowel', 'Vowel sound')}</h2>
-        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+        <div className="@container mt-1.5"><div className="grid grid-cols-4 gap-1.5 @[326px]:grid-cols-7 @[326px]:gap-[3px] @[344px]:gap-1.5" data-testid="name-vowels">
           {ORDERS.map((o) => (
             <button key={o.index} type="button" aria-pressed={order === o.index} onClick={() => setOrder(o.index)} className={`chunk min-h-[44px] min-w-0 rounded-xl px-0.5 py-1.5 text-center font-black ${FOCUS}`} style={order === o.index
               ? { background: 'var(--accent)', boxShadow: '0 3px 0 var(--accent-deep)', '--chunk-depth': '3px', color: '#fff', outlineColor: 'var(--sky)' }
@@ -108,13 +108,13 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
               <span className="mt-0.5 block text-[11px] font-bold opacity-80">{o.vowel}</span>
             </button>
           ))}
-        </div>
+        </div></div>
       </div>
 
       {/* Letter keyboard */}
       <div className="mt-2.5">
         <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('nameLetters', 'Letters')}</h2>
-        <div className="mt-1.5 grid grid-cols-6 gap-1.5">
+        <div className="mt-1.5 grid grid-cols-6 gap-1 min-[360px]:gap-1.5" data-testid="name-keys">
           {FIDEL_FAMILIES.map((fam) => {
             const form = formOf(`${fam.id}-${order}`)
             return (

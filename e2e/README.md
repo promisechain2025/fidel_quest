@@ -16,7 +16,7 @@ npm run e2e -- e2e/smoke.spec.js   # one spec
   `E2E_CHROMIUM_PATH=/path/to/chromium npm run e2e`.
 - Output goes to `e2e/test-results/` and `e2e/playwright-report/` (both
   git-ignored). Traces are off; rerun a failing spec with `--trace on`.
-- CI runs `e2e/smoke.spec.js` (the `e2e-smoke` job) and the classroom specs
+- CI runs `e2e/smoke.spec.js` (app boot and narrow-phone checks, the `e2e-smoke` job) and the classroom specs
   (the `e2e-classroom` job) from `.github/workflows/ci.yml`.
 
 ## Classroom specs (classroom ON, local API)

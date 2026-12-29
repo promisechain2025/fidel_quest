@@ -32,9 +32,9 @@ const inputStyle = { background: 'var(--paper)', borderColor: 'var(--line)', col
 
 export function GoalPicker({ value, onChange }) {
   return (
-    <div className="mt-3">
+    <div className="@container mt-3">
       <p className="text-xs font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('ptGoalLabel', 'Daily practice goal (minutes)')}</p>
-      <div className="mt-2 grid grid-cols-6 gap-1.5" role="radiogroup">
+      <div className="mt-2 grid grid-cols-3 gap-1.5 @[284px]:grid-cols-6 @[284px]:gap-1 @[294px]:gap-1.5" role="radiogroup" data-testid="goal-picker">
         {GOAL_CHOICES.map((g) => (
           <button key={g} type="button" role="radio" aria-checked={value === g} onClick={() => onChange(value === g ? null : g)}
             className={`min-h-[44px] min-w-0 rounded-xl border-2 px-0 text-sm font-black tabular-nums ${FOCUS}`}
@@ -291,12 +291,16 @@ export function ReportViewer({ token, onBack }) {
 
 /** Shared 7-day table: day, minutes vs goal, sessions, items, accuracy, finished, flags. */
 export function ReportTable({ days, goal }) {
+  // Where eight upright headers do not fit, they turn sideways, so no column
+  // is ever cut off and every header stays a word.
+  const head = 'inline-block @max-[325px]:rotate-180 @max-[325px]:[writing-mode:vertical-rl]'
   return (
+    <div className="@container">
     <table className="w-full border-separate text-sm leading-tight [&_td]:whitespace-nowrap [&_td]:px-0.5 [&_th]:px-0.5" style={{ borderSpacing: '0 1px' }} data-testid="report-table">
       <thead>
-        <tr className="text-[10px] font-black" style={{ color: 'var(--muted)' }}>
-          <th className="text-left">{t('ptDate', 'Date')}</th><th>{t('ptMinutes', 'Minutes')}</th><th><BookOpen className="mx-auto h-3.5 w-3.5" aria-label={t('ptPrayer', 'Prayer minutes')} /></th><th>{t('ptSessions', 'Sessions')}</th>
-          <th>{t('ptPractice', 'Practice')}</th><th>{t('ptAccuracy', 'Accuracy')}</th><th>{t('ptDone', 'Finished')}</th><th><Flag className="mx-auto h-3.5 w-3.5" aria-label={t('ptFlags', 'Flags')} /></th>
+        <tr className="align-bottom text-[10px] font-black" style={{ color: 'var(--muted)' }}>
+          <th className="text-left"><span className={head}>{t('ptDate', 'Date')}</span></th><th><span className={head}>{t('ptMinutes', 'Minutes')}</span></th><th><BookOpen className="mx-auto h-3.5 w-3.5" aria-label={t('ptPrayer', 'Prayer minutes')} /></th><th><span className={head}>{t('ptSessions', 'Sessions')}</span></th>
+          <th><span className={head}>{t('ptPractice', 'Practice')}</span></th><th><span className={head}>{t('ptAccuracy', 'Accuracy')}</span></th><th><span className={head}>{t('ptDone', 'Finished')}</span></th><th><Flag className="mx-auto h-3.5 w-3.5" aria-label={t('ptFlags', 'Flags')} /></th>
         </tr>
       </thead>
       <tbody>
@@ -313,5 +317,6 @@ export function ReportTable({ days, goal }) {
         ))}
       </tbody>
     </table>
+    </div>
   )
 }

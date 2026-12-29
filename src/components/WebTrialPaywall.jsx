@@ -12,6 +12,7 @@ import { looksLikeClassUnlock, redeemClassUnlock } from '../platform/classUnlock
 import { deviceUnlockCode, redeemUnlockCode, loadWebTrial, webTrialActive } from '../platform/webTrial'
 import { maybeRequestReview } from '../platform/reviewPrompt'
 import { isNativePlatform } from '../platform/native'
+import { previewUnlock } from '../platform/unlockCard'
 import ParentalGate from './ParentalGate'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
@@ -172,11 +173,6 @@ function rateMessage(status) {
     Renders nothing on a native-style dev server that is not the /app build
     and not the paid shell — except ?previewUnlock=1 in dev, which shows the
     paid-app card so it can be reviewed in a browser. */
-const previewUnlock = () => import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('previewUnlock') === '1'
-
-/** Whether GrownUpWebTrialCard has anything to show on this build. */
-export const unlockCardShows = () => isNativePlatform() || previewUnlock() || webTrialActive()
-
 export function GrownUpWebTrialCard({ onUnlocked }) {
   const previewNative = previewUnlock()
   const native = isNativePlatform()

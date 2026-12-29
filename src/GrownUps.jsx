@@ -56,7 +56,8 @@ import { dayStamp } from './platform/streak'
 import { formatDual } from './platform/ethioCalendar'
 import { Bell, Heart } from 'lucide-react'
 import { packagesEnabled } from './platform/packagesFlag'
-import { GrownUpWebTrialCard, unlockCardShows } from './components/WebTrialPaywall'
+import { GrownUpWebTrialCard } from './components/WebTrialPaywall'
+import { unlockCardShows } from './platform/unlockCard'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
 const formOf = (key) => INDEXES.byAudioKey.get(key)
@@ -648,7 +649,7 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
                   {icon}
                   {value}
                 </p>
-                <p className="hyphens-auto break-words text-[10px] font-black uppercase leading-tight" style={{ color: 'var(--muted)' }}>
+                <p className="break-words text-[10px] font-black uppercase leading-tight" style={{ color: 'var(--muted)' }}>
                   {label}
                 </p>
               </div>

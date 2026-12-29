@@ -3041,7 +3041,7 @@ function BackpackTile({ icon, art, title, onClick, tone = 'var(--sky)', badge = 
           {icon}
         </span>
       )}
-      <span className="max-w-full hyphens-auto break-words text-[11px] font-extrabold leading-tight">{title}</span>
+      <span data-testid="backpack-label" className="max-w-full break-words text-[11px] font-extrabold leading-tight">{title}</span>
       {badge > 0 && (
         <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-black text-white" style={{ background: 'var(--bad)', border: '2px solid var(--card)' }}>
           {badge}
@@ -3758,8 +3758,9 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
       )}
 
       {!family && !abugida && (
-        <div className="mt-2">
-          <div className="grid grid-cols-7 gap-1.5">
+        <div className="@container mt-2">
+          {/* One row where seven 44px buttons fit, two rows where they do not. */}
+          <div className="grid grid-cols-4 gap-1.5 @[326px]:grid-cols-7 @[326px]:gap-[3px] @[344px]:gap-1.5" data-testid="explore-vowels">
             {ORDERS.map((o) => {
               const on = order === o.index
               return (
@@ -3823,7 +3824,7 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
             })}
           </motion.div>
         ) : !family ? (
-          <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-2.5 grid grid-cols-6 gap-1.5 sm:gap-2.5">
+          <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-2.5 grid grid-cols-6 gap-1 min-[360px]:gap-1.5 sm:gap-2.5" data-testid="explore-families">
             {FIDEL_FAMILIES.map((f, i) => {
               const cell = formOf(`${f.id}-${order}`) ?? formOf(`${f.id}-1`)
               const face = exploreFace(i)
