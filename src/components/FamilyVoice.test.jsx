@@ -36,18 +36,20 @@ beforeEach(() => {
 })
 
 describe('FamilyVoice grown-up gate', () => {
-  it('import waits for the grown-up share gate', () => {
+  it('import waits for a grown-up gate that names importing, not sharing', () => {
     render(<FamilyVoice onBack={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Import a voice' }))
-    expect(screen.getByText(/Sharing is for a grown-up/)).toBeInTheDocument()
+    expect(screen.getByText('Importing a voice is for a grown-up.')).toBeInTheDocument()
+    expect(screen.queryByText(/Sharing is for a grown-up/)).toBeNull()
   })
 
-  it('delete waits for the grown-up share gate', async () => {
+  it('delete waits for a grown-up gate that names deleting, not sharing', async () => {
     render(<FamilyVoice onBack={() => {}} />)
     expect(await screen.findByText('Grandma')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Delete voice' }))
     expect(deleteVoice).not.toHaveBeenCalled()
-    expect(screen.getByText(/Sharing is for a grown-up/)).toBeInTheDocument()
+    expect(screen.getByText('Deleting a voice is for a grown-up.')).toBeInTheDocument()
+    expect(screen.queryByText(/Sharing is for a grown-up/)).toBeNull()
     fireEvent.click(screen.getByText('gate-pass'))
     expect(deleteVoice).toHaveBeenCalledWith('v1')
   })
