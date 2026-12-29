@@ -89,7 +89,7 @@ export default function ParentalGate({ onOpen, intro }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-5 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 pt-4 text-center">
       <p className="max-w-xs font-bold" style={{ color: 'var(--muted)' }}>
         {intro || t('gpIntro', 'This area is for grown-ups: progress details and practice tips.')}
       </p>
@@ -139,7 +139,7 @@ export default function ParentalGate({ onOpen, intro }) {
           </p>
           <p
             lang={lang}
-            className={`-mt-2 flex min-h-[4.75rem] w-full max-w-[22rem] items-center justify-center rounded-2xl border-2 px-5 py-3 font-black ${ethiopic ? 'geez text-4xl leading-snug' : 'text-3xl leading-tight'}`}
+            className={`-mt-1 flex min-h-[3.5rem] w-full max-w-[22rem] items-center justify-center rounded-2xl border-2 px-5 py-1 font-black ${ethiopic ? 'geez text-4xl leading-snug' : 'text-3xl leading-tight'}`}
             style={{ background: 'var(--paper)', borderColor: 'var(--line)', overflowWrap: 'break-word', textWrap: 'balance' }}
             aria-live="polite"
             data-testid="gate-words"
@@ -147,7 +147,7 @@ export default function ParentalGate({ onOpen, intro }) {
             {challenge.text}
           </p>
           {options.length > 1 && (
-            <div role="group" aria-label={t('gateWordsLang', 'Number words language')} className="-mt-2 flex flex-wrap justify-center gap-1.5">
+            <div role="group" aria-label={t('gateWordsLang', 'Number words language')} className="flex flex-wrap justify-center gap-1.5">
               {options.map((o) => (
                 <button
                   key={o.id}
@@ -169,11 +169,11 @@ export default function ParentalGate({ onOpen, intro }) {
             </div>
           )}
           {missed && (
-            <p role="alert" className="-mt-2 text-sm font-bold" style={{ color: 'var(--bad-ink)' }}>
+            <p role="alert" className="text-sm font-bold" style={{ color: 'var(--bad-ink)' }}>
               {t('gateMissed', 'Not quite - here is a new one.')}
             </p>
           )}
-          <output aria-label={t('gateAnswer', 'Your answer')} className="mono flex h-14 w-40 items-center justify-center rounded-2xl border-2 text-3xl font-black" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}>
+          <output aria-label={t('gateAnswer', 'Your answer')} className="mono flex h-12 w-40 items-center justify-center rounded-2xl border-2 text-3xl font-black" style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}>
             {entry || '\u00a0'}
           </output>
           <div className="grid grid-cols-3 gap-2.5">
@@ -184,7 +184,7 @@ export default function ParentalGate({ onOpen, intro }) {
                 onClick={() => press(k)}
                 disabled={k === 'ok' && !entry}
                 aria-label={k === 'del' ? t('gateDelete', 'Delete') : k === 'ok' ? t('gateOk', 'OK') : k}
-                className={`chunk mono flex h-14 w-16 items-center justify-center rounded-2xl border-2 text-2xl font-black disabled:opacity-40 ${FOCUS}`}
+                className={`chunk mono flex h-12 w-20 items-center justify-center rounded-2xl border-2 text-2xl font-black disabled:opacity-40 ${FOCUS}`}
                 style={{ background: k === 'ok' ? 'var(--go)' : 'var(--card)', color: k === 'ok' ? '#fff' : undefined, borderColor: k === 'ok' ? 'var(--go-deep)' : 'var(--line)', boxShadow: `0 4px 0 ${k === 'ok' ? 'var(--go-deep)' : 'var(--line)'}`, outlineColor: 'var(--sky)' }}
               >
                 {k === 'del' ? <Delete className="h-6 w-6" aria-hidden="true" /> : k === 'ok' ? t('gateOk', 'OK') : k}

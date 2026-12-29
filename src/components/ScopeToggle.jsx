@@ -25,7 +25,7 @@ export default function ScopeToggle({ scope, onChange, className = '' }) {
             type="button"
             aria-pressed={on}
             onClick={() => { if (!on) onChange(id) }}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-black ${FOCUS}`}
+            className={`flex min-w-0 items-center gap-1 rounded-full px-2 py-1.5 text-xs font-black leading-tight min-[360px]:gap-1.5 min-[360px]:px-3 min-[360px]:text-sm ${FOCUS}`}
             style={{ background: on ? 'var(--go)' : 'var(--card)', color: on ? '#fff' : 'var(--muted)', border: '2px solid var(--line)', outlineColor: 'var(--sky)' }}
           >
             {label}

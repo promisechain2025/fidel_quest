@@ -187,7 +187,7 @@ const Chunk = ({ children, onClick, tone = 'go', className = '' }) => {
   return (
     <button
       type="button" onClick={onClick}
-      className={`bk-btn relative min-h-14 rounded-2xl px-6 pb-3 pt-4 text-lg font-black text-white ${FOCUS} ${className}`}
+      className={`bk-btn relative !h-auto min-h-14 !w-auto whitespace-nowrap rounded-2xl px-5 pb-3 pt-4 text-lg font-black text-white ${FOCUS} ${className}`}
       style={{ ...brickCss(c, 6), textShadow: `0 2px 0 ${shade(c, -0.45)}`, outlineColor: '#ffd23a' }}
     >
       {[0.25, 0.75].map((x) => (

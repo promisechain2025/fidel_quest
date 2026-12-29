@@ -31,7 +31,7 @@ beforeEach(() => {
 describe('NameInFidel: hear the name', () => {
   it('plays each syllable only after the previous clip ends (no fixed timer)', () => {
     render(<NameInFidel onBack={() => {}} soundOn />)
-    const keys = screen.getAllByRole('button').filter((b) => b.className.includes('aspect-square'))
+    const keys = screen.getAllByTestId('name-key')
     fireEvent.click(keys[0])
     fireEvent.click(keys[1])
     fireEvent.click(keys[2])
@@ -50,7 +50,7 @@ describe('NameInFidel: hear the name', () => {
 
   it('Clear stops a chain mid-name', () => {
     render(<NameInFidel onBack={() => {}} soundOn />)
-    const keys = screen.getAllByRole('button').filter((b) => b.className.includes('aspect-square'))
+    const keys = screen.getAllByTestId('name-key')
     fireEvent.click(keys[0])
     fireEvent.click(keys[1])
     played.length = 0

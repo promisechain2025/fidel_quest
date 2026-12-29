@@ -92,7 +92,7 @@ function Track({ pct, tone = 'gold', tall = false, testId }) {
 
 function Card({ children, testId, className = '' }) {
   return (
-    <section data-testid={testId} className={`rounded-[18px] p-3 ${className}`} style={{ background: 'var(--card)', boxShadow: '0 5px 0 var(--line)' }}>
+    <section data-testid={testId} className={`rounded-[18px] px-3 py-2.5 ${className}`} style={{ background: 'var(--card)', boxShadow: '0 5px 0 var(--line)' }}>
       {children}
     </section>
   )
@@ -100,7 +100,7 @@ function Card({ children, testId, className = '' }) {
 
 function CardTitle({ children, aside }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
+    <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
       <span>{children}</span>
       {aside ? <span>{aside}</span> : null}
     </div>
@@ -139,35 +139,40 @@ export function RowGrid({ tiles }) {
   )
 }
 
+/** One activity: icon, name and stars on the first line, its bar and level on the second. */
 export function BarRow({ icon, tone, label, value, max, stars, bar = 'green', testId }) {
   const pct = max ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0
   const Icon = icon
   return (
-    <div data-testid={testId} className="grid items-center gap-2" style={{ gridTemplateColumns: '30px minmax(0,1fr) auto' }}>
-      <span className="flex h-[30px] w-[30px] items-center justify-center rounded-lg" style={{ background: tone, boxShadow: '0 3px 0 rgba(0,0,0,.18)' }} aria-hidden="true">
+    <div data-testid={testId} className="grid min-w-0 items-center gap-1.5" style={{ gridTemplateColumns: '28px minmax(0,1fr)' }}>
+      <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ background: tone, boxShadow: '0 3px 0 rgba(0,0,0,.18)' }} aria-hidden="true">
         {typeof Icon === 'string'
           ? <span className="geez text-base font-black" lang="am">{Icon}</span>
           : <Icon className="h-4 w-4" strokeWidth={2.4} color="#3b2a12" />}
       </span>
       <div className="min-w-0">
-        <div className="mb-1 flex items-baseline justify-between gap-2 text-sm font-extrabold leading-tight">
-          {label ? <span className="min-w-0 truncate">{label}</span> : <span />}
-          <span className="shrink-0 tabular-nums" style={{ color: 'var(--muted)' }}>{value}/{max}</span>
+        {(label || stars != null) && (
+          <div className="mb-0.5 flex items-baseline justify-between gap-0.5 text-xs font-extrabold leading-tight tracking-tight">
+            <span className="min-w-0 truncate">{label}</span>
+            {stars != null && (
+              <span className="flex shrink-0 items-center gap-0.5 font-black tabular-nums" style={{ color: 'var(--muted)' }} aria-label={t('mpStarCount', '{n} stars', { n: stars })}>
+                <Star className="h-3 w-3" fill="currentColor" style={{ color: 'var(--star)' }} aria-hidden="true" />{stars}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="flex items-center gap-1.5">
+          <Track pct={pct} tone={bar} />
+          <span className="shrink-0 text-[11px] font-extrabold tabular-nums leading-none" style={{ color: 'var(--muted)' }}>{value}/{max}</span>
         </div>
-        <Track pct={pct} tone={bar} />
       </div>
-      {stars != null && (
-        <span className="flex items-center gap-0.5 text-xs font-black tabular-nums" style={{ color: 'var(--muted)' }} aria-label={t('mpStarCount', '{n} stars', { n: stars })}>
-          <Star className="h-3.5 w-3.5" fill="currentColor" style={{ color: 'var(--star)' }} aria-hidden="true" />{stars}
-        </span>
-      )}
     </div>
   )
 }
 
 export function StatTile({ icon, value, label, testId }) {
   return (
-    <div data-testid={testId} className="rounded-2xl px-2 py-2.5 text-center" style={{ background: 'var(--card)', boxShadow: '0 4px 0 var(--line)' }}>
+    <div data-testid={testId} className="rounded-2xl px-2 py-2 text-center" style={{ background: 'var(--card)', boxShadow: '0 4px 0 var(--line)' }}>
       <p className="flex items-center justify-center gap-1 text-[22px] font-black tabular-nums leading-none">{icon}<span>{value}</span></p>
       <p className="mt-1 text-[11px] font-extrabold leading-tight" style={{ color: 'var(--muted)' }}>{label}</p>
     </div>
@@ -180,11 +185,7 @@ function WeekCard({ model, grown }) {
   const daily = w.daily || 1
   return (
     <Card testId="mp-week">
-      <CardTitle aside={grown ? t('mpMonSun', 'Mon–Sun') : null}>
-        {grown
-          ? t('mpWeekTitle', 'This week · minutes vs target')
-          : <Clock className="h-4 w-4" style={{ color: 'var(--accent)' }} aria-hidden="true" />}
-      </CardTitle>
+      {grown && <CardTitle aside={t('mpMonSun', 'Mon–Sun')}>{t('mpWeekTitle', 'This week · minutes vs target')}</CardTitle>}
       <div className="flex items-center gap-2">
         <Clock className="h-5 w-5 shrink-0" style={{ color: 'var(--sky)' }} aria-hidden="true" />
         <Track pct={pct} tone="blue" tall testId="mp-week-bar" />
@@ -192,13 +193,13 @@ function WeekCard({ model, grown }) {
           {w.minutes}<small className="text-sm font-black" style={{ color: 'var(--muted)' }}> / {w.target}</small>
         </span>
       </div>
-      <div className="mt-3 grid grid-cols-7 gap-1.5" data-testid="mp-days">
+      <div className="mt-2 grid grid-cols-7 gap-1.5" data-testid="mp-days">
         {w.days.map((d, i) => {
           const h = daily ? Math.max(0, Math.min(100, Math.round((d.minutes / daily) * 100))) : 0
           return (
             <div key={d.date} data-testid={`mp-day-${i}`} data-hit={d.hit ? '1' : '0'} data-today={d.today ? '1' : '0'} className="flex flex-col items-center gap-1">
               <span className="text-[11px] font-black tabular-nums" style={{ color: 'var(--ink)' }}>{d.minutes}</span>
-              <span className="relative block w-full max-w-[34px] overflow-hidden rounded-lg" style={{ height: 96, background: 'color-mix(in srgb, var(--line) 80%, #c9b07a)', boxShadow: 'inset 0 2px 0 rgba(0,0,0,.08)', outline: d.today ? '3px solid var(--accent)' : 'none', outlineOffset: 1 }}>
+              <span className="relative block w-full max-w-[34px] overflow-hidden rounded-lg" style={{ height: 48, background: 'color-mix(in srgb, var(--line) 80%, #c9b07a)', boxShadow: 'inset 0 2px 0 rgba(0,0,0,.08)', outline: d.today ? '3px solid var(--accent)' : 'none', outlineOffset: 1 }}>
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-0 rounded-lg" style={{ height: `${h}%`, background: d.hit ? 'linear-gradient(#7fd46b,#3fa535)' : 'linear-gradient(#7cc4ff,#2f8be0)' }} />
               </span>
               {grown
@@ -257,8 +258,8 @@ export function MyProgress({ mode = 'kid', onNext, onClose }) {
   const weak = model.grown.weak.map((w) => w.char).join(' ')
   const closed = model.grown.notOpened.map(gameLabel).filter(Boolean).join(', ')
   return (
-    <div data-testid="my-progress" data-mode={mode} className="mx-auto w-full max-w-[1000px] px-3 py-3" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
-      <div className="mb-3 flex items-center gap-2">
+    <div data-testid="my-progress" data-mode={mode} className={`mx-auto w-full max-w-[1000px] ${grown ? '' : 'px-2 py-2'}`} style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+      <div className={onClose ? '-mt-1.5 flex items-center gap-2' : 'mb-2 flex items-center gap-2'}>
         {model.name ? <h2 className="min-w-0 truncate text-xl font-black leading-tight" data-testid="mp-name">{model.name}</h2> : <h2 className="text-xl font-black leading-tight">{t('apTitle', 'My progress')}</h2>}
         {onClose && (
           <button type="button" onClick={onClose} aria-label={t('apClose', 'Close')} className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${FOCUS}`} style={{ color: 'var(--muted)', outlineColor: 'var(--sky)' }}>
@@ -266,29 +267,29 @@ export function MyProgress({ mode = 'kid', onNext, onClose }) {
           </button>
         )}
       </div>
-      <div className="grid items-start gap-3 min-[800px]:grid-cols-[1.15fr_1fr]">
-        <div className="flex flex-col gap-3">
+      <div className="grid items-start gap-2.5 min-[800px]:grid-cols-[1.15fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-2.5">
           <Card testId="mp-fidel">
-            <CardTitle aside={`${model.rows.mastered} / ${model.rows.total}`}>{t('mpFidelRows', 'Fidel rows')}</CardTitle>
+            <CardTitle>{t('mpFidelRows', 'Fidel rows')}</CardTitle>
             <p className="text-[28px] font-black leading-none" data-testid="mp-row-count">
               {model.rows.mastered}
               <small className="text-sm font-black" style={{ color: 'var(--muted)' }}>
                 {' '}{t('mpRowLine', '/ {rows} rows · {letters} / {total} letters', { rows: model.rows.total, letters: model.rows.letters, total: model.rows.totalLetters })}
               </small>
             </p>
-            <div className="my-2"><Track pct={pct} tall testId="mp-fidel-bar" /></div>
+            <div className="my-1.5"><Track pct={pct} tall testId="mp-fidel-bar" /></div>
             <RowGrid tiles={model.rows.tiles} />
           </Card>
           <Card testId="mp-games">
             <CardTitle aside={t('mpLevelsStars', 'levels · stars')}>{t('mpGames', 'Games')}</CardTitle>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-x-2.5 gap-y-1">
               {model.games.map((g) => (
                 <BarRow key={g.id} testId={`mp-game-${g.id}`} icon={GAME_ICON[g.id] || Star} tone={GAME_TONE[g.id] || '#ffe9a6'} label={gameLabel(g.id)} value={g.level} max={g.max} stars={g.stars} />
               ))}
             </div>
           </Card>
         </div>
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-2.5">
           <WeekCard model={model} grown={grown} />
           <div className="grid grid-cols-3 gap-2">
             <StatTile testId="mp-streak" icon={<Flame className="h-5 w-5" fill="currentColor" style={{ color: 'var(--accent)' }} aria-hidden="true" />} value={model.streak} label={t('mpStreak', 'day streak')} />
@@ -297,7 +298,7 @@ export function MyProgress({ mode = 'kid', onNext, onClose }) {
           </div>
           <Card testId="mp-listen">
             <CardTitle>{t('mpListen', 'Listen & read')}</CardTitle>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-x-2.5 gap-y-1">
               {model.listen.map((row) => {
                 const meta = listenMeta(row.id)
                 return <BarRow key={row.id} testId={`mp-listen-${row.id}`} icon={meta.icon} tone={meta.tone} label={grown ? meta.label : ''} value={row.done} max={row.max} bar={meta.bar} />
