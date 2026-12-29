@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronLeft, Star, Flame, Sparkles, Trash2, Pencil, Sun, Moon, Globe, Volume2, VolumeX } from 'lucide-react'
+import { ChevronLeft, ChevronDown, Star, Flame, Sparkles, Trash2, Pencil, Sun, Moon, Globe, Volume2, VolumeX } from 'lucide-react'
 import { loadLedger, clearLedger, letterStats, troubleLetters, confusions, tipFor, accuracyOf } from './platform/telemetry'
 import { resetEverything, unlockEverything } from './utils/devUnlock'
 import { useChildModel, progressChanged } from './platform/childModel'
@@ -55,7 +55,8 @@ import { dueList } from './platform/roundProgress'
 import { dayStamp } from './platform/streak'
 import { formatDual } from './platform/ethioCalendar'
 import { Bell, Heart } from 'lucide-react'
-import { GrownUpWebTrialCard } from './components/WebTrialPaywall'
+import { packagesEnabled } from './platform/packagesFlag'
+import { GrownUpWebTrialCard, unlockCardShows } from './components/WebTrialPaywall'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
 const formOf = (key) => INDEXES.byAudioKey.get(key)
@@ -74,6 +75,19 @@ function masteryColor(stat) {
    Parent-gated because it is the one place the app stores anything a child
    might share. Empty = challenges read "A friend". Never leaves the device
    except inside a challenge link the parent chooses to send. */
+/** A card a grown-up opens when needed, so rarely used tools take one line. */
+function Fold({ title, children }) {
+  return (
+    <details className="group rounded-3xl border-2 px-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+      <summary className={`flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden ${FOCUS}`} style={{ outlineColor: 'var(--sky)' }}>
+        <h2 className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{title}</h2>
+        <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" style={{ color: 'var(--muted)' }} aria-hidden="true" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  )
+}
+
 function NicknameField() {
   const [name, setName] = useState(() => {
     try { return localStorage.getItem('fq.nickname') || '' } catch { return '' }
@@ -441,10 +455,7 @@ function ProgressReportCard() {
     }
   }
   return (
-    <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-      <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-        {t('gpReportTitle', 'Progress report')}
-      </h2>
+    <Fold title={t('gpReportTitle', 'Progress report')}>
       <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
         {t('gpReportBody', 'Send a reviewable report - letters learned, streak, and the family-by-family picture - to the other parent, a grandparent, or the teacher. The report lives inside the link itself; nothing is uploaded.')}
       </p>
@@ -453,7 +464,7 @@ function ProgressReportCard() {
         style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
         {copied ? t('gpReportCopied', 'Link copied!') : t('gpReportShare', 'Share progress report')}
       </button>
-    </section>
+    </Fold>
   )
 }
 
@@ -531,10 +542,7 @@ function CommunityCard() {
   const [input, setInput] = useState('')
   const apply = () => { const c = setCommunityCode(input); setCode(c); setInput('') }
   return (
-    <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-      <h2 className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-        <Heart className="h-4 w-4" aria-hidden="true" /> {t('ccTitle', 'Community code')}
-      </h2>
+    <Fold title={<><Heart className="h-4 w-4" aria-hidden="true" /> {t('ccTitle', 'Community code')}</>}>
       {code ? (
         <p className="mt-2 text-sm font-bold" style={{ color: 'var(--ink)' }}>
           {t('ccThanks', 'Thanks — you’re supporting')} <span className="mono font-black" style={{ color: 'var(--go-ink)' }}>{code}</span>.{' '}
@@ -558,7 +566,7 @@ function CommunityCard() {
           </div>
         </>
       )}
-    </section>
+    </Fold>
   )
 }
 
@@ -566,6 +574,10 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
   const repWeb = repCodesAvailable()
   const [repLead, setRepLead] = useState(() => repFirst())
   const [open, setOpen] = useState(false)
+  // A lock sheet sends the grown-up here for one package: start on that page.
+  // Builds with nothing to unlock do not get an empty page.
+  const sells = unlockCardShows() || packagesEnabled() || repWeb
+  const [tab, setTab] = useState(highlight && sells ? 'unlock' : 'progress')
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmUnlock, setConfirmUnlock] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
@@ -593,7 +605,7 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
   const stars = JOURNEY.reduce((sum, n) => sum + (journeyDone[n.id]?.stars ?? 0), 0)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-7 pb-12 pt-6 fq-safe" data-allow-zoom="">
+    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-5 min-[480px]:px-7 pb-6 pt-3 fq-safe" data-allow-zoom="">
       <header className="flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label="Back" className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -605,25 +617,38 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
           </p>
         </div>
       </header>
-      <div className="mt-2 flex justify-center"><Harag /></div>
+      <div className="mt-2 hidden justify-center md:flex"><Harag /></div>
 
       {!open ? (
         <ParentalGate onOpen={() => setOpen(true)} />
       ) : (
-        <div className="mt-6 flex flex-col gap-5">
+        <div className="mt-3 flex flex-col gap-3">
+          {/* Three short pages instead of one very long one. All stay mounted,
+              so half-typed text and open confirmations survive a switch. */}
+          <div className={`grid gap-1.5 ${sells ? 'grid-cols-3' : 'grid-cols-2'}`} role="group" aria-label={t('grownupsShort', 'Grown-ups')}>
+            {[['progress', t('apTitle', 'My progress')], ['settings', t('gpSettings', 'Settings')], ...(sells ? [['unlock', t('gpTabUnlock', 'Unlock')]] : [])].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); window.scrollTo?.(0, 0) }} data-testid={`gp-tab-${id}`}
+                className={`min-h-[44px] rounded-xl px-1 text-sm font-black leading-tight ${FOCUS}`}
+                style={{ background: tab === id ? 'var(--sky)' : 'var(--card)', color: tab === id ? '#fff' : 'var(--ink)', border: '2px solid var(--line)', outlineColor: 'var(--accent)' }}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className={tab === 'progress' ? 'flex flex-col gap-3' : 'hidden'} data-testid="gp-panel-progress">
           {/* totals */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2">
             {[
               [<Star key="i" className="h-5 w-5" style={{ color: 'var(--star)', fill: 'var(--star)' }} aria-hidden="true" />, `${stars}/${JOURNEY.length * 3}`, t('gpLessonStars', 'Lesson stars')],
               [<Sparkles key="i" className="h-5 w-5" style={{ color: 'var(--star)' }} aria-hidden="true" />, `${runnerBest.fed}`, t('gpRunnerBest', 'Runner best')],
               [<Flame key="i" className="h-5 w-5" style={{ color: 'var(--accent)' }} fill="currentColor" aria-hidden="true" />, accuracyOf(events) === null ? '—' : `${accuracyOf(events)}%`, t('gpAccuracy', 'Accuracy')],
             ].map(([icon, value, label]) => (
-              <div key={label} className="rounded-2xl border-2 p-3 text-center" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-                <p className="mono flex items-center justify-center gap-1 text-xl font-black">
+              <div key={label} className="rounded-2xl border-2 px-1 py-2 text-center" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+                <p className="mono flex items-center justify-center gap-1 text-lg font-black">
                   {icon}
                   {value}
                 </p>
-                <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
+                <p className="hyphens-auto break-words text-[10px] font-black uppercase leading-tight" style={{ color: 'var(--muted)' }}>
                   {label}
                 </p>
               </div>
@@ -631,11 +656,49 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
           </div>
 
           {/* App-level progress: every lesson and game, one store (platform/appProgress.js). */}
-          <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }} data-testid="gp-app-progress">
-            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-              {t('apTitle', 'My progress')}
+          <div data-testid="gp-app-progress"><AppProgressPanel onNext={onNextForm} /></div>
+
+          {/* trouble letters */}
+          <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+            <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
+              {t('gpTrouble', 'Trouble letters')}
             </h2>
-            <AppProgressPanel onNext={onNextForm} />
+            {trouble.length === 0 ? (
+              <p className="mt-2 font-bold" style={{ color: 'var(--muted)' }}>
+                {events.length < 10 ? t('gpTroubleFew', 'Not enough play yet — check back after a few games.') : t('gpTroubleNone', 'No trouble letters right now. Nice work!')}
+              </p>
+            ) : (
+              <div className="mt-3 flex flex-col gap-3">
+                {trouble.map((tl) => {
+                  const form = formOf(tl.key)
+                  const tip = tipFor(tl.key, pairs, formOf, levelOf)
+                  if (!form || !tip) return null
+                  return (
+                    <motion.div key={tl.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 rounded-2xl border-2 p-3" style={{ borderColor: 'var(--bad)', background: 'var(--bad-soft)' }}>
+                      <span className="geez flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-3xl font-black text-white" style={{ background: 'var(--bad)' }} aria-hidden="true">
+                        {form.char}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-black" style={{ color: 'var(--bad-ink)' }}>
+                          {form.char} “{form.sound}” · {tl.correct}/{tl.seen} {t('gpCorrect', 'correct')}
+                        </p>
+                        <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                          {tip.text}
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          <button type="button" onClick={() => onPractice(tip.familyId)} className={`min-h-[44px] chunk rounded-xl px-3 py-1.5 text-xs font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>
+                            {t('gpOpenExplorer', 'Open in Explorer')}
+                          </button>
+                          <button type="button" onClick={() => onReplayLevel(`level-${tip.level}`)} className={`min-h-[44px] chunk rounded-xl px-3 py-1.5 text-xs font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
+                            {t('gpReplayLevel', `Replay Level ${tip.level}`, { n: tip.level })}
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </div>
+            )}
           </section>
 
           {/* Verified practice time (platform/practice.js) + teacher share. */}
@@ -651,6 +714,35 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
             </button>
           )}
 
+          <ReadingCard events={events} />
+          {GAME_CARDS.some((g) => events.some((e) => e.m === g.mode && (!g.only || g.only(e)))) && (
+            <Fold title={t('mpGames', 'Games')}>
+              <div className="mt-1 flex flex-col gap-2">{GAME_CARDS.map((g) => <GameCard key={g.mode} events={events} {...g} />)}</div>
+            </Fold>
+          )}
+
+          <ProgressReportCard />
+
+          {/* mastery grid */}
+          <Fold title={t('gpMastery', `Letter mastery · ${events.length} answers recorded`, { n: events.length })}>
+            <div className="mt-3 grid grid-cols-11 gap-1.5" aria-label="Mastery of the 33 base letters">
+              {FIDEL_FAMILIES.map((f) => {
+                const key = `${f.id}-1`
+                const stat = stats.get(key)
+                return (
+                  <div key={f.id} className="geez flex aspect-square items-center justify-center rounded-lg text-base font-black" style={{ background: masteryColor(stat), color: stat?.seen ? '#fff' : 'var(--muted)' }} title={stat ? `${f.name}: ${stat.correct}/${stat.seen} correct` : `${f.name}: not practiced yet`}>
+                    {Array.from(f.chars)[0]}
+                  </div>
+                )
+              })}
+            </div>
+            <p className="mt-2 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+              {t('gpMasteryLegend', 'Green: solid · Yellow: getting there · Red: needs help · Grey: not practiced yet. Quizzes currently practice the first-order letters.')}
+            </p>
+          </Fold>
+          </div>
+
+          <div className={tab === 'settings' ? 'flex flex-col gap-3' : 'hidden'} data-testid="gp-panel-settings">
           {/* Settings: theme + language, deliberately behind the gate. */}
           <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
             <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
@@ -697,113 +789,36 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
             )}
           </section>
 
-          <GrownUpWebTrialCard onUnlocked={onTrialChange} />
-
           <ProfilesCard />
-
-          {/* Skip-ahead: shown while the journey is young enough that a
-             heritage child might be grinding letters they already read. */}
-          {onPlacement && learnedFamilyIds(loadJourney()).length < FIDEL_FAMILIES.length && (
-            <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-              <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-                {t('gpPlaceTitle', 'Already knows some letters?')}
-              </h2>
-              <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('gpPlaceBody', 'A short listening check places the child on the path: each passed group of letters is credited, and the first miss ends the check. Hand the device to the child for this.')}
-              </p>
-              <button type="button" onClick={onPlacement} className={`chunk mt-3 rounded-xl px-4 py-2 text-sm font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px' }}>
-                {t('gpPlaceCta', 'Start the skip-ahead check')}
-              </button>
-            </section>
-          )}
 
           <NicknameField />
 
           <ReminderCard />
           <PlanCard />
 
+          {/* Skip-ahead: shown while the journey is young enough that a
+             heritage child might be grinding letters they already read. */}
+          {onPlacement && learnedFamilyIds(loadJourney()).length < FIDEL_FAMILIES.length && (
+            <Fold title={t('gpPlaceTitle', 'Already knows some letters?')}>
+              <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
+                {t('gpPlaceBody', 'A short listening check places the child on the path: each passed group of letters is credited, and the first miss ends the check. Hand the device to the child for this.')}
+              </p>
+              <button type="button" onClick={onPlacement} className={`chunk mt-3 rounded-xl px-4 py-2 text-sm font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px' }}>
+                {t('gpPlaceCta', 'Start the skip-ahead check')}
+              </button>
+            </Fold>
+          )}
+
           <CommunityCard />
-
-          <ReadingCard events={events} />
-          {GAME_CARDS.map((g) => <GameCard key={g.mode} events={events} {...g} />)}
-
-          <ProgressReportCard />
 
           <BackupCard />
 
           <CrashCard />
 
-          {/* mastery grid */}
-          <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-            <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-              {t('gpMastery', `Letter mastery · ${events.length} answers recorded`, { n: events.length })}
-            </h2>
-            <div className="mt-3 grid grid-cols-11 gap-1.5" aria-label="Mastery of the 33 base letters">
-              {FIDEL_FAMILIES.map((f) => {
-                const key = `${f.id}-1`
-                const stat = stats.get(key)
-                return (
-                  <div key={f.id} className="geez flex aspect-square items-center justify-center rounded-lg text-base font-black" style={{ background: masteryColor(stat), color: stat?.seen ? '#fff' : 'var(--muted)' }} title={stat ? `${f.name}: ${stat.correct}/${stat.seen} correct` : `${f.name}: not practiced yet`}>
-                    {Array.from(f.chars)[0]}
-                  </div>
-                )
-              })}
-            </div>
-            <p className="mt-2 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-              {t('gpMasteryLegend', 'Green: solid · Yellow: getting there · Red: needs help · Grey: not practiced yet. Quizzes currently practice the first-order letters.')}
-            </p>
-          </section>
-
-          {/* trouble letters */}
-          <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-            <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-              {t('gpTrouble', 'Trouble letters')}
-            </h2>
-            {trouble.length === 0 ? (
-              <p className="mt-2 font-bold" style={{ color: 'var(--muted)' }}>
-                {events.length < 10 ? t('gpTroubleFew', 'Not enough play yet — check back after a few games.') : t('gpTroubleNone', 'No trouble letters right now. Nice work!')}
-              </p>
-            ) : (
-              <div className="mt-3 flex flex-col gap-3">
-                {trouble.map((tl) => {
-                  const form = formOf(tl.key)
-                  const tip = tipFor(tl.key, pairs, formOf, levelOf)
-                  if (!form || !tip) return null
-                  return (
-                    <motion.div key={tl.key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 rounded-2xl border-2 p-3" style={{ borderColor: 'var(--bad)', background: 'var(--bad-soft)' }}>
-                      <span className="geez flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-3xl font-black text-white" style={{ background: 'var(--bad)' }} aria-hidden="true">
-                        {form.char}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-black" style={{ color: 'var(--bad-ink)' }}>
-                          {form.char} “{form.sound}” · {tl.correct}/{tl.seen} {t('gpCorrect', 'correct')}
-                        </p>
-                        <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-                          {tip.text}
-                        </p>
-                        <div className="mt-2 flex gap-2">
-                          <button type="button" onClick={() => onPractice(tip.familyId)} className={`min-h-[44px] chunk rounded-xl px-3 py-1.5 text-xs font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', outlineColor: 'var(--accent)' }}>
-                            {t('gpOpenExplorer', 'Open in Explorer')}
-                          </button>
-                          <button type="button" onClick={() => onReplayLevel(`level-${tip.level}`)} className={`min-h-[44px] chunk rounded-xl px-3 py-1.5 text-xs font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
-                            {t('gpReplayLevel', `Replay Level ${tip.level}`, { n: tip.level })}
-                          </button>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
           {/* move to another phone: the child's whole progress as one small
              file (platform/progress.js) - share it out, load it on the new
              device. No server; travels over WhatsApp/AirDrop like a photo. */}
-          <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
-            <h2 className="text-xs font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
-              {t('gpMoveTitle', 'Move to another phone')}
-            </h2>
+          <Fold title={t('gpMoveTitle', 'Move to another phone')}>
             <p className="mt-2 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
               {t('gpMoveHint', 'Save all learning progress as one small file, send it to the new phone (WhatsApp works), then load it there.')}
             </p>
@@ -834,28 +849,7 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
                 {t('gpImportBad', 'That was not a valid eGeez progress file.')}
               </p>
             )}
-          </section>
-
-          {/* paid-buyer re-entry code (1.3.3): native paid installs only */}
-          {isNativePlatform() && <PaidBuyerCard />}
-
-          {/* Buy order. Rep countries (platform/repCountries.js, web only): the
-             representative code + rep list lead; elsewhere the store / card
-             buy leads. Store apps never render the rep parts. */}
-          {repWeb && repLead ? (
-            <>
-              <RepCodeCard />
-              <RepresentativesList />
-              <PackageOffer highlight={highlight} />
-            </>
-          ) : (
-            <>
-              <PackageOffer highlight={highlight} />
-              <RepCodeCard />
-              {repWeb && <RepresentativesList />}
-            </>
-          )}
-          {repWeb && <RepRegionToggle onChange={() => setRepLead(repFirst())} />}
+          </Fold>
 
           {/* QA unlock: open every level, island and letter without playing
              through - same as the ?unlock URL param, but reachable on a phone.
@@ -931,10 +925,36 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
               </div>
             )}
           </section>
+          </div>
+
+          <div className={tab === 'unlock' ? 'flex flex-col gap-3' : 'hidden'} data-testid="gp-panel-unlock">
+          <GrownUpWebTrialCard onUnlocked={onTrialChange} />
+
+          {/* paid-buyer re-entry code (1.3.3): native paid installs only */}
+          {isNativePlatform() && <PaidBuyerCard />}
+
+          {/* Buy order. Rep countries (platform/repCountries.js, web only): the
+             representative code + rep list lead; elsewhere the store / card
+             buy leads. Store apps never render the rep parts. */}
+          {repWeb && repLead ? (
+            <>
+              <RepCodeCard />
+              <RepresentativesList />
+              <PackageOffer highlight={highlight} />
+            </>
+          ) : (
+            <>
+              <PackageOffer highlight={highlight} />
+              <RepCodeCard />
+              {repWeb && <RepresentativesList />}
+            </>
+          )}
+          {repWeb && <RepRegionToggle onChange={() => setRepLead(repFirst())} />}
+          </div>
 
           {/* In-app privacy-policy link (Apple 5.1.1(i)) + contact, in the
               gated grown-ups area. eGeez collects no data; the policy says so. */}
-          <p className="mt-6 text-center text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+          <p className="mt-2 text-center text-xs font-semibold" style={{ color: 'var(--muted)' }}>
             <a href={privacyUrl()} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center px-2 text-sm font-extrabold underline ${FOCUS}`} style={{ color: 'var(--sky)' }}>
               {t('gpPrivacy', 'Privacy policy')}
             </a>

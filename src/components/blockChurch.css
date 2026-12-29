@@ -112,9 +112,9 @@
 /* family picker */
 .bc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-  gap: 8px;
-  padding: 10px 6px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px 5px;
+  padding: 6px 4px 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   min-height: 0;
@@ -123,11 +123,10 @@
 }
 .bc-tile {
   position: relative;
-  min-height: 52px;
-  aspect-ratio: 1 / 1.05;
+  min-height: 44px;
   margin-top: 6px;
   border-radius: 10px;
-  font-size: clamp(24px, 7.5vw, 34px);
+  font-size: clamp(22px, 6.4vw, 34px);
   font-weight: 900;
 }
 

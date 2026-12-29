@@ -25,7 +25,7 @@ const card = { background: 'var(--card)', borderColor: 'var(--line)' }
 const H2 = ({ children }) => <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{children}</h2>
 const nickname = () => { try { return (localStorage.getItem('fq.nickname') || '').trim() } catch { return '' } }
 
-export function WeekChart({ rows, goal, width = 320, height = 140 }) {
+export function WeekChart({ rows, goal, width = 320, height = 96 }) {
   const max = Math.max(goal || 0, ...rows.map((r) => activeMinutes(r)), 10)
   const bw = width / rows.length
   const y = (m) => height - 18 - (m / max) * (height - 30)
@@ -158,7 +158,7 @@ export default function PracticeReport({ onBack, today: todayProp }) {
   }
   const tableDays = rows.map((r) => ({ day: r.day, minutes: activeMinutes(r), prayer: prayerMinutes(r), sessions: r.sessions, items: r.items, answered: r.answered, correct: r.correct, lessons: r.lessons, games: r.games, flags: flagCount(r) }))
   return (
-    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-5 pb-12 pt-6 fq-safe" data-testid="practice-report">
+    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-5 pb-6 pt-3 fq-safe" data-testid="practice-report">
       <header className="flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label={t('back', 'Back')} className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -168,10 +168,10 @@ export default function PracticeReport({ onBack, today: todayProp }) {
           <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('prSub', 'Active time only - idle, hidden or locked time is not counted')}</p>
         </div>
       </header>
-      <div className="mt-6 flex flex-col gap-5">
-        <section className="flex items-center gap-4 rounded-3xl border-2 p-4" style={card}>
+      <div className="mt-3 flex flex-col gap-3">
+        <section className="flex items-center gap-4 rounded-3xl border-2 px-4 py-2.5" style={card}>
           <div className="relative">
-            <RingSvg minutes={activeMinutes(todayRow)} goal={goal || 0} size={92} stroke={10} />
+            <RingSvg minutes={activeMinutes(todayRow)} goal={goal || 0} size={76} stroke={9} />
             <span className="absolute inset-0 flex items-center justify-center text-xl font-black tabular-nums">{activeMinutes(todayRow)}′</span>
           </div>
           <div className="text-sm font-bold">
@@ -181,10 +181,10 @@ export default function PracticeReport({ onBack, today: todayProp }) {
             <p className="mt-1 flex items-center gap-1" style={{ color: 'var(--accent)' }}><Flame className="h-4 w-4" fill="currentColor" />{t('prStreak', '{n}-day practice streak', { n: practiceStreak(days, today) })}</p>
           </div>
         </section>
-        <section className="rounded-3xl border-2 p-4" style={card}>
+        <section className="rounded-3xl border-2 px-2.5 py-3" style={card}>
           <H2>{t('prWeek', 'Last 7 days')}</H2>
-          <div className="mt-2"><WeekChart rows={rows} goal={goal} /></div>
-          <div className="mt-2 overflow-x-auto"><ReportTable days={tableDays} goal={goal} /></div>
+          {rows.some((r) => activeMinutes(r) > 0) && <div className="mt-2"><WeekChart rows={rows} goal={goal} /></div>}
+          <div className="mt-1 overflow-x-auto"><ReportTable days={tableDays} goal={goal} /></div>
         </section>
         <section className="rounded-3xl border-2 p-4" style={card}>
           <H2>{t('prGoalTitle', 'Daily goal')}</H2>

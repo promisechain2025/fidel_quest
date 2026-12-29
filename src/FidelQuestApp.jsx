@@ -2311,7 +2311,7 @@ function PathNode({ node, done, unlocked, highlight, innerRef, onClick }) {
   const isBlend = node.kind === NodeKind.BLEND
   const isFind = node.kind === NodeKind.FIND
   const big = isBoss || isArcade
-  const size = big ? 76 : 60
+  const size = big ? 68 : 60
   const label =
     node.kind === NodeKind.LEARN
       ? `Learn ${node.familyId}`
@@ -2422,7 +2422,7 @@ function PathNode({ node, done, unlocked, highlight, innerRef, onClick }) {
 // two-column zigzag. The reversal is purely visual (grid column placement) -
 // DOM and focus order stay in journey order for keyboard and screen-reader
 // users. Computed once: JOURNEY and PATH_COLS are module constants.
-const PATH_COLS = 3
+const PATH_COLS = 4
 
 /* Each chapter of the path is a place on the journey - Ethiopian places for
    numbered sections (platform/places.js) - with
@@ -2477,7 +2477,7 @@ function PlanChip({ icon: Icon, art, done, label, onClick, pulse }) {
       aria-current={active ? 'step' : undefined}
       animate={active ? { scale: [1, 1.04, 1] } : {}}
       transition={{ duration: 1.6, repeat: Infinity }}
-      className={`chunk flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-2 text-xs font-black ${FOCUS}`}
+      className={`chunk flex min-h-[44px] min-w-0 flex-[1_1_30%] items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-black ${FOCUS}`}
       style={done
         ? { background: 'var(--go-soft)', color: 'var(--go-ink)', boxShadow: '0 2px 0 rgba(0,0,0,0.05)', '--chunk-depth': '2px', outlineColor: 'var(--sky)' }
         : active
@@ -2485,7 +2485,7 @@ function PlanChip({ icon: Icon, art, done, label, onClick, pulse }) {
           : { background: 'var(--card)', border: '2px solid var(--line)', color: 'var(--ink)', boxShadow: '0 2px 0 var(--line)', '--chunk-depth': '2px', outlineColor: 'var(--sky)' }}
     >
       {done ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : art ? <SpecialtyIcon name={art} bare size={20} /> : Icon ? <Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="leading-tight">{label}</span>
     </motion.button>
   )
 }
@@ -2669,11 +2669,11 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
   }, [current?.id])
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl md:max-w-2xl flex-col px-7 pb-28 pt-3">
-      <header ref={headerRef} className="sticky top-0 z-20 -mx-7 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-7 py-2" style={{ background: 'var(--paper)', paddingTop: 'calc(0.5rem + env(safe-area-inset-top))' }}>
-        <div className="flex min-w-[6.5rem] flex-1 items-center gap-2 max-[439px]:min-w-[12rem]">
+    <div className="mx-auto flex min-h-dvh max-w-xl md:max-w-2xl flex-col px-5 pb-24">
+      <header ref={headerRef} className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-x-2 px-5 pb-1 pt-1.5" style={{ background: 'var(--paper)', paddingTop: 'calc(0.375rem + env(safe-area-inset-top))' }}>
+        <div className="flex min-w-0 flex-1 items-center gap-2 max-[339px]:min-w-[12rem]">
           <button type="button" onClick={onCloset} aria-label={t('openCloset', "Open Anbessa's Closet")} className={`shrink-0 rounded-2xl ${FOCUS}`} style={{ outlineColor: 'var(--sky)' }}>
-            <Hero size={48} worn={worn} />
+            <Hero size={44} worn={worn} />
           </button>
           <div className="min-w-0 text-left">
             <h1 className="text-base font-black leading-none">{APP_NAME}</h1>
@@ -2692,11 +2692,11 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
                 style={{ background: 'var(--card)', border: '1.5px solid var(--line)', color: 'var(--muted)', outlineColor: 'var(--sky)' }}
               >
                 <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="geez hidden max-w-28 truncate align-middle min-[380px]:inline">{PACKS[getActivePackId()].nativeName}</span>
+                <span className="geez hidden max-w-28 truncate align-middle min-[480px]:inline">{PACKS[getActivePackId()].nativeName}</span>
               </button>
             </div>
             {SCHOOL_PATH_ON && (
-              <p className="truncate text-[11px] font-bold leading-tight" style={{ color: 'var(--muted)' }}>
+              <p className="hidden truncate text-[11px] font-bold leading-tight min-[480px]:block" style={{ color: 'var(--muted)' }}>
                 {schoolPathLabel(current?.unitIndex)}
               </p>
             )}
@@ -2704,7 +2704,7 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
         </div>
         {/* Header stays minimal: the streak lives in the bottom power bar and
             sound is a device-level control, so neither clutters the header. */}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           {/* Who is playing: the active child's friend + name. Tapping it
               opens the picker (switch, add, or - behind the gate - edit). */}
           {kid && onWho && (
@@ -2712,11 +2712,11 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
               type="button"
               onClick={onWho}
               aria-label={t('kpWhoChip', 'Playing: {name}. Change player', { name: profileLabel(kid, t('gpChild', 'Child')) })}
-              className={`chunk flex h-11 min-w-11 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-0.5 ${kid.name ? 'min-[400px]:pr-2.5' : ''} ${FOCUS}`}
+              className={`chunk flex h-11 min-w-11 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-0.5 ${kid.name ? 'min-[480px]:pr-2.5' : ''} ${FOCUS}`}
               style={{ background: 'var(--card)', border: '2px solid var(--go)', boxShadow: '0 3px 0 var(--go-deep)', outlineColor: 'var(--sky)', '--chunk-depth': '3px' }}
             >
               <ProfileAvatar avatar={kid.avatar} size={36} />
-              {kid.name && <span className="hidden max-w-[4.5rem] truncate text-sm font-black min-[400px]:inline">{kid.name}</span>}
+              {kid.name && <span className="hidden max-w-[4.5rem] truncate text-sm font-black min-[480px]:inline">{kid.name}</span>}
             </button>
           )}
           {giftReady && (
@@ -2832,8 +2832,8 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
          pace's finish date (or the make-a-plan invite) as a small tail
          line. Deliberately compact: the Journey path is the hero and must
          stay above the fold even on a small phone. */}
-      <div className="mx-auto mt-3 w-full max-w-md md:max-w-2xl">
-        <div className="-mb-2 flex items-center justify-between gap-2 px-1">
+      <div className="mx-auto w-full max-w-md md:max-w-2xl">
+        <div className="-mb-3 flex items-center justify-between gap-2 px-1">
           <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('planTitle', "Today's plan")}</p>
           {coach?.hasPlan && coach?.eta ? (
             <button type="button" onClick={onPlanSetup} className={`min-h-[44px] truncate px-1 text-[11px] font-bold underline decoration-dotted ${FOCUS}`} style={{ color: 'var(--go-ink)', outlineColor: 'var(--sky)' }}>
@@ -2848,7 +2848,7 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
         {/* One row always: chips share the width and long translations
             (German, French) wrap INSIDE their chip - never a sideways
             scroll, never a second row of buttons. */}
-        <div className="mt-1.5 flex flex-wrap gap-2 px-1 pb-1.5" role="list" aria-label={t('planTitle', "Today's plan")}>
+        <div className="mt-1.5 flex flex-wrap gap-1.5 pb-1.5" role="list" aria-label={t('planTitle', "Today's plan")}>
           {coach?.warmupState !== 'none' && (
             <PlanChip
               icon={Sparkles}
@@ -2905,11 +2905,14 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
           </button>
         </div>
       )}
-      <div className="mx-auto mt-4 flex w-full max-w-md md:max-w-2xl flex-col gap-3 px-2">
+      <div className="mx-auto mt-2 flex w-full max-w-md md:max-w-2xl flex-col gap-2">
         {PATH_ROWS.map((row, r) => {
           const chapter = row[0]?.chapter ?? 1
           const prevChapter = r > 0 ? PATH_ROWS[r - 1][0]?.chapter : null
           const unitLabels = SCHOOL_PATH_ON ? unitLabelsForRow(row, r > 0 ? PATH_ROWS[r - 1] : null) : []
+          // The label steps aside for Anbessa, who stands above the next step.
+          const at = current ? row.findIndex((n) => n.id === current.id) : -1
+          const nextCol = at < 0 ? -1 : r % 2 === 1 ? row.length - 1 - at : at
           return (
             <div key={r}>
               {chapter !== prevChapter && (
@@ -2928,11 +2931,11 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
                 </>
               )}
               {unitLabels.map((unitIndex) => (
-                <p key={unitIndex} className="mb-1 text-center text-[11px] font-bold" style={{ color: 'var(--muted)' }}>
+                <p key={unitIndex} className={`mb-1 px-3 text-[11px] font-bold ${nextCol === 0 || nextCol === 1 ? 'text-right' : 'text-left'}`} style={{ color: 'var(--muted)' }}>
                   {schoolPathLabel(unitIndex)}
                 </p>
               ))}
-              <div className="grid items-center gap-3 rounded-3xl px-1 py-2" style={{ gridTemplateColumns: `repeat(${PATH_COLS}, minmax(0, 1fr))`, background: CHAPTER_TINT[chapter]?.band }}>
+              <div className="grid items-center gap-1 rounded-3xl px-1 py-2" style={{ gridTemplateColumns: `repeat(${PATH_COLS}, minmax(0, 1fr))`, background: CHAPTER_TINT[chapter]?.band }}>
                 {row.map((node, i) => {
                   const done = !!journey.done[node.id]
                   const isNext = current ? node.id === current.id : false
@@ -2982,7 +2985,7 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
             className="fixed inset-x-0 bottom-0 z-30"
             style={{ background: 'var(--paper)', borderTop: '2px solid var(--accent)', boxShadow: '0 -6px 20px var(--overlay)', paddingBottom: 'env(safe-area-inset-bottom)' }}
           >
-            <div className="mx-auto flex w-full max-w-md md:max-w-2xl items-center gap-2 px-7 py-2.5">
+            <div className="mx-auto flex w-full max-w-md md:max-w-2xl items-center gap-1.5 px-4 py-2 min-[400px]:gap-2 min-[400px]:px-5">
               {/* Kokeb power = the streak; tap it for the streak detail. */}
               <button type="button" onClick={() => setStreakOpen(true)} className={`flex min-h-[44px] shrink-0 items-center gap-1 rounded-2xl px-2 py-1.5 ${FOCUS}`} style={{ background: 'var(--paper-2)', outlineColor: 'var(--sky)' }} aria-label={t('streakDays', `${streak}-day streak`, { n: streak })}>
                 <KokebSvg size={30} />
@@ -2990,18 +2993,18 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
               </button>
               <StudyTimer />
               {coach?.warmupState && coach.warmupState !== 'none' && coach.warmupState !== 'done' && (
-                <button type="button" onClick={onWarmup} className={`chunk flex shrink-0 items-center gap-1 rounded-2xl px-3 py-2.5 text-sm font-black ${FOCUS}`} style={{ background: 'var(--go-soft)', color: 'var(--go-ink)', border: '2px solid var(--go)', boxShadow: '0 3px 0 var(--go)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />{t('warmTitle', 'Warm-up')}
+                <button type="button" onClick={onWarmup} className={`chunk flex shrink-0 items-center gap-1 rounded-2xl px-2.5 py-2.5 text-sm font-black ${FOCUS}`} style={{ background: 'var(--go-soft)', color: 'var(--go-ink)', border: '2px solid var(--go)', boxShadow: '0 3px 0 var(--go)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
+                  <Sparkles className="h-4 w-4 max-[379px]:hidden" aria-hidden="true" />{t('warmTitle', 'Warm-up')}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => (stepInView ? onOpen(current) : jumpToStep())}
-                className={`chunk flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 font-black text-white ${FOCUS}`}
+                className={`chunk flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2 text-[15px] font-black leading-tight text-white ${FOCUS}`}
                 style={{ background: 'var(--go)', boxShadow: '0 3px 0 var(--go-deep)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}
                 aria-label={stepInView ? t('myStep', 'My step') : t('jumpToStep', 'Go to my next step')}
               >
-                {stepInView ? <Play className="h-5 w-5" fill="currentColor" aria-hidden="true" /> : <ArrowDown className="h-5 w-5" aria-hidden="true" />}
+                {stepInView ? <Play className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true" /> : <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 {t('myStep', 'My step')}
               </button>
             </div>
@@ -3015,23 +3018,30 @@ function JourneyPath({ journey, onOpen, onNextForm, onBackpack, kid = null, onWh
 
 // Compact square tile for the Backpack grid: icon + short label. Keeps the
 // whole toolkit on one screen so nothing (Explorer, Review...) gets buried.
-function BackpackTile({ icon, art, title, onClick, tone = 'var(--sky)', badge = 0, locked = false }) {
+function BackpackTile({ icon, art, title, onClick, tone = 'var(--sky)', badge = 0, locked = false, slim = false }) {
+  if (slim) {
+    return (
+      <button type="button" onClick={onClick} className={`flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-extrabold leading-tight ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', outlineColor: 'var(--sky)' }}>
+        <span style={{ color: 'var(--muted)' }} aria-hidden="true">{icon}</span>{title}
+      </button>
+    )
+  }
   return (
     <button
       type="button"
       onClick={onClick}
       data-locked={locked || undefined}
-      className={`chunk relative flex flex-col items-center justify-start gap-1.5 rounded-2xl px-1 py-3 text-center ${FOCUS}`}
+      className={`chunk relative flex min-w-0 flex-col items-center justify-start gap-1 rounded-2xl px-0.5 pb-1.5 pt-2 text-center ${FOCUS}`}
       style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 4px 0 var(--line)', outlineColor: 'var(--sky)' }}
     >
       {art ? (
-        <SpecialtyIcon name={art} size={72} />
+        <SpecialtyIcon name={art} size={48} />
       ) : (
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl text-white" style={{ background: tone }} aria-hidden="true">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: tone }} aria-hidden="true">
           {icon}
         </span>
       )}
-      <span className="text-xs font-extrabold leading-tight">{title}</span>
+      <span className="max-w-full hyphens-auto break-words text-[11px] font-extrabold leading-tight">{title}</span>
       {badge > 0 && (
         <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-black text-white" style={{ background: 'var(--bad)', border: '2px solid var(--card)' }}>
           {badge}
@@ -3368,7 +3378,7 @@ function Backpack({ onClose, onWho, onExplore, onBeats, onGrownUps, onFamily, on
   const ready = (game) => gameReady(game, { scope, learned: learnedFamilies })
   return (
     <motion.div
-      className="fq-modal fixed inset-0 z-50 flex items-end justify-center p-4"
+      className="fq-modal fixed inset-0 z-50 flex items-end justify-center p-2"
       style={{ background: 'var(--overlay)' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -3379,16 +3389,16 @@ function Backpack({ onClose, onWho, onExplore, onBeats, onGrownUps, onFamily, on
         role="dialog"
         aria-modal="true"
         aria-label={t('backpack', 'Backpack')}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col rounded-3xl p-5"
+        className="flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col rounded-3xl p-4"
         style={{ background: 'var(--paper)' }}
         initial={{ y: 40 }}
         animate={{ y: 0 }}
         exit={{ y: 40 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex shrink-0 items-center justify-between">
-          <h2 className="min-w-0 leading-tight">
-            <span className="block text-lg font-black">{APP_NAME}</span>
+        <div className="-mt-1.5 mb-1 flex shrink-0 items-center justify-between">
+          <h2 className="flex min-w-0 items-baseline gap-2 leading-tight">
+            <span className="text-lg font-black">{APP_NAME}</span>
             <span className="text-xs font-extrabold" style={{ color: 'var(--muted)' }}>{t('backpack', 'Backpack')}</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Close backpack" className={`flex h-11 w-11 items-center justify-center rounded-xl ${FOCUS}`} style={{ color: 'var(--muted)', outlineColor: 'var(--sky)' }}>
@@ -3398,7 +3408,7 @@ function Backpack({ onClose, onWho, onExplore, onBeats, onGrownUps, onFamily, on
         {/* Compact tile grid keeps every tool on one screen (no burying). The
            panel can still scroll on a very short device as a safety net. */}
         <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2 pb-1">
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {onWho && (
               <BackpackTile icon={<Users className="h-6 w-6" />} tone="var(--accent)" title={t('whoShort', 'Who plays?')} onClick={onWho} />
             )}
@@ -3457,23 +3467,20 @@ function Backpack({ onClose, onWho, onExplore, onBeats, onGrownUps, onFamily, on
           )}
           {/* Adult utilities live in their own visually quieter row so a
              child's play grid is not interleaved with settings doors. */}
-          <p className="mt-3 px-1 text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
+          <p className="mt-2 px-1 text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>
             {t('grownupRow', 'For grown-ups')}
           </p>
-          <div className="mt-1.5 grid grid-cols-3 gap-2.5 opacity-90">
-            <BackpackTile icon={<Sparkles className="h-6 w-6" />} tone="var(--muted)" title={t('parentsShort', 'Parents')} onClick={onGrownUps} />
-            <BackpackTile icon={<ClipboardCheck className="h-6 w-6" />} tone="var(--muted)" title={t('tmShort', 'Teacher')} onClick={onTeacher} />
+          <div className="mt-1 flex gap-1.5 pb-1 opacity-90">
+            <BackpackTile slim icon={<Sparkles className="h-5 w-5 shrink-0" />} title={t('parentsShort', 'Parents')} onClick={onGrownUps} />
+            <BackpackTile slim icon={<ClipboardCheck className="h-5 w-5 shrink-0" />} title={t('tmShort', 'Teacher')} onClick={onTeacher} />
             {/* Reviewer entry: web-only. Hidden in the packaged app so a kids-
                category store build has no un-gated external link. */}
             {!isNativePlatform() && (
-              <BackpackTile icon={<ClipboardCheck className="h-6 w-6" />} tone="var(--muted)" title={t('reviewShort', 'Review')} onClick={() => window.open(`${import.meta.env.BASE_URL}review/`, '_blank', 'noopener,noreferrer')} />
+              <BackpackTile slim icon={<ClipboardCheck className="h-5 w-5 shrink-0" />} title={t('reviewShort', 'Review')} onClick={() => window.open(`${import.meta.env.BASE_URL}review/`, '_blank', 'noopener,noreferrer')} />
             )}
           </div>
         </div>
-        <div className="mt-3 flex shrink-0 flex-col gap-1.5 rounded-2xl px-3 py-3" style={{ background: 'var(--card)', border: '2px solid var(--line)' }}>
-          <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-            <Star className="h-4 w-4" aria-hidden="true" />{t('scopeLabel', 'Which letters')}
-          </span>
+        <div className="mt-1.5 flex shrink-0 justify-center rounded-2xl px-2 py-1.5" style={{ background: 'var(--card)', border: '2px solid var(--line)' }}>
           <ScopeToggle scope={scope} onChange={changeScope} />
         </div>
         {/* Language moved to the home-screen pill (header) - one home for
@@ -3713,7 +3720,7 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-4 min-[400px]:px-7 pb-12 pt-6 fq-safe fq-safe-x">
+    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-4 min-[480px]:px-7 pb-4 pt-3 fq-safe fq-safe-x">
       <header className="flex items-center gap-3">
         <Chunky tone="card" className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Back" onClick={() => { stopPlay(); if (tracing) setTracing(false); else if (family) setOpenFamily(null); else onBack() }} depth={3}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -3725,14 +3732,14 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
           </p>
         </div>
       </header>
-      <div className="mt-2 flex justify-center"><Harag /></div>
+      <div className="mt-2 hidden justify-center md:flex"><Harag /></div>
 
       {/* Vowel-order selector: see and practise one vowel across all families.
          Shown as the አ family's glyphs - its seven forms ARE the pure vowels -
          matching Fidel Master's selector, with the traditional order name on
          the aria-label for screen readers. */}
       {!family && (
-        <div className="mt-4 flex gap-2" role="group" aria-label={t('exploreLayoutLabel', 'How to arrange the letters')} data-testid="explore-layout">
+        <div className="mt-3 flex gap-2" role="group" aria-label={t('exploreLayoutLabel', 'How to arrange the letters')} data-testid="explore-layout">
           {[
             { id: LAYOUTS.VOWEL, Icon: Rows3, label: t('exploreLayoutVowel', 'Arrange by vowel'), glyphs: ['a-1', 'a-2', 'a-3'].map((k) => INDEXES.byAudioKey.get(k)?.char).join(' '), tid: 'explore-layout-vowel' },
             { id: LAYOUTS.ABUGIDA, Icon: LayoutGrid, label: t('exploreLayoutAbugida', 'Arrange as the abugida chart'), glyphs: getActivePackId() === 'ti' ? 'ኣቡጊዳ' : 'አቡጊዳ', tid: 'explore-layout-abugida' },
@@ -3751,13 +3758,13 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
       )}
 
       {!family && !abugida && (
-        <div className="mt-3 pb-1">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="mt-2">
+          <div className="grid grid-cols-7 gap-1.5">
             {ORDERS.map((o) => {
               const on = order === o.index
               return (
                 <button key={o.index} type="button" onClick={() => setOrder(o.index)} aria-pressed={on} aria-label={o.geezName}
-                  className={`flex min-h-[44px] min-w-[44px] shrink-0 flex-col items-center justify-center rounded-xl px-3 py-1.5 font-black leading-none ${FOCUS}`}
+                  className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-xl px-0.5 py-1 font-black leading-none ${FOCUS}`}
                   style={{ background: on ? 'var(--go)' : 'var(--card)', color: on ? '#fff' : 'var(--ink)', border: '2px solid var(--line)', outlineColor: 'var(--sky)' }}>
                   <span className="geez text-xl">{INDEXES.byAudioKey.get(`a-${o.index}`)?.char}</span>
                   <span className="mono mt-0.5 text-[10px] font-bold" style={{ opacity: on ? 0.9 : 0.75 }}>-{o.vowel}</span>
@@ -3770,13 +3777,13 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
 
       {/* Autoplay: chant the chosen vowel across every family (say-all) */}
       {!family && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Chunky tone={playing ? 'bad' : 'sky'} className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm" onClick={() => (playing ? stopPlay() : startPlay())} depth={3}>
-            {playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5" aria-hidden="true" />}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+          <Chunky tone={playing ? 'bad' : 'sky'} className="flex min-h-[44px] items-center gap-1 px-2 py-2 text-sm" onClick={() => (playing ? stopPlay() : startPlay())} depth={3}>
+            {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
             {playing ? t('stop', 'Stop') : t('playAll', 'Play all')}
           </Chunky>
-          <Chunky tone="card" className="ml-auto flex min-h-[44px] items-center gap-2 px-3 py-2 text-sm" onClick={() => { stopPlay(); setMaster(true) }} depth={3} aria-label={t('masterOpen', 'Fidel Master: chart and chant')} data-testid="explore-master">
-            <Music className="h-5 w-5" aria-hidden="true" />
+          <Chunky tone="card" className="flex min-h-[44px] items-center gap-1 px-2 py-2 text-sm" onClick={() => { stopPlay(); setMaster(true) }} depth={3} aria-label={t('masterOpen', 'Fidel Master: chart and chant')} data-testid="explore-master">
+            <Music className="h-4 w-4" aria-hidden="true" />
             {t('masterShort', 'Chant')}
           </Chunky>
           <SpeedControl value={pace} onChange={setPace} testId="explore-pace" />
@@ -3785,7 +3792,7 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
 
       <AnimatePresence mode="wait">
         {!family && abugida ? (
-          <motion.div key="abugida" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-4 grid grid-cols-7 gap-1.5 sm:gap-2" data-testid="abugida-chart">
+          <motion.div key="abugida" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-2.5 grid grid-cols-7 gap-1.5 sm:gap-2" data-testid="abugida-chart">
             {chart.flat().map((c, i) => {
               const cell = formOf(c.key)
               const face = exploreFace(c.order - 1) // colour = vowel order (column), so the rotation reads as diagonals
@@ -3816,7 +3823,7 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
             })}
           </motion.div>
         ) : !family ? (
-          <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+          <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="mt-2.5 grid grid-cols-6 gap-1.5 sm:gap-2.5">
             {FIDEL_FAMILIES.map((f, i) => {
               const cell = formOf(`${f.id}-${order}`) ?? formOf(`${f.id}-1`)
               const face = exploreFace(i)
@@ -3833,7 +3840,7 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
                   }}
                   animate={isActive ? { scale: [1, 1.12, 1] } : { scale: 1 }}
                   transition={{ duration: 0.4 }}
-                  className={`chunk relative flex flex-col items-center gap-1 rounded-2xl px-2 py-3 ${FOCUS}`}
+                  className={`chunk relative flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1.5 sm:rounded-2xl sm:py-3 ${FOCUS}`}
                   style={{
                     background: `radial-gradient(circle at 30% 22%, ${face.wash}, rgba(255,255,255,0) 55%), ${face.bg}`,
                     border: `2.5px solid ${isActive ? '#fff' : face.rim}`,
@@ -3842,18 +3849,18 @@ export function Explore({ soundOn, onBack, initialFamily = null }) {
                     outlineColor: 'var(--sky)',
                   }}
                 >
-                  <span className="geez text-4xl font-black" style={{ color: face.fg, textShadow: face.glyphShadow }}>{cell.char}</span>
-                  <span className="text-xs font-extrabold" style={{ color: face.sub, opacity: face.subOp }}>
+                  <span className="geez text-[26px] font-black leading-tight sm:text-4xl" style={{ color: face.fg, textShadow: face.glyphShadow }}>{cell.char}</span>
+                  <span className="whitespace-nowrap text-[11px] font-extrabold leading-tight sm:text-xs" style={{ color: face.sub, opacity: face.subOp }}>
                     {cell.sound}
-                    {f.word?.picture && <span className="ml-1" aria-hidden="true">{f.word.picture}</span>}
+                    {f.word?.picture && <span className="ml-0.5" aria-hidden="true">{f.word.picture}</span>}
                   </span>
                 </motion.button>
               )
             })}
           </motion.div>
         ) : (
-          <motion.div key={family.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="mt-6">
-            <div className="mb-4 flex justify-center">
+          <motion.div key={family.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="mt-3">
+            <div className="mb-3 flex justify-center">
               <Chunky tone={tracing ? 'sky' : 'card'} className="flex min-h-[44px] items-center gap-2 px-4 py-2 text-sm" onClick={() => setTracing((v) => !v)} depth={3} aria-pressed={tracing} data-testid="explore-trace">
                 {tracing ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <Pencil className="h-5 w-5" aria-hidden="true" />}
                 {tracing ? t('traceListen', 'Listen') : t('traceShort', 'Trace')}
@@ -3891,7 +3898,7 @@ export function FamilyDetail({ family, soundOn }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
         {forms.map((form) => (
           <motion.button
             key={form.audioKey}
@@ -3902,7 +3909,7 @@ export function FamilyDetail({ family, soundOn }) {
             }}
             animate={active === form.audioKey ? { scale: [1, 1.12, 1] } : {}}
             transition={{ duration: 0.3 }}
-            className={`chunk flex flex-col items-center gap-1 rounded-2xl border-2 py-4 ${FOCUS}`}
+            className={`chunk flex flex-col items-center gap-0.5 rounded-2xl border-2 py-2.5 ${FOCUS}`}
             style={{ background: 'var(--card)', borderColor: active === form.audioKey ? 'var(--sky)' : 'var(--line)', boxShadow: '0 4px 0 var(--line)', outlineColor: 'var(--sky)' }}
           >
             <span className="geez text-5xl font-black">{form.char}</span>
@@ -3919,7 +3926,7 @@ export function FamilyDetail({ family, soundOn }) {
             type="button"
             onClick={() => audio.play(labialKey, { enabled: soundOn })}
             aria-label={`Bonus form ${family.labial}, sounds like ${family.consonant}wa`}
-            className={`chunk flex flex-col items-center gap-1 rounded-2xl border-2 border-dashed py-4 ${FOCUS}`}
+            className={`chunk flex flex-col items-center gap-1 rounded-2xl border-2 border-dashed py-2.5 ${FOCUS}`}
             style={{ background: 'var(--card)', borderColor: 'var(--accent)', boxShadow: '0 4px 0 var(--line)', outlineColor: 'var(--sky)' }}
           >
             <span className="geez text-5xl font-black" style={{ color: 'var(--accent)' }}>
@@ -3936,7 +3943,7 @@ export function FamilyDetail({ family, soundOn }) {
       </div>
 
       {family.word && (
-        <div className="flex items-center gap-4 rounded-3xl border-2 p-5" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+        <div className="flex items-center gap-4 rounded-3xl border-2 px-5 py-3" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
           <span className="text-5xl" aria-hidden="true">
             {family.word.picture}
           </span>

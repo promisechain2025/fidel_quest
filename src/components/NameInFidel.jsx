@@ -60,7 +60,7 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-7 pb-12 pt-6 fq-safe">
+    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-4 min-[480px]:px-7 pb-2 pt-2 fq-safe">
       <header className="flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label={t('back', 'Back')} className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -72,16 +72,16 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       </header>
 
       {/* The name so far */}
-      <section className="mt-5 rounded-3xl border-2 p-4 text-center" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+      <section className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-3xl border-2 px-3 py-2.5 text-center" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
         {letters.length ? (
-          <>
-            <p className="geez break-words text-5xl font-black leading-tight" style={{ color: 'var(--ink)' }}>{nameGeez}</p>
+          <div className="min-w-0 flex-1 basis-32">
+            <p className="geez break-words text-4xl font-black leading-tight" style={{ color: 'var(--ink)' }}>{nameGeez}</p>
             <p className="mt-1 text-sm font-bold" style={{ color: 'var(--muted)' }}>{latin}</p>
-          </>
+          </div>
         ) : (
-          <p className="py-2 text-base font-bold" style={{ color: 'var(--muted)' }}>{t('nameHint', 'Pick a vowel sound below, then tap letters to spell your name.')}</p>
+          <p className="min-w-0 flex-1 basis-32 text-left text-sm font-bold" style={{ color: 'var(--muted)' }}>{t('nameHint', 'Pick a vowel sound below, then tap letters to spell your name.')}</p>
         )}
-        <div className="mt-3 flex justify-center gap-2">
+        <div className="flex justify-center gap-2 pb-1">
           <button type="button" onClick={playAll} disabled={!letters.length} aria-label={t('namePlay', 'Hear the name')} className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl disabled:opacity-40 ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 3px 0 var(--sky-deep)', '--chunk-depth': '3px', color: '#fff', outlineColor: 'var(--accent)' }}>
             <Volume2 className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -95,11 +95,11 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       </section>
 
       {/* Vowel-sound selector */}
-      <div className="mt-5">
+      <div className="mt-2.5">
         <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('nameVowel', 'Vowel sound')}</h2>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
           {ORDERS.map((o) => (
-            <button key={o.index} type="button" aria-pressed={order === o.index} onClick={() => setOrder(o.index)} className={`chunk min-w-[3rem] rounded-2xl px-3 py-2 text-center font-black ${FOCUS}`} style={order === o.index
+            <button key={o.index} type="button" aria-pressed={order === o.index} onClick={() => setOrder(o.index)} className={`chunk min-h-[44px] min-w-0 rounded-xl px-0.5 py-1.5 text-center font-black ${FOCUS}`} style={order === o.index
               ? { background: 'var(--accent)', boxShadow: '0 3px 0 var(--accent-deep)', '--chunk-depth': '3px', color: '#fff', outlineColor: 'var(--sky)' }
               : { background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', color: 'var(--ink)', outlineColor: 'var(--sky)' }}>
               {/* Show the pure vowel-bearer (the አ family): its seven forms ARE
@@ -112,13 +112,13 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       </div>
 
       {/* Letter keyboard */}
-      <div className="mt-5">
+      <div className="mt-2.5">
         <h2 className="text-[11px] font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('nameLetters', 'Letters')}</h2>
-        <div className="mt-2 grid grid-cols-5 gap-2">
+        <div className="mt-1.5 grid grid-cols-6 gap-1.5">
           {FIDEL_FAMILIES.map((fam) => {
             const form = formOf(`${fam.id}-${order}`)
             return (
-              <button key={fam.id} type="button" onClick={() => append(fam)} aria-label={form?.sound || fam.name} className={`chunk flex aspect-square flex-col items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
+              <button key={fam.id} type="button" data-testid="name-key" onClick={() => append(fam)} aria-label={form?.sound || fam.name} className={`chunk flex min-h-[44px] flex-col items-center justify-center rounded-xl sm:aspect-[5/4] ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
                 <span className="geez text-2xl font-black leading-none" style={{ color: 'var(--ink)' }}>{form?.char}</span>
                 <span className="mt-0.5 text-[10px] font-bold leading-none" style={{ color: 'var(--muted)' }}>{form?.sound}</span>
               </button>
@@ -128,10 +128,10 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       </div>
 
       {/* Share */}
-      <button type="button" onClick={share} disabled={busy || !letters.length} className={`chunk mt-6 flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 font-black text-white disabled:opacity-50 ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 4px 0 var(--go-deep)', '--chunk-depth': '4px', outlineColor: 'var(--sky)' }}>
+      <button type="button" onClick={share} disabled={busy || !letters.length} className={`chunk mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-2.5 font-black text-white disabled:opacity-50 ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 4px 0 var(--go-deep)', '--chunk-depth': '4px', outlineColor: 'var(--sky)' }}>
         <Share2 className="h-5 w-5" aria-hidden="true" /> {t('nameShare', 'Share my name')}
       </button>
-      <p className="mt-3 text-center text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+      <p className="mt-2 text-center text-[11px] font-semibold leading-tight" style={{ color: 'var(--muted)' }}>
         {t('namePrivacy', 'The card is made on this device. Nothing is shared unless you tap Share.')}
       </p>
     </div>

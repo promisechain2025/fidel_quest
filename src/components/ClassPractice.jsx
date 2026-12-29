@@ -34,10 +34,10 @@ export function GoalPicker({ value, onChange }) {
   return (
     <div className="mt-3">
       <p className="text-xs font-black uppercase tracking-widest" style={{ color: 'var(--muted)' }}>{t('ptGoalLabel', 'Daily practice goal (minutes)')}</p>
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup">
+      <div className="mt-2 grid grid-cols-6 gap-1.5" role="radiogroup">
         {GOAL_CHOICES.map((g) => (
           <button key={g} type="button" role="radio" aria-checked={value === g} onClick={() => onChange(value === g ? null : g)}
-            className={`min-h-[44px] min-w-[52px] rounded-xl border-2 px-3 text-sm font-black tabular-nums ${FOCUS}`}
+            className={`min-h-[44px] min-w-0 rounded-xl border-2 px-0 text-sm font-black tabular-nums ${FOCUS}`}
             style={value === g ? { background: 'var(--go-soft)', borderColor: 'var(--go)', color: 'var(--go-ink)', outlineColor: 'var(--sky)' } : { background: 'var(--paper)', borderColor: 'var(--line)', outlineColor: 'var(--sky)' }}>
             {g}
           </button>
@@ -292,9 +292,9 @@ export function ReportViewer({ token, onBack }) {
 /** Shared 7-day table: day, minutes vs goal, sessions, items, accuracy, finished, flags. */
 export function ReportTable({ days, goal }) {
   return (
-    <table className="w-full border-separate text-sm" style={{ borderSpacing: '0 4px' }} data-testid="report-table">
+    <table className="w-full border-separate text-sm leading-tight [&_td]:whitespace-nowrap [&_td]:px-0.5 [&_th]:px-0.5" style={{ borderSpacing: '0 1px' }} data-testid="report-table">
       <thead>
-        <tr className="text-[10px] font-black uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+        <tr className="text-[10px] font-black" style={{ color: 'var(--muted)' }}>
           <th className="text-left">{t('ptDate', 'Date')}</th><th>{t('ptMinutes', 'Minutes')}</th><th><BookOpen className="mx-auto h-3.5 w-3.5" aria-label={t('ptPrayer', 'Prayer minutes')} /></th><th>{t('ptSessions', 'Sessions')}</th>
           <th>{t('ptPractice', 'Practice')}</th><th>{t('ptAccuracy', 'Accuracy')}</th><th>{t('ptDone', 'Finished')}</th><th><Flag className="mx-auto h-3.5 w-3.5" aria-label={t('ptFlags', 'Flags')} /></th>
         </tr>

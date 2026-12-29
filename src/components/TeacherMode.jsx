@@ -110,7 +110,7 @@ function SectionCard({ icon, title, children, collapsible = false, defaultOpen =
     </h2>
   )
   return (
-    <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
+    <section className={`rounded-3xl border-2 px-4 ${collapsible ? (open ? 'pb-4 pt-1' : 'py-1') : 'py-4'}`} style={{ background: 'var(--card)', borderColor: 'var(--line)' }}>
       {collapsible ? (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`flex min-h-[44px] w-full items-center justify-between gap-2 ${FOCUS}`} style={{ outlineColor: 'var(--sky)' }}>
           {heading}
@@ -614,7 +614,7 @@ export default function TeacherMode({ onBack, onTv, incomingReceipt = null, need
   const inviteUrl = useMemo(() => (code ? classUrl({ code, teacher: cls.teacher, goalMin: cls.goalMin, unlock: unlockLive(cls.unlock) ? cls.unlock.code : null }, appLinkUrl()) : null), [code, cls?.teacher, cls?.goalMin, cls?.unlock])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-5 pb-12 pt-6 fq-safe">
+    <div className="mx-auto min-h-dvh max-w-xl md:max-w-2xl px-5 pb-6 pt-3 fq-safe">
       <header className="flex items-center gap-3">
         <button type="button" onClick={onBack} aria-label={t('back', 'Back')} className={`chunk flex h-11 w-11 items-center justify-center rounded-2xl ${FOCUS}`} style={{ background: 'var(--card)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', outlineColor: 'var(--sky)' }}>
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -634,7 +634,7 @@ export default function TeacherMode({ onBack, onTv, incomingReceipt = null, need
           ? <CodeLock onOpen={() => setOpen(true)} />
           : <ParentalGate intro={t('tmGateIntro', 'Teacher tools are for grown-ups: class links, assignments and results.')} onOpen={() => setOpen(true)} />
       ) : (
-      <div className="mt-6 flex flex-col gap-5">
+      <div className="mt-4 flex flex-col gap-3">
         {/* An opened receipt link lands here with the filing outcome. */}
         {receipt && (
           <div className="rounded-2xl border-2 p-3 text-sm font-black" style={receipt.filed
@@ -648,8 +648,8 @@ export default function TeacherMode({ onBack, onTv, incomingReceipt = null, need
 
         {!code ? (
           <>
-            <HowItWorksCard />
             <CreateClassCard onCreated={refresh} />
+            <HowItWorksCard defaultOpen={false} />
             <ClassPracticeCard />
           </>
         ) : (

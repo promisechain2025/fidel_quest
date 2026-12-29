@@ -172,8 +172,13 @@ function rateMessage(status) {
     Renders nothing on a native-style dev server that is not the /app build
     and not the paid shell — except ?previewUnlock=1 in dev, which shows the
     paid-app card so it can be reviewed in a browser. */
+const previewUnlock = () => import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('previewUnlock') === '1'
+
+/** Whether GrownUpWebTrialCard has anything to show on this build. */
+export const unlockCardShows = () => isNativePlatform() || previewUnlock() || webTrialActive()
+
 export function GrownUpWebTrialCard({ onUnlocked }) {
-  const previewNative = import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('previewUnlock') === '1'
+  const previewNative = previewUnlock()
   const native = isNativePlatform()
   const showNative = native || previewNative
   const showWeb = !showNative && webTrialActive()

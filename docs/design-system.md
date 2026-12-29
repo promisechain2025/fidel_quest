@@ -75,7 +75,7 @@ lapis `#4468ad`, malachite `#5a9a52`, ochre `#d7a83e`.
 
 ## Screen-by-screen reevaluation (recolor-only unless noted)
 
-- **Home / JourneyPath** — dark trail; 3-col serpentine grid of `LetterTile`s;
+- **Home / JourneyPath** — dark trail; 4-col serpentine grid of `LetterTile`s;
   **no connector**; TibebFrame; glass HUD (avatar, progress, streak, gift,
   sound, **theme toggle**); flag-free language pill (globe + native name);
   Kokeb **power bar** at the bottom (Warm-up/Hunt charge, Continue). Node kinds
