@@ -63,6 +63,14 @@ export async function initNative() {
   }
 }
 
+/** Open an https URL the way other grown-up links leave the app: a new tab
+   on the web, and the system browser (or the Telegram app) inside the
+   Capacitor shell. Same window.open path as class Join and the tee shop. */
+export function openExternalUrl(url) {
+  if (typeof window === 'undefined' || !url) return
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
 /** Share text + url via the native sheet (Capacitor) when packaged, else the
    Web Share API, else a clipboard copy. Returns true if something handled it. */
 export async function nativeShare({ title, text, url }) {

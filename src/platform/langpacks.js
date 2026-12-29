@@ -286,6 +286,8 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Diesen Browser freischalten",
     wtWebRedeemBody: "Wenn ein Erwachsener die Handy-App schon freigeschaltet hat, gib den Code aus dem Erwachsenen-Bereich dort ein. Diese Website bleibt auf diesem Gerät freigeschaltet.",
     wtWebUnlocked: "Dieser Browser ist freigeschaltet.",
+    gpTelegramCta: "Eine Frage in Telegram stellen",
+    gpTelegramHint: "Antworten kommen vom eGeez-Team und der Community. Bitte den Namen des Kindes oder andere persönliche Angaben nicht posten.",
   },
   it: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
@@ -510,6 +512,8 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Sblocca questo browser",
     wtWebRedeemBody: "Se un grande ha già sbloccato l’app sul telefono, inserisci il codice dall’area Grandi. Questo sito resta sbloccato su questo dispositivo.",
     wtWebUnlocked: "Questo browser è sbloccato.",
+    gpTelegramCta: "Fai una domanda su Telegram",
+    gpTelegramHint: "Le risposte arrivano dal team eGeez e dalla comunità. Non pubblicare il nome del bambino o altri dati personali.",
   },
   sv: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
@@ -734,6 +738,8 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Lås upp den här webbläsaren",
     wtWebRedeemBody: "Om en vuxen redan har låst upp telefonappen, skriv in koden från Vuxna där. Den här webbplatsen förblir upplåst på den här enheten.",
     wtWebUnlocked: "Den här webbläsaren är upplåst.",
+    gpTelegramCta: "Ställ en fråga på Telegram",
+    gpTelegramHint: "Svar kommer från eGeez-teamet och communityn. Lägg inte upp barnets namn eller andra personuppgifter.",
   },
   nl: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
@@ -958,6 +964,8 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Ontgrendel deze browser",
     wtWebRedeemBody: "Als een volwassene de telefoon-app al heeft ontgrendeld, vul dan de code in uit het gedeelte voor volwassenen. Deze website blijft ontgrendeld op dit apparaat.",
     wtWebUnlocked: "Deze browser is ontgrendeld.",
+    gpTelegramCta: "Stel een vraag op Telegram",
+    gpTelegramHint: "Antwoorden komen van het eGeez-team en de community. Plaats geen naam van het kind of andere persoonlijke gegevens.",
   },
   no: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
@@ -1182,6 +1190,8 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Lås opp denne nettleseren",
     wtWebRedeemBody: "Hvis en voksen allerede har låst opp telefonappen, skriver du inn koden fra Voksne der. Dette nettstedet forblir opplåst på denne enheten.",
     wtWebUnlocked: "Denne nettleseren er låst opp.",
+    gpTelegramCta: "Still et spørsmål på Telegram",
+    gpTelegramHint: "Svar kommer fra eGeez-teamet og fellesskapet. Ikke legg ut barnets navn eller andre personopplysninger.",
   },
   fr: {
     // Classroom: the class kid's "today's class" card (best-effort, for native-speaker review).
@@ -1406,5 +1416,7 @@ export const LANGPACKS = {
     wtWebRedeemTitle: "Débloquer ce navigateur",
     wtWebRedeemBody: "Si un adulte a déjà débloqué l’application téléphone, entre le code de l’espace Grands. Ce site reste débloqué sur cet appareil.",
     wtWebUnlocked: "Ce navigateur est débloqué.",
+    gpTelegramCta: "Poser une question sur Telegram",
+    gpTelegramHint: "Les réponses viennent de l’équipe eGeez et de la communauté. Merci de ne pas publier le nom de l’enfant ni d’autres informations personnelles.",
   },
 }

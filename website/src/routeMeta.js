@@ -42,11 +42,11 @@ export const ROUTE_META = Object.freeze({
   },
   '/help': {
     title: 'Help and contact - eGeez',
-    description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
+    description: 'Answers for families and teachers using eGeez: buying, restoring, progress, privacy, and how to ask us on Telegram or by email.',
   },
   '/support': {
     title: 'Help and contact - eGeez',
-    description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
+    description: 'Answers for families and teachers using eGeez: buying, restoring, progress, privacy, and how to ask us on Telegram or by email.',
   },
   // noindex: prerendered so S3 serves a real 200 page, kept out of search.
   '/classes': {

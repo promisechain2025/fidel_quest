@@ -1,7 +1,7 @@
 import { Section, Card, CtaButton, LetterTile, Picture } from '../components.jsx'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
-import { APP_URL, COMPANY_NAME, CONTACT_EMAIL } from '../config.js'
+import { APP_URL, COMPANY_NAME, CONTACT_EMAIL, TELEGRAM_GROUP_URL } from '../config.js'
 
 /* Short About: mission, founder, company, contact. Copy marked [CONFIRM]
    in comments needs the owner's sign-off before launch. */
@@ -48,6 +48,7 @@ export default function About() {
             {t('abCoB', `eGeez is made by ${COMPANY_NAME}. Parishes, Sunday schools, teachers and supporters can write to us any time.`)}
           </p>
           <p className="mt-3 text-sm font-bold"><a className="inline-flex min-h-[44px] items-center break-all underline" href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a></p>
+          <p className="mt-1 text-sm font-bold"><a className="inline-flex min-h-[44px] items-center underline" href={TELEGRAM_GROUP_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-text)' }}>{t('abTelegram', 'Ask a question on Telegram')}<span className="sr-only"> (opens in a new tab)</span></a></p>
           <div className="mt-5 flex flex-wrap gap-3">
             <CtaButton to="/teachers" tone="green">{t('abTeach', 'For teachers and parishes')}</CtaButton>
             <CtaButton href={APP_URL} tone="ghost">{t('tryFree', 'Try it free')}</CtaButton>

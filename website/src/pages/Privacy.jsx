@@ -90,6 +90,15 @@ export default function Privacy() {
         States. If you write to us, we use your email only to reply.
       </P>
 
+      <H2>Telegram group</H2>
+      <P>
+        Grown-ups can ask questions in our Telegram group. That group is run
+        on Telegram. Anything posted there is visible to the people in the
+        group and is covered by Telegram&apos;s privacy policy. The eGeez app
+        itself sends nothing to Telegram. Please do not post a child&apos;s
+        name, photo, or other personal details.
+      </P>
+
       <H2>Children</H2>
       <P>
         eGeez is made for children. We do not knowingly collect personal

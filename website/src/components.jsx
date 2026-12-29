@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Moon, Sun, Menu, X, ExternalLink } from 'lucide-react'
 import { btnCls, Mixed } from './ui.jsx'
 import { sessionRole, onSessionChange } from './auth.js'
-import { API_URL, APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME } from './config.js'
+import { API_URL, APP_URL, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL, COMPANY_NAME, TELEGRAM_GROUP_URL } from './config.js'
 import { t, currentLang, setLang } from './i18n.js'
 import { classroomEnabled } from './parent/parentApi.js'
 
@@ -420,6 +420,7 @@ export function Footer() {
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 px-5 py-3 text-sm font-bold" aria-label="Footer" style={{ color: 'var(--muted)' }}>
           {[...(pathname === '/classes' ? [['/teachers/guide', 'Teacher guide']] : []), ['/help', 'Help'], ['/privacy', 'Privacy'], ['/terms', 'Terms']].map(([to, label]) => <Link key={to} to={to} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded hover:underline">{label}</Link>)}
           <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-[44px] items-center break-all rounded hover:underline">{CONTACT_EMAIL}</a>
+          <a href={TELEGRAM_GROUP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center rounded hover:underline">Telegram group<span className="sr-only"> (opens in a new tab)</span></a>
         </nav>
         <Tibeb />
       </footer>
@@ -449,6 +450,7 @@ export function Footer() {
             ))}</ul>
           ))}
           <a href={`mailto:${CONTACT_EMAIL}`} className="col-span-full inline-flex min-h-[44px] items-center break-all rounded hover:underline">{t('navContact', 'Contact')}: {CONTACT_EMAIL}</a>
+          <a href={TELEGRAM_GROUP_URL} target="_blank" rel="noopener noreferrer" className="col-span-full inline-flex min-h-[44px] items-center rounded hover:underline">{t('navTelegram', 'Ask a question on Telegram')}<span className="sr-only"> (opens in a new tab)</span></a>
         </nav>
       </div>
       <p className="pb-6 text-center note" style={{ color: 'var(--muted)' }}>© {new Date().getFullYear()} {COMPANY_NAME} · eGeez</p>

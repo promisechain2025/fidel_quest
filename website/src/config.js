@@ -2,6 +2,9 @@
 export const APP_URL = import.meta.env.VITE_APP_URL || 'https://easygeez.com/app'
 export const API_URL = import.meta.env.VITE_API_URL || '' // '' = forms fall back to mailto
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'easygeezapp@gmail.com'
+/* Grown-up Telegram group. Keep in step with TELEGRAM_GROUP_URL in
+   src/platform/support.js — the website does not import from the app. */
+export const TELEGRAM_GROUP_URL = 'https://t.me/+PH0_K5YcIbYyNDQx'
 
 /* Store pricing (free download + optional one-time in-app purchases).
    The first unit is included. The full course, Prayer Books and extra
