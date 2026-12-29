@@ -15,6 +15,14 @@ vi.mock('../platform/audioEngine', async (orig) => ({
   },
 }))
 vi.mock('./ShareCard', () => ({ shareName: vi.fn() }))
+vi.mock('./ParentalGate', () => ({
+  default: ({ intro, onOpen }) => (
+    <div>
+      <p>{intro}</p>
+      <button type="button" onClick={onOpen}>gate-pass</button>
+    </div>
+  ),
+}))
 
 import NameInFidel from './NameInFidel'
 
@@ -60,5 +68,17 @@ describe('NameInFidel: hear the name', () => {
     fireEvent.click(screen.getByLabelText('Clear'))
     endClip()
     expect(played).toHaveLength(1)
+  })
+
+  it('Share my name waits for the grown-up share gate', async () => {
+    const { shareName } = await import('./ShareCard')
+    shareName.mockClear()
+    render(<NameInFidel onBack={() => {}} soundOn />)
+    fireEvent.click(screen.getAllByTestId('name-key')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Share my name' }))
+    expect(shareName).not.toHaveBeenCalled()
+    expect(screen.getByText(/Sharing is for a grown-up/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('gate-pass'))
+    expect(shareName).toHaveBeenCalledTimes(1)
   })
 })

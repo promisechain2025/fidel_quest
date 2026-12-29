@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import { ChevronLeft, Mic, Square, Play, Check, Share2, Upload, Trash2, Users } from 'lucide-react'
 import { t } from '../platform/i18n'
 import ParentalGate from './ParentalGate'
+import { useShareGate } from './ShareGate'
 import {
   voiceSlots, LETTER_SLOT_COUNT, GREETING_KEY, recordSupported,
   listVoices, deleteVoice, activeVoiceId, setActiveVoice,
@@ -26,6 +27,7 @@ export default function FamilyVoice({ onBack }) {
   const [active, setActive] = useState(activeVoiceId())
   const [toast, setToast] = useState(null)
   const fileRef = useRef(null)
+  const { requestShare, gate } = useShareGate()
 
   const refresh = () => listVoices().then(setVoices)
   useEffect(() => { refresh() }, [])
@@ -84,7 +86,7 @@ export default function FamilyVoice({ onBack }) {
             <VoiceChip label={t('fvDefault', 'Default')} on={!active} onClick={() => choose(null)} />
             {voices.map((v) => (
               <VoiceChip key={v.id} label={v.name} sub={`${v.count}`} on={active === v.id} onClick={() => choose(v.id)}
-                onDelete={async () => { await deleteVoice(v.id); if (active === v.id) setActive(null); refresh() }} />
+                onDelete={() => requestShare(async () => { await deleteVoice(v.id); if (active === v.id) setActive(null); refresh() }, t('fvDeleteGate', 'Deleting a voice is for a grown-up.'))} />
             ))}
           </div>
           {voices.length === 0 && (
@@ -95,7 +97,7 @@ export default function FamilyVoice({ onBack }) {
         </section>
 
         {/* Import */}
-        <button type="button" onClick={() => fileRef.current?.click()} className={`chunk flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-base font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 4px 0 var(--sky-deep)', '--chunk-depth': '4px', outlineColor: 'var(--accent)' }}>
+        <button type="button" onClick={() => requestShare(() => fileRef.current?.click(), t('fvImportGate', 'Importing a voice is for a grown-up.'))} className={`chunk flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-base font-extrabold text-white ${FOCUS}`} style={{ background: 'var(--sky)', boxShadow: '0 4px 0 var(--sky-deep)', '--chunk-depth': '4px', outlineColor: 'var(--accent)' }}>
           <Upload className="h-5 w-5" aria-hidden="true" /> {t('fvImport', 'Import a voice')}
         </button>
         <input ref={fileRef} type="file" accept=".fidelvoice,application/json" className="hidden" onChange={onImport} />
@@ -127,6 +129,7 @@ export default function FamilyVoice({ onBack }) {
           {toast}
         </motion.div>
       )}
+      {gate}
     </div>
   )
 }

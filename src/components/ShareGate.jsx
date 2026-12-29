@@ -9,7 +9,10 @@
    Usage:
      const { requestShare, gate } = useShareGate()
      <button onClick={() => requestShare(doShare)}>Share</button>
+     <button onClick={() => requestShare(doImport, importIntro)}>Import</button>
      {gate}   // render once in the component tree
+   Pass a second argument when the action is not a share, so the gate
+   sentence matches what the grown-up is about to do.
    ========================================================================== */
 import { useCallback, useState } from 'react'
 import ParentalGate from './ParentalGate'
@@ -17,7 +20,7 @@ import { t } from '../platform/i18n'
 
 export function useShareGate() {
   const [pending, setPending] = useState(null) // the share fn awaiting the gate
-  const requestShare = useCallback((fn) => setPending(() => fn), [])
+  const requestShare = useCallback((fn, intro) => setPending({ fn, intro }), [])
   const close = useCallback(() => setPending(null), [])
 
   const gate = pending ? (
@@ -34,9 +37,9 @@ export function useShareGate() {
         onClick={(e) => e.stopPropagation()}
       >
         <ParentalGate
-          intro={t('shareGateIntro', 'Sharing is for a grown-up — you choose where it goes.')}
+          intro={pending.intro || t('shareGateIntro', 'Sharing is for a grown-up — you choose where it goes.')}
           onOpen={() => {
-            const fn = pending
+            const fn = pending.fn
             setPending(null)
             fn?.()
           }}

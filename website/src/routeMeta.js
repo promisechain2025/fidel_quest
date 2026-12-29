@@ -22,11 +22,11 @@ export const SITE = 'https://easygeez.com'
 export const ROUTE_META = Object.freeze({
   '/': {
     title: 'eGeez - the fidel app for families',
-    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99.',
+    description: 'A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. Free to download.',
   },
   '/pricing': {
     title: 'Pricing - eGeez',
-    description: 'One-time $12.99 with 1 kid profile. More children: $4.99 for a 2nd child, $2.49 for each child after, up to 6. No ads, no subscriptions.',
+    description: 'Free to download, first unit included. Full course $12.99, Prayer Books $9.99, extra child profiles optional. No ads, no subscriptions.',
   },
   '/teachers': {
     title: 'Teach Ge\u2019ez, Tigrinya or Amharic online - eGeez for teachers',
@@ -41,6 +41,10 @@ export const ROUTE_META = Object.freeze({
     description: 'eGeez is built by a church teacher who has taught many deacons, so every child in the diaspora can read the fidel, the prayers and their language.',
   },
   '/help': {
+    title: 'Help and contact - eGeez',
+    description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
+  },
+  '/support': {
     title: 'Help and contact - eGeez',
     description: 'Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email.',
   },
@@ -64,11 +68,11 @@ export const ROUTE_META = Object.freeze({
   },
   '/privacy': {
     title: 'Privacy - eGeez',
-    description: 'What the offline app stores on the device, what the website and accounts collect, and what never leaves your phone. No ads and no chat.',
+    description: 'The eGeez kids app keeps names, progress and settings on the device. No ads, no accounts, and a grown-up can delete the data.',
   },
   '/terms': {
     title: 'Terms of Service - eGeez',
-    description: 'The terms for using the eGeez app, website and teacher tools, including store purchases, refunds and the teacher directory.',
+    description: 'The terms for using the eGeez kids app and website, including free download, optional store purchases, and refunds.',
   },
 })
 

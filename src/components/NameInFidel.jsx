@@ -8,6 +8,7 @@ import { t } from '../platform/i18n'
 import { FIDEL_FAMILIES, ORDERS, INDEXES } from '../platform/ethiopic'
 import { playForm, afterVoice } from '../platform/audioEngine'
 import { shareName } from './ShareCard'
+import { useShareGate } from './ShareGate'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
 const formOf = (key) => INDEXES.byAudioKey.get(key)
@@ -18,6 +19,7 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
   const [order, setOrder] = useState(1) // the selected vowel order (1-7)
   const [letters, setLetters] = useState([]) // built-up array of form objects
   const [busy, setBusy] = useState(false)
+  const { requestShare, gate } = useShareGate()
 
   // The hear-the-name playback chain, cancellable so it stops on Clear /
   // Back / a re-tap instead of playing over whatever screen comes next.
@@ -128,9 +130,10 @@ export default function NameInFidel({ onBack, soundOn = true, worn = [] }) {
       </div>
 
       {/* Share */}
-      <button type="button" onClick={share} disabled={busy || !letters.length} className={`chunk mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-2.5 font-black text-white disabled:opacity-50 ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 4px 0 var(--go-deep)', '--chunk-depth': '4px', outlineColor: 'var(--sky)' }}>
+      <button type="button" onClick={() => requestShare(share)} disabled={busy || !letters.length} className={`chunk mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-2.5 font-black text-white disabled:opacity-50 ${FOCUS}`} style={{ background: 'var(--go)', boxShadow: '0 4px 0 var(--go-deep)', '--chunk-depth': '4px', outlineColor: 'var(--sky)' }}>
         <Share2 className="h-5 w-5" aria-hidden="true" /> {t('nameShare', 'Share my name')}
       </button>
+      {gate}
       <p className="mt-2 text-center text-[11px] font-semibold leading-tight" style={{ color: 'var(--muted)' }}>
         {t('namePrivacy', 'The card is made on this device. Nothing is shared unless you tap Share.')}
       </p>

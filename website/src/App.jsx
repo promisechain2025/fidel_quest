@@ -56,6 +56,7 @@ export default function App() {
       <Route path="/teachers/guide" element={<TeacherGuide />} />
       <Route path="/about" element={<About />} />
       <Route path="/help" element={<Help />} />
+      <Route path="/support" element={<Help />} />
       <Route path="/classes" element={<ClassDashboard />} />
       <Route path="/verify" element={<Verify />} />
       <Route path="/parent" element={<Parent fallback={<NotFound />} />} />

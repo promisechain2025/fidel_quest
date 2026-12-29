@@ -16,6 +16,7 @@ import { startRecorder, normalizeClip, recordSupported } from '../platform/voice
 import { shareVoicePostcard, appShareUrl } from './ShareCard'
 import ParentalGate from './ParentalGate'
 import { loadFromStorage } from '../utils/loadFromStorage'
+import { micApproved, rememberMic } from '../platform/micApproval'
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
 const MAX_SECONDS = 20
@@ -23,9 +24,6 @@ const RECORD_ENABLED = import.meta.env?.VITE_FAMILY_VOICE_RECORD !== 'false'
 /* The first Record tap would raise the system microphone prompt in front of
    the child, so a grown-up approves the mic once (behind the parental gate)
    and that approval is remembered on this device. */
-const MIC_OK_KEY = 'fq.postcard.micOk'
-const micApproved = () => { try { return localStorage.getItem(MIC_OK_KEY) === '1' } catch { return false } }
-const rememberMic = () => { try { localStorage.setItem(MIC_OK_KEY, '1') } catch { /* session-only */ } }
 
 /* What the RECIPIENT reads is written in the family's heritage language -
    the learning pack (Amharic or Tigrinya) - regardless of the child's UI

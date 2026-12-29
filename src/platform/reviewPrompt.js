@@ -9,21 +9,12 @@
      - at most once per browser/app session
      - at most once every REVIEW_COOLDOWN_MS (about four months)
      - at most REVIEW_MAX_ASKS times ever on this install
-     - never in the first REVIEW_MIN_SESSION_MS of a session (no ask at
-       app launch), and callers only ask BETWEEN activities: on the way
-       back to the path, never mid-game
-     - automatic asks at these happy moments:
-         'complete' a Journey node (letter family / quiz / arcade) finished
-                    with stars, or a Lesson Level replay passed with 2+
-                    stars - once REVIEW_MIN_COMPLETIONS have happened
-         'words'    a First Words / Twin Drill round finished with 80%+
-                    first-try accuracy, on Continue - same minimum
-         'chapter'  a whole chapter finished, asked when the chapter party
-                    is closed (not over it) - a big win, no minimum
-     - opening the website-unlock code in Grown-Ups (already behind the
-       parental gate) is its own happy moment
-     - the Grown-Ups "Rate eGeez" button is an explicit grown-up ask and
-       still obeys the same caps
+     - the Grown-ups Rate button may ask even in the first minute of a
+       session; nothing on the child's path asks
+     - the child's path never asks: finishing a lesson, a chapter or a
+       words round only records a completion count
+     - the Grown-Ups "Rate eGeez" button is the only ask, and it still
+       obeys the same caps
 
    Only the system review card is ever used: no custom "rate us 5 stars"
    screen, no reward for reviewing, and nothing is locked behind a rating.
@@ -42,7 +33,6 @@ export const REVIEW_MIN_SESSION_MS = 60 * 1000
 /** Reasons that count as a finished activity (they bump `completions`). */
 export const COMPLETION_REASONS = Object.freeze(['complete', 'words'])
 const SESSION_FLAG = 'fq.review.session'
-const BOOT_AT = Date.now()
 
 function load() {
   try {
@@ -68,10 +58,8 @@ export function noteCompletion(now = Date.now()) {
   return s
 }
 
-function eligible(reason, state) {
-  if (COMPLETION_REASONS.includes(reason)) return (Number(state.completions) || 0) >= REVIEW_MIN_COMPLETIONS
-  if (reason === 'chapter' || reason === 'unlock-code' || reason === 'grownups') return true
-  return false
+function eligible(reason) {
+  return reason === 'grownups'
 }
 
 async function requestNativeReview() {
@@ -89,9 +77,9 @@ export async function maybeRequestReview(reason, deps = {}) {
   if (COMPLETION_REASONS.includes(reason)) noteCompletion(now)
   const native = deps.native ?? isNativePlatform()
   if (!native) return 'skip'
-  // No ask right at launch. The explicit grown-up button is exempt.
-  const sessionAge = deps.sessionAgeMs ?? (Date.now() - BOOT_AT)
-  if (reason !== 'grownups' && sessionAge < REVIEW_MIN_SESSION_MS) return 'launch'
+  // Only the Grown-ups Rate button may ask. Completions are still counted.
+  if (reason !== 'grownups') return 'skip'
+  // The explicit grown-up button may ask even in the first minute.
   const sess = deps.session ?? (typeof sessionStorage !== 'undefined' ? sessionStorage : null)
   try {
     if (sess?.getItem(SESSION_FLAG) === '1') return 'session'
@@ -99,7 +87,7 @@ export async function maybeRequestReview(reason, deps = {}) {
   const state = load()
   if ((Number(state.askCount) || 0) >= REVIEW_MAX_ASKS) return 'limit'
   if (state.lastAskedAt && now - state.lastAskedAt < REVIEW_COOLDOWN_MS) return 'cooldown'
-  if (!eligible(reason, state)) return 'early'
+  if (!eligible(reason)) return 'early'
   const request = deps.request ?? requestNativeReview
   try {
     const ok = await request()

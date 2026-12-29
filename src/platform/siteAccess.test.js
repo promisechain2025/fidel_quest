@@ -30,7 +30,7 @@ describe('marketing site stays on the app', () => {
   })
 
   it('does not prerender or list a closed page, and leaves the app public', () => {
-    expect(Object.keys(ROUTE_META).sort()).toEqual(['/', '/about', '/classes', '/help', '/pricing', '/privacy', '/progress', '/teachers', '/teachers/guide', '/terms', '/verify'])
+    expect(Object.keys(ROUTE_META).sort()).toEqual(['/', '/about', '/classes', '/help', '/pricing', '/privacy', '/progress', '/support', '/teachers', '/teachers/guide', '/terms', '/verify'])
     for (const p of ['/classes', '/verify', '/progress']) expect(ROUTE_META[p].noindex, p).toBe(true)
     const sitemap = read('website/public/sitemap.xml')
     for (const p of CLOSED_PREFIXES) expect(sitemap).not.toContain(`https://easygeez.com${p}<`)

@@ -98,6 +98,12 @@ describe('teacher side', () => {
     expect(screen.getByTestId('join-code').textContent).toBe('K7Q2MP')
     expect(screen.getByTestId('class-table').textContent).toContain('Selam')
   })
+  it('hides the live class card when this build has no API', () => {
+    const { container } = render(<ClassPracticeCard />)
+    expect(container.innerHTML).toBe('')
+    expect(screen.queryByText(/not connected/i)).toBeNull()
+    expect(screen.queryByText(/Class practice/i)).toBeNull()
+  })
   it('report viewer verifies an untouched link', async () => {
     const token = await signReport(reportPayload({ name: 'Selam', goal: 60, days: { [TODAY]: row(TODAY, 61) }, today: TODAY }))
     render(<ReportViewer token={token} onBack={() => {}} />)

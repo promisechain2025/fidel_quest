@@ -40,13 +40,14 @@ persists a choice in `egz.site.theme` (set before paint in `index.html`).
 
 ## Pricing (/pricing)
 
-eGeez is PAID UPFRONT: a one-time $12.99 in the App Store and Google Play,
-with every path, the Bible books and 1 kid profile, no ads and no
-subscriptions. The only in-app purchases are extra kids profiles, one per
-child, bought in order up to 6: $4.99 for a 2nd child, $2.49 for each child
-after (`SECOND_PROFILE_PRICE` / `EXTRA_PROFILE_PRICE`). `/pricing` only
-explains that and links to the two store listings (`APP_STORE_URL` /
-`PLAY_STORE_URL` in `src/config.js`, overridable with `VITE_APP_STORE_URL` /
+eGeez is free to download, with the first unit included. The full course
+($12.99), Prayer Books ($9.99), the bundle ($19.99) and extra kids profiles
+are optional one-time in-app purchases. Extra profiles, bought in order up
+to 6: $4.99 for a 2nd child, $2.49 for each child after
+(`SECOND_PROFILE_PRICE` / `EXTRA_PROFILE_PRICE`). No ads and no
+subscriptions. `/pricing` only explains that and links to the two store
+listings (`APP_STORE_URL` / `PLAY_STORE_URL` in `src/config.js`, overridable
+with `VITE_APP_STORE_URL` /
 `VITE_PLAY_STORE_URL`). The site sells nothing itself: there is no web
 checkout and no unlock code; 1.2 Family Pack owners keep all 6 profiles in
 the app. Legacy `/pricing/success`,

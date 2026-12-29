@@ -10,22 +10,27 @@ accounts). This guide is the end-to-end runbook.
 
 ## Before you submit — quick checklist
 
-- [ ] **Pricing — PAID UPFRONT, $12.99 + per-child profile slots (1.3.1+).**
-      Set the app's price to **$12.99** in App Store Connect (Pricing and
-      Availability) and Play Console (Monetize > App pricing). That buys every
-      path and Bible book and **1 kid profile**; there is no trial, no unlock
-      code and no subscription. The **only** in-app purchases are extra kids
-      profiles, non-consumable, bought in order behind the parental gate:
-      `profile_slot_2` **$4.99**, `profile_slot_3`..`profile_slot_6` **$2.49**
-      each (up to 6 children). Create all five products in both consoles and
-      **attach them to the 1.3.1 submission**; keep the 1.2 `family_pack`
-      removed from sale / inactive (its owners restore all 6). Full steps:
-      `docs/store-purchases-iap.md`. Leave `VITE_STORE_IAP`, `VITE_MONETIZE`
-      and any RevenueCat key **unset** (Xcode Cloud's `ci_post_clone.sh`
-      fails the build if either `VITE_*` flag is set, if `full_app` is in the
-      bundle, or if `profile_slot_` is missing).
+- [ ] **Pricing — free to download, first unit included.**
+      Set the app's price to **Free** in App Store Connect (Pricing and
+      Availability) and Play Console (Monetize > App pricing). The first unit
+      is included. Optional one-time in-app purchases, behind the parental
+      gate: full course `core_unlock` **$12.99**, Prayer Books `prayer_book`
+      **$9.99**, bundle `bundle_core_prayer` **$19.99**, plus extra kids
+      profiles, non-consumable, bought in order: `profile_slot_2` **$4.99**,
+      `profile_slot_3`..`profile_slot_6` **$2.49** each (up to 6 children).
+      Create those products in both consoles and attach them to the
+      submission; keep the 1.2 `family_pack` removed from sale / inactive
+      (its owners restore all 6). There is no trial, no unlock code and no
+      subscription. Full steps: `docs/store-purchases-iap.md`. Leave
+      `VITE_STORE_IAP`, `VITE_MONETIZE` and any RevenueCat key **unset**
+      (Xcode Cloud's `ci_post_clone.sh` fails the build if either `VITE_*`
+      flag is set, if `full_app` is in the bundle, or if `profile_slot_` is
+      missing). Store builds also fail if `VITE_API_URL`,
+      `VITE_ANALYTICS_URL`, `VITE_SOCIAL_URL`, `VITE_SHOP_URL`,
+      `VITE_REPCODE_API` or `VITE_QA_UNLOCK` is set.
 - [ ] Build the store release with **no optional server env vars** set
-      (`VITE_ANALYTICS_URL`, `VITE_SOCIAL_URL`, `VITE_SHOP_URL`) so the app
+      (`VITE_API_URL`, `VITE_ANALYTICS_URL`, `VITE_SOCIAL_URL`,
+      `VITE_SHOP_URL`, `VITE_REPCODE_API`, `VITE_QA_UNLOCK`) so the app
       provably collects nothing — see §5.
 - [ ] Keep **`VITE_APPLE_APP_ID`** (the numeric id from App Store Connect,
       committed in `.env`) set so iOS share cards link to the store page.
@@ -274,7 +279,7 @@ Host something like this at a public URL and link it in both stores:
 > the device, and leave it only inside a file that adult explicitly chooses
 > to share. Optional features that would send data (anonymous usage counts,
 > Family & Friends leaderboards) are turned off in the published app.
-> Contact: promisechain.net@gmail.com.
+> Contact: easygeezapp@gmail.com.
 
 Adjust if you later enable analytics or Family & Friends in a build.
 

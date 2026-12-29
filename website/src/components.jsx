@@ -434,7 +434,7 @@ export function Footer() {
               <BrandMark size={26} /> eGeez
             </div>
             <p className="mt-1.5 max-w-md text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {t('footerLine', 'The fidel app for families. One-time purchase on the App Store and Google Play. Works offline.')}
+              {t('footerLine', 'The fidel app for families. Free to download on the App Store and Google Play. Works offline.')}
             </p>
           </div>
         </div>

@@ -67,6 +67,6 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>eGeez uses the microphone only when a grown-up chooses to record letters or a short voice message for the child (Family Voice and Voice Postcards). Recordings stay on this device and are never uploaded.</string>
+	<string>eGeez uses the microphone for Family Voice and Voice Postcards after a grown-up allows it. Recordings stay on this device unless a grown-up shares them.</string>
 </dict>
 </plist>

@@ -70,10 +70,10 @@ caught the Mongoose `rawResult` bug. **`TEST_MONGO_URI` must be throwaway.**
 `/privacy` and `/terms` are written to match what the code actually does, but
 contain bracketed placeholders that MUST be filled before launch:
 
-- `[operator legal entity]` and address
-- `[governing jurisdiction]`
-- `[hosting region / provider]`
-- `[refund policy / window]`
+- Operator: Yosief Weldegebriel (no mailing address is published)
+- Governing law: California
+- Hosting: Amazon Web Services in the United States
+- Refunds: requested through the App Store or Google Play
 
 Because the service touches children's data, have both reviewed by counsel.
 Both app stores also **require a public privacy-policy URL** for submission -
@@ -123,8 +123,10 @@ If every step works with real infrastructure, you are ready to onboard.
 - Privacy-policy URL: `{SITE_URL}/privacy`.
 - Enroll in the reduced-commission programs (Apple Small Business, Google Play
   reduced service fee) - 15% instead of 30% under ~$1M/yr.
-- eGeez is **paid upfront**: set the price to $12.99 in both consoles. The
-  only in-app products are extra kids profiles: `profile_slot_2` $4.99,
-  `profile_slot_3`..`profile_slot_6` $2.49 each (`docs/store-purchases-iap.md`).
+- eGeez is **free to download**, with the first unit included. Optional
+  one-time in-app products: `core_unlock` $12.99, `prayer_book` $9.99,
+  `bundle_core_prayer` $19.99, and extra kids profiles `profile_slot_2`
+  $4.99, `profile_slot_3`..`profile_slot_6` $2.49 each
+  (`docs/store-purchases-iap.md`).
   The website and API sell nothing (the old Stripe / EGZ / FAM code path was
   removed in 1.3.0).

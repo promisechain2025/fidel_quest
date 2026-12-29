@@ -4,7 +4,7 @@
    that leaves the app. On the paid native app, GrownUpWebTrialCard shows
    the install's stable code (and the in-app review button) — it is only
    mounted inside Grown-Ups, which is already behind that gate. */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { t } from '../platform/i18n'
 import { APP_PRICE, APP_STORE_URL, PLAY_STORE_URL } from '../platform/storeLinks'
@@ -69,7 +69,7 @@ function CodeForm({ onUnlocked, onDone }) {
   return (
     <form onSubmit={submit} className="mt-4">
       <label className="block text-sm font-black" htmlFor="wt-code">
-        {t('wtCodeLabel', 'Already bought the app? Enter the unlock code from Grown-Ups on the phone.')}
+        {t('wtCodeLabel', 'Already unlocked the phone app? Enter the unlock code from Grown-Ups on the phone.')}
         <span className="mt-1 block text-xs font-semibold" style={{ color: 'var(--muted)' }}>{t('wtClassCodeHint', 'A class code from your teacher (EGC-...) works here too.')}</span>
       </label>
       <div className="mt-2 flex gap-2">
@@ -131,7 +131,7 @@ export default function WebTrialPaywall({ onClose, onUnlocked }) {
         {pastGate && !done && (
           <div className="mt-2">
             <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>
-              {t('wtParentBody', 'The phone app is a one-time {price} purchase. Buying it on the App Store or Google Play unlocks this website forever on this device.', { price: APP_PRICE })}
+              {t('wtParentBody', 'The phone app is free to download. The full course is a one-time {price} purchase on the App Store or Google Play, and buying it also unlocks this website on this device.', { price: APP_PRICE })}
             </p>
             <div className="mt-3 grid gap-2">
               <StoreLink href={APP_STORE_URL}>{t('wtAppStore', 'App Store')}</StoreLink>
@@ -183,12 +183,6 @@ export function GrownUpWebTrialCard({ onUnlocked }) {
   const [unlocked, setUnlocked] = useState(() => !!loadWebTrial().unlocked)
   const [rateMsg, setRateMsg] = useState('')
 
-  useEffect(() => {
-    if (!native) return undefined
-    maybeRequestReview('unlock-code')
-    return undefined
-  }, [native])
-
   if (!showNative && !showWeb) return null
 
   const copy = async () => {
@@ -212,7 +206,7 @@ export function GrownUpWebTrialCard({ onUnlocked }) {
             {t('gpWebCodeTitle', 'Website unlock code')}
           </h2>
           <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
-            {t('gpWebCodeBody', 'Type this code into eGeez at easygeez.com/app. It unlocks that browser forever. The phone app you bought stays fully open either way.')}
+            {t('gpWebCodeBody', 'Type this code into eGeez at easygeez.com/app. It unlocks that browser forever. The phone app on this device keeps whatever a grown-up already unlocked.')}
           </p>
           <p className="mono mt-3 text-center text-2xl font-black tracking-[0.2em]" data-testid="unlock-code" style={{ color: 'var(--ink)' }}>{code}</p>
           <button type="button" onClick={copy} className={`chunk mt-3 min-h-11 w-full rounded-2xl px-4 py-2 text-sm font-extrabold ${FOCUS}`} style={{ background: 'var(--paper-2)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', color: 'var(--ink)', outlineColor: 'var(--sky)' }}>
@@ -244,7 +238,7 @@ export function GrownUpWebTrialCard({ onUnlocked }) {
           ) : (
             <>
               <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('wtWebRedeemBody', 'If you already bought the phone app, enter the code from Grown-Ups there. This website stays unlocked on this device.')}
+                {t('wtWebRedeemBody', 'If a grown-up already unlocked the phone app, enter the code from Grown-Ups there. This website stays unlocked on this device.')}
               </p>
               <CodeForm
                 onUnlocked={onUnlocked}

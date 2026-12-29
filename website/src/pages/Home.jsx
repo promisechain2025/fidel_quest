@@ -7,7 +7,7 @@ import AppGallery from '../components/AppGallery.jsx'
 import { nameToFidel } from '../fidel.js'
 import { t } from '../i18n.js'
 import Seo from '../Seo.jsx'
-import { APP_PRICE, APP_URL, WEB_TRIAL_SESSIONS } from '../config.js'
+import { APP_URL, NEW_PRICES, WEB_TRIAL_SESSIONS } from '../config.js'
 
 const HERO_TILES = ['ሀ', 'ለ', 'መ', 'ሠ', 'ረ', 'ሰ', 'በ', 'ተ']
 
@@ -55,7 +55,7 @@ export default function Home() {
   const parents = useAccounts().some((x) => x.to === '/parent' && !x.mine)
   return (
     <>
-      <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. One-time $12.99." path="/" />
+      <Seo title="eGeez - the fidel app for families" description="A joyful app that teaches children the fidel: all 231 letters, offline, with no ads and no subscriptions. Free to download." path="/" />
       {/* hero: message left, the real app right */}
       <div className="mx-auto grid max-w-5xl items-center gap-10 px-5 pb-4 pt-8 sm:px-6 md:grid-cols-[1.15fr_0.85fr] md:pt-8 lg:gap-14">
         <div className="text-center md:text-left">
@@ -72,10 +72,10 @@ export default function Home() {
             </p>
             <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center md:justify-start">
               <CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton>
-              <Link to="/pricing" className="inline-flex min-h-[44px] items-center px-2 font-bold underline underline-offset-4 max-sm:hidden">{t('buyCta3', `See what ${APP_PRICE} includes`)}</Link>
+              <Link to="/pricing" className="inline-flex min-h-[44px] items-center px-2 font-bold underline underline-offset-4 max-sm:hidden">{t('buyCta3', 'See what is free and what is optional')}</Link>
             </div>
             <StoreButtons className="mt-5" />
-            <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('heroNote4', `${WEB_TRIAL_SESSIONS} free sessions in your browser, no account. Then ${APP_PRICE} once. Ages 3-9.`)}</p>
+            <p className="mt-3 note" style={{ color: 'var(--muted)' }}>{t('heroNote4', `${WEB_TRIAL_SESSIONS} free sessions in your browser, no account. The store app is free to download. Ages 3-9.`)}</p>
           </Reveal>
         </div>
         <Reveal delay={0.15} className="relative mx-auto w-full max-w-[290px] md:max-w-[320px]">
@@ -96,7 +96,7 @@ export default function Home() {
               ['231', t('tb1', 'letters taught, all voiced')],
               [t('tb2n', 'Offline'), t('tb2b', 'once it is downloaded')],
               [t('tb3n', 'No ads'), t('tb3c', 'and no chat')],
-              [APP_PRICE, t('tb4b', 'once, no subscription')],
+              [t('tb4n', 'Free'), t('tb4b', 'to download, no subscription')],
             ].map(([big, small], i) => (
               <div key={i} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
                 <div className="text-2xl font-black sm:text-3xl" style={{ color: 'var(--accent-text)' }}>{big}</div>
@@ -199,8 +199,8 @@ export default function Home() {
       {/* The objections that actually stop a parent. Every answer here is
           checkable against the app: the pace numbers come from the plan
           settings (1/2/4 letter families a week), the price from
-          the store listings (paid upfront; extra kids profiles are the only
-          in-app purchases). */}
+          the store listings (free download; the full course, Prayer Books
+          and extra child profiles are optional one-time purchases). */}
       <Section eyebrow={t('faqE', 'Before you start')} title={t('faqT', 'The questions parents actually ask')} mark="ጥ">
         <div>
           <Faq items={[
@@ -209,13 +209,13 @@ export default function Home() {
             [t('hqQ2', 'How long does it take to learn all of it?'),
              t('hqA2', 'You choose the pace in the app: one letter family a week is a gentle school year, two a week gets through all 33 Amharic families in about four months, and four a week in about two. Ten minutes a day is the whole ask - the daily warm-up reviews exactly what is starting to fade, so nothing needs cramming.')],
             [t('hqQ3', 'What does it cost?'),
-             t('hqA3b', 'eGeez is a one-time $12.99 purchase on the App Store and Google Play: every learning path, the Bible books and 1 kid profile. If more children share the device, a grown-up can add a 2nd child for $4.99 and each child after for $2.49, up to 6 - one-time in-app purchases behind a parental gate. There are no ads and no subscriptions, and nothing inside the app ever asks your child to buy anything.')],
+             t('hqA3b', `eGeez is free to download on the App Store and Google Play, with the first unit included. The full course is ${NEW_PRICES.core}, Prayer Books are ${NEW_PRICES.prayer}, or both for ${NEW_PRICES.bundle}. If more children share the device, a grown-up can add a 2nd child for $4.99 and each child after for $2.49, up to 6. These are optional one-time in-app purchases behind a parental gate. There are no ads and no subscriptions, and nothing inside the app ever asks your child to buy anything.`)],
             [t('hqQ6', 'How does the free trial work?'),
              t('hqA6', `Tap Try it free. Your child gets ${WEB_TRIAL_SESSIONS} full sessions of the real journey in any browser - no account, no card. After that, a grown-up can get the app on a phone. If your teacher gave your class a code, a grown-up can type it there to open the full web app.`)],
             [t('hqQ4', 'Does my child need to speak Amharic or Tigrinya already?'),
              t('hqA4', 'No. It starts at the sound of a single letter and builds up - first letters, then first words with pictures, then short stories read along with the voice. Children who speak only English at home start at exactly the same place as children who hear Amharic every day.')],
             [t('hqQ5', 'Is it safe to hand my child the phone with this open?'),
-             t('hqA5b', 'There are no ads, no chat, and no account to create. Progress lives in the phone itself. It is shared only if a grown-up joins a teacher’s class or connects the app to a parent account: then the teacher sees the nickname you type, practice counts and homework results. Everything that leaves the app (sharing, links, settings) sits behind a hold-and-answer gate a young child cannot pass. And it works fully offline, so it is the same app on a plane as it is at home.')],
+             t('hqA5b', 'There are no ads, no chat, and no account to create. Progress lives in the phone itself. Sharing, links and settings sit behind a hold-and-answer gate a young child cannot pass. And it works fully offline, so it is the same app on a plane as it is at home.')],
           ]} />
         </div>
       </Section>
@@ -230,7 +230,7 @@ export default function Home() {
             </div>
             <h2 className="display-2">{t('readyT', 'The whole journey is in the app')}</h2>
             <p className="mx-auto mt-2 max-w-xl" style={{ color: 'var(--muted)' }}>
-              {t('readyB2', 'One-time $12.99. Works offline, with no ads.')}
+              {t('readyB2', 'Free to download. Works offline, with no ads.')}
             </p>
             <div className="mt-6 flex justify-center"><CtaButton href={APP_URL} tone="green">{t('tryFree', 'Try it free')}</CtaButton></div>
             <StoreButtons className="mt-4" center />

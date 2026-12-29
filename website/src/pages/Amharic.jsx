@@ -8,7 +8,7 @@ import Seo from '../Seo.jsx'
 export default function Amharic() {
   return (
     <>
-      <Seo title="The Amharic journey - eGeez" description="All 231 fidel taught through play: words, stories, tracing, games, and a daily practice loop. One-time $12.99 on the App Store and Google Play: every path and Bible book included." path="/amharic" />
+      <Seo title="The Amharic journey - eGeez" description="All 231 fidel taught through play: words, stories, tracing, games, and a daily practice loop. Free to download on the App Store and Google Play." path="/amharic" />
       <div className="mx-auto max-w-5xl px-6 pt-14 text-center">
         <div className="mb-5 flex justify-center gap-2" aria-hidden="true">
           {['አ', 'ማ', 'ር', 'ኛ'].map((ch, i) => <LetterTile key={i} ch={ch} size={48} />)}
@@ -50,12 +50,12 @@ export default function Amharic() {
         <AppGallery pack="am" />
       </Section>
 
-      <Section mark="ነ" eyebrow={t('amForEyebrow', 'For families')} title={t('amForTitle', 'Pay once, own it forever')}>
+      <Section mark="ነ" eyebrow={t('amForEyebrow', 'For families')} title={t('amForTitle', 'Free to download, optional extras')}>
         <div className="grid gap-5 md:grid-cols-2">
           <Card wash>
-            <h3 className="font-black">{t('amOwn', 'The app - $12.99 once')}</h3>
+            <h3 className="font-black">{t('amOwn', 'The app - free to download')}</h3>
             <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {t('amOwnB2', 'One purchase on the App Store or Google Play owns the entire journey - every letter, game, story and Bible book, with 1 kid profile. No ads, no subscriptions, no child data, and it works offline with no account.')}
+              {t('amOwnB2', 'Download free on the App Store or Google Play. The first unit is included. The full course, Prayer Books and extra child profiles are optional one-time purchases. No ads, no subscriptions, and it works offline with no account.')}
             </p>
           </Card>
           <Card>

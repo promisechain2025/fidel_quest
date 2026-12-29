@@ -9,7 +9,7 @@ import { CopyBtn, ErrorNote, OkNote } from '../ui.jsx'
 import { submitForm } from '../api.js'
 import Seo from '../Seo.jsx'
 import { t } from '../i18n.js'
-import { API_URL, APP_PRICE, APP_URL, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, SECOND_PROFILE_PRICE, WEB_TRIAL_SESSIONS } from '../config.js'
+import { API_URL, APP_URL, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, NEW_PRICES, SECOND_PROFILE_PRICE, WEB_TRIAL_SESSIONS } from '../config.js'
 
 /* Writes to the same inbox as the email address. Only on a build with the API;
    without it the page offers the address itself. */
@@ -48,15 +48,15 @@ export default function Help() {
 
       <Section title={t('hpFam', 'For families')} mark="ቤ">
         <Faq items={[
-          ['How do I get the app, and what does it cost?', <>One-time {APP_PRICE} on the App Store or Google Play, with 1 kid profile. A 2nd child is {SECOND_PROFILE_PRICE} and each child after is {EXTRA_PROFILE_PRICE}, up to 6. No subscriptions, no ads. <A to="/pricing">See pricing and the store links</A>.</>],
+          ['How do I get the app, and what does it cost?', <>Free to download on the App Store or Google Play, with the first unit included. The full course is {NEW_PRICES.core}, Prayer Books are {NEW_PRICES.prayer}, or both for {NEW_PRICES.bundle}. A 2nd child is {SECOND_PROFILE_PRICE} and each child after is {EXTRA_PROFILE_PRICE}, up to 6. All optional, one-time, no subscriptions, no ads. <A to="/pricing">See pricing and the store links</A>.</>],
           ['Can we try it first?', <>Yes. Your child gets {WEB_TRIAL_SESSIONS} full sessions free in any browser, with no account and no card. <a href={APP_URL} className="tap-inline font-bold underline">Try it free</a>.</>],
-          ['I have a new phone. Do I pay again?', 'Not on the same store account. Download the app again from the App Store or Google Play, then use Restore purchases for any extra kids profiles. An iPhone and an Android phone are bought separately.'],
+          ['I have a new phone. Do I pay again?', 'Not on the same store account. Download the free app again from the App Store or Google Play, then use Restore purchases for the full course, Prayer Books and extra child profiles. An iPhone and an Android phone keep separate store purchases.'],
           ['How do I get a refund?', 'Purchases are made through Apple or Google, so ask for the refund from your App Store or Google Play account.'],
           ...(parents ? [
             ['How do I join my child’s class?', <>There are two ways. If the teacher sent an invite link, open it on your child’s device, type a nickname and tap Join; no account is needed. If you have a class code, <A to="/parent?new=1">create a parent account</A> or sign in on the <A to="/parent">parent page</A>, open your child, and type it under “Join a class”. With the code, the teacher approves your child first, and then you see class times and progress in your account.</>],
             ['How do I connect my child’s app to the class?', <>Open your child on the <A to="/parent">parent page</A> and tap “Make a code”. Then in the app go to Backpack, Parents, Practice report, and type that code.</>],
           ] : []),
-          ['What do you know about my child?', <>Learning progress lives on your own device. There are no ads and no chat. If you choose to join a class, the teacher sees the nickname you type and learning results. <A to="/privacy">Read the privacy page</A>.</>],
+          ['What do you know about my child?', <>Learning progress lives on your own device. There are no ads and no chat. The kids app does not send personal information to us. <A to="/privacy">Read the privacy page</A>.</>],
         ]} />
       </Section>
 
