@@ -30,6 +30,23 @@ describe('store privacy and legal pages', () => {
     expect(read('website/src/App.jsx')).toMatch(/path="\/support"/)
   })
 
+  it('privacy pages say the Telegram group is on Telegram and the app sends nothing there', () => {
+    const privacy = read('website/src/pages/Privacy.jsx')
+    const html = read('public/privacy.html')
+    for (const src of [privacy, html]) {
+      expect(src).toMatch(/Telegram group/)
+      expect(src).toMatch(/run on Telegram|run\s+on Telegram/)
+      expect(src).toMatch(/Telegram(?:&apos;|')s privacy policy/)
+      expect(src).toMatch(/sends nothing to Telegram/)
+      expect(src).toMatch(/personal details/)
+    }
+    expect(read('website/src/pages/Help.jsx')).toMatch(/TELEGRAM_GROUP_URL/)
+    expect(read('website/src/pages/Help.jsx')).toMatch(/rel="noopener noreferrer"/)
+    expect(read('website/src/config.js')).toMatch(/https:\/\/t\.me\/\+PH0_K5YcIbYyNDQx/)
+    expect(read('src/platform/support.js')).toMatch(/https:\/\/t\.me\/\+PH0_K5YcIbYyNDQx/)
+    expect(read('docs/store-listing.md')).toMatch(/t\.me\/\+PH0_K5YcIbYyNDQx/)
+  })
+
   it('the iOS privacy manifest declares no tracking and is in the Xcode target', () => {
     const manifest = read('ios/App/App/PrivacyInfo.xcprivacy')
     expect(manifest).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/)

@@ -109,6 +109,9 @@ login exists. Notes for review:
    child-facing screen shows no price; the buy card and "Restore
    purchases" are only shown after the parental gate. No subscriptions,
    no ads.
+5. Grown-ups can tap "Ask a question on Telegram" in the gated Grown-ups
+   area. That opens https://t.me/+PH0_K5YcIbYyNDQx. The child never sees
+   this link. The app sends nothing to Telegram.
 ```
 
 ## Google Play (English)
@@ -197,4 +200,7 @@ graphics; reuse the English set for the small locales).
    Keep the 1.2 `family_pack` removed from sale / inactive. The stores
    are the only place eGeez or its add-ons are sold.
 4. Set the Support URL to `https://www.easygeez.com/support` after the
-   website is deployed (that path now shows the Help page).
+   website is deployed (that path now shows the Help page). The Help page
+   also invites grown-ups to ask questions in the Telegram group
+   `https://t.me/+PH0_K5YcIbYyNDQx`. Keep the support email
+   `easygeezapp@gmail.com` as the other contact.

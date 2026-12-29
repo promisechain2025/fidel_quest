@@ -3,13 +3,13 @@
    the app. Prices come from config.js. */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail } from 'lucide-react'
+import { Mail, MessageCircle } from 'lucide-react'
 import { Card, CtaButton, Faq, Field, Section, inputCls, inputStyle, useAccounts } from '../components.jsx'
-import { CopyBtn, ErrorNote, OkNote } from '../ui.jsx'
+import { btnCls, CopyBtn, ErrorNote, OkNote } from '../ui.jsx'
 import { submitForm } from '../api.js'
 import Seo from '../Seo.jsx'
 import { t } from '../i18n.js'
-import { API_URL, APP_URL, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, NEW_PRICES, SECOND_PROFILE_PRICE, WEB_TRIAL_SESSIONS } from '../config.js'
+import { API_URL, APP_URL, CONTACT_EMAIL, EXTRA_PROFILE_PRICE, NEW_PRICES, SECOND_PROFILE_PRICE, TELEGRAM_GROUP_URL, WEB_TRIAL_SESSIONS } from '../config.js'
 
 /* Writes to the same inbox as the email address. Only on a build with the API;
    without it the page offers the address itself. */
@@ -40,10 +40,10 @@ export default function Help() {
   const A = ({ to, children }) => <Link to={to} className="tap-inline font-bold underline">{children}</Link>
   return (
     <>
-      <Seo title="Help and contact - eGeez" description="Answers for families and teachers using eGeez: buying and restoring the app, class codes, progress, privacy, and how to reach us by email." path="/help" />
+      <Seo title="Help and contact - eGeez" description="Answers for families and teachers using eGeez: buying, restoring, progress, privacy, and how to ask us on Telegram or by email." path="/help" />
       <div className="mx-auto max-w-3xl px-5 pt-10 text-center sm:px-6">
         <h1 className="display-1">{t('hpTitle', 'How can we help?')}</h1>
-        <p className="lede mt-3" style={{ color: 'var(--muted)' }}>{t('hpLede2', 'Tap a question, or')} <A to="#write">{t('hpLedeLink', 'write to us')}</A>.</p>
+        <p className="lede mt-3" style={{ color: 'var(--muted)' }}>{t('hpLede3', 'Tap a question, ask in our Telegram group, or')} <A to="#write">{t('hpLedeLink', 'write to us')}</A>.</p>
       </div>
 
       <Section title={t('hpFam', 'For families')} mark="ቤ">
@@ -72,8 +72,32 @@ export default function Help() {
       </Section>
 
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
+        <Card wash>
+          <h2 className="display-3">{t('hpAsk', 'Have a question? Ask us in our Telegram group')}</h2>
+          <p className="mt-3 leading-relaxed" style={{ color: 'var(--muted)' }}>
+            {t('hpAskBody', 'Answers come from the eGeez team and the community. Open the group, post your question, and we will help. Please leave out a child’s name or other personal details.')}
+          </p>
+          <div className="mt-4">
+            <a
+              href={TELEGRAM_GROUP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={btnCls('go', 'lg')}
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              {t('hpAskCta', 'Open the Telegram group')}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mx-auto mt-6 max-w-5xl px-5 sm:px-6">
         <Card wash id="write">
           <h2 className="display-3">{t('hpWrite', 'Still stuck? Write to us')}</h2>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+            {t('hpWriteAlt', 'Email is still a good way to reach us if you would rather not use Telegram.')}
+          </p>
           {API_URL && <WriteToUs />}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="break-all text-sm font-bold">{API_URL && 'Or email '}{CONTACT_EMAIL}</span>

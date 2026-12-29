@@ -6,6 +6,11 @@
     Verified live (HTTP 200, "Privacy - eGeez") on 2026-10-01. */
 export const DEFAULT_PRIVACY_URL = 'https://www.easygeez.com/privacy'
 
+/** Grown-up Telegram group. Keep in step with TELEGRAM_GROUP_URL in
+    website/src/config.js. The kids' app never talks to Telegram; a
+    grown-up opens this link only after the parental gate. */
+export const TELEGRAM_GROUP_URL = 'https://t.me/+PH0_K5YcIbYyNDQx'
+
 /** The privacy-policy URL for the in-app link. Apple 5.1.1(i) requires the
     policy to be reachable INSIDE the app, so this is never empty:
     VITE_PRIVACY_URL wins when set, otherwise the site's real /privacy page

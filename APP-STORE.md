@@ -238,7 +238,8 @@ kids/families programs — plan for it.
 - **Data safety** form: declare **no data collected/shared** (true for the
   store build in §5).
 - Meets Families Policy: no ads (true), no external links without a gate (the
-  Review link is already hidden in-app; keep `VITE_SHOP_URL` unset).
+  Review link is already hidden in-app; keep `VITE_SHOP_URL` unset). The
+  Telegram help link lives only in Grown-ups, behind the parental gate.
 
 **Apple — Kids Category:**
 - Choose the **Kids** category + age band (e.g. 5 and under / 6–8).
@@ -280,6 +281,10 @@ Host something like this at a public URL and link it in both stores:
 > to share. Optional features that would send data (anonymous usage counts,
 > Family & Friends leaderboards) are turned off in the published app.
 > Contact: easygeezapp@gmail.com.
+> Grown-ups can also ask questions in the Telegram group:
+> https://t.me/+PH0_K5YcIbYyNDQx (linked from the Help page and from
+> Grown-ups, behind the parental gate). The app itself sends nothing to
+> Telegram.
 
 Adjust if you later enable analytics or Family & Friends in a build.
 

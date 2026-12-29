@@ -17,11 +17,11 @@ import { ChevronLeft, ChevronDown, Star, Flame, Sparkles, Trash2, Pencil, Sun, M
 import { loadLedger, clearLedger, letterStats, troubleLetters, confusions, tipFor, accuracyOf } from './platform/telemetry'
 import { resetEverything, unlockEverything } from './utils/devUnlock'
 import { useChildModel, progressChanged } from './platform/childModel'
-import { privacyUrl, qaUnlockEnabled } from './platform/support'
+import { privacyUrl, qaUnlockEnabled, TELEGRAM_GROUP_URL } from './platform/support'
 import { shareProgressSnapshot } from './platform/progress'
 import { fullSnapshot, importHouseholdFile } from './platform/backup'
 import { progressCardUrl } from './platform/progressCard'
-import { nativeShare } from './platform/native'
+import { nativeShare, openExternalUrl } from './platform/native'
 import { FIDEL_FAMILIES, INDEXES } from './platform/ethiopic'
 import { loadRunnerBest, ALL_WORDS } from './FidelQuestApp'
 import { AppProgressPanel } from './components/AppProgress'
@@ -979,10 +979,26 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
           {repWeb && <RepRegionToggle onChange={() => setRepLead(repFirst())} />}
           </div>
 
-          {/* In-app privacy-policy link (Apple 5.1.1(i)) + contact, in the
-              gated grown-ups area. Matches the published kids-app policy. */}
+          {/* In-app privacy-policy link (Apple 5.1.1(i)) + Telegram help, in the
+              gated grown-ups area. Matches the published kids-app policy.
+              The Telegram link never appears on the child's path. */}
           <p className="mt-2 text-center text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-            <a href={privacyUrl()} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center px-2 text-sm font-extrabold underline ${FOCUS}`} style={{ color: 'var(--sky)' }}>
+            <a
+              href={TELEGRAM_GROUP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="gp-telegram"
+              onClick={(e) => {
+                e.preventDefault()
+                openExternalUrl(TELEGRAM_GROUP_URL)
+              }}
+              className={`inline-flex min-h-11 items-center px-2 text-sm font-extrabold underline ${FOCUS}`}
+              style={{ color: 'var(--ink)' }}
+            >
+              {t('gpTelegramCta', 'Ask a question on Telegram')}
+            </a>
+            <span className="block px-2">{t('gpTelegramHint', 'Answers come from the eGeez team and the community. Please do not post a child’s name or other personal details.')}</span>
+            <a href={privacyUrl()} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center px-2 text-sm font-extrabold underline ${FOCUS}`} style={{ color: 'var(--ink)' }}>
               {t('gpPrivacy', 'Privacy policy')}
             </a>
             <span className="block">{t('gpNoData', 'Names, progress and settings stay on this device. A grown-up can delete them here or by deleting the app.')}</span>
