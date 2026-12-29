@@ -128,6 +128,8 @@ describe('paid upfront + per-child profile slots (v1.3.1)', () => {
     expect(pkg.dependencies['@revenuecat/purchases-capacitor']).toBeUndefined()
     const post = read('ios/App/ci_scripts/ci_post_clone.sh')
     expect(post).toMatch(/for v in VITE_STORE_IAP VITE_MONETIZE/)
+    expect(post).toMatch(/VITE_API_URL VITE_ANALYTICS_URL VITE_SOCIAL_URL VITE_SHOP_URL VITE_REPCODE_API VITE_QA_UNLOCK/)
+    expect(read('.github/workflows/android-play.yml')).toMatch(/VITE_API_URL VITE_ANALYTICS_URL VITE_SOCIAL_URL VITE_SHOP_URL VITE_REPCODE_API VITE_QA_UNLOCK/)
     expect(post).toMatch(/grep -rqE "full_app\|FULL_APP_ENTITLEMENT\|buyFullApp" dist/)
     expect(post).toMatch(/grep -rq "profile_slot_" dist/)
   })
@@ -143,7 +145,7 @@ describe('paid upfront + per-child profile slots (v1.3.1)', () => {
     expect(JSON.parse(read('package.json')).version).toBe('1.4.8')
   })
 
-  it('the website: $12.99 app with 1 kid profile; $4.99 for a 2nd child, $2.49 each after, in-app; no codes, no web checkout', () => {
+  it('the website: free download, first unit included; optional one-time course, Prayer Books and extra profiles; no codes, no web checkout', () => {
     const files = [...walk(path.join(ROOT, 'website/src')), path.join(ROOT, 'website/public/robots.txt'), path.join(ROOT, 'public/privacy.html')]
       .filter((f) => /\.(jsx?|txt|html)$/.test(f))
     const banned = [/(your|an?|its own) unlock code|enter (the|your|a) code|\bredeem/i, /free try-out/i, /free for 3 days/i, /\bstripe\b/i, /\/api\/pay\b/, /\bEGZ\b|\bFAM\b code/, /up to 6 children\)?[^.]*included/i]
@@ -158,20 +160,23 @@ describe('paid upfront + per-child profile slots (v1.3.1)', () => {
     }
     expect(hits).toEqual([])
     expect(fs.existsSync(path.join(ROOT, 'website/src/pages/PricingSuccess.jsx'))).toBe(false)
-    const pricing = read('website/src/pages/Pricing.jsx')
+    const pricing = read('website/src/pages/PricingFree.jsx')
     const config = read('website/src/config.js')
     expect(config).toContain("APP_PRICE = '$12.99'")
     expect(config).toContain("SECOND_PROFILE_PRICE = '$4.99'")
     expect(config).toContain("EXTRA_PROFILE_PRICE = '$2.49'")
+    expect(config).toContain("CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || 'easygeezapp@gmail.com'")
+    expect(config).toContain("FREE_PRICING = import.meta.env.VITE_FREE_PRICING !== '0'")
     expect(config).not.toMatch(/FAMILY_PACK/)
-    expect(pricing).toMatch(/1 kid profile/)
-    expect(pricing).toMatch(/for a 2nd child/)
-    expect(pricing).toMatch(/for each child after, up to 6/)
-    expect(pricing).toMatch(/No subscriptions/)
+    expect(pricing).toMatch(/Free to download/)
+    expect(pricing).toMatch(/first unit/)
+    expect(pricing).toMatch(/2nd child/)
+    expect(pricing).toMatch(/No subscriptions|no subscriptions/)
     expect(pricing).toMatch(/in-app purchase/)
-    // JSON-LD: the app at 12.99 in both stores + the profile add-ons.
-    expect(pricing.match(/offer\((?:APP|PLAY)_STORE_URL, '([\d.]+)'/g)).toEqual(["offer(APP_STORE_URL, '12.99'", "offer(PLAY_STORE_URL, '12.99'", "offer(APP_STORE_URL, '4.99'", "offer(APP_STORE_URL, '2.49'"])
+    expect(pricing).toMatch(/offer\(APP_STORE_URL, '0'/)
+    expect(pricing).toMatch(/offer\(PLAY_STORE_URL, '0'/)
     expect(pricing).toMatch(/lowPrice: '2\.49',\s*highPrice: '4\.99'/)
     expect(pricing).not.toMatch(/No in-app purchases/i)
+    expect(read('website/src/pages/Pricing.jsx')).toMatch(/if \(FREE_PRICING\) return <PricingFree \/>/)
   })
 })

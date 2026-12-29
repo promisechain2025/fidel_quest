@@ -10,7 +10,7 @@ Process steps live in APP-STORE.md; this file is the CONTENT.
 | App name | **eGeez** |
 | Bundle / package id | `net.promisechain.fidelquest` |
 | Category | Education (Apple: Kids > Education; Play: Education + Designed for Families) |
-| Price | Paid up front: **$12.99** (Apple price point $12.99 / Play equivalent per country). Includes all paths, the Bible books and **1 kid profile**. **In-app purchases: extra kids profiles only** (non-consumable, bought in order): `profile_slot_2` $4.99, `profile_slot_3`..`profile_slot_6` $2.49 each, up to 6 children. No subscriptions, no ads. Setup: `docs/store-purchases-iap.md`. |
+| Price | **Free to download**, with the first unit included. Optional one-time in-app purchases: full course `core_unlock` **$12.99**, Prayer Books `prayer_book` **$9.99**, bundle `bundle_core_prayer` **$19.99**, plus extra kids profiles (non-consumable, bought in order): `profile_slot_2` $4.99, `profile_slot_3`..`profile_slot_6` $2.49 each, up to 6 children. No subscriptions, no ads. Setup: `docs/store-purchases-iap.md`. |
 | Age band | Apple Kids Category: **6–8** (also fits 5 and under). Play target audience: **5 & under + 6–8** (mixed audience). |
 | Version | 1.3.1 (Android versionCode 8, iOS build 8) |
 
@@ -48,8 +48,9 @@ FOR FAMILIES
 - Voice postcards and share cards to celebrate milestones
 - The whole app works offline after the first download - perfect for
   travel and for keeping kids off the internet
-- App text in English, Amharic, Tigrinya, German, French, Italian,
-  Dutch, Swedish and Norwegian
+- App text in English, German, French, Italian, Dutch, Swedish and
+  Norwegian (Amharic and Tigrinya are the languages children learn, not
+  app-text languages)
 
 FOR PARENTS AND TEACHERS
 - A parents dashboard (behind a grown-up gate) with letter mastery,
@@ -57,12 +58,12 @@ FOR PARENTS AND TEACHERS
 - A full teacher mode: term plans, homework links over WhatsApp, a TV
   chant board for the classroom - no accounts needed
 
-ONE PRICE FOR THE WHOLE JOURNEY
-- Every path and every Bible book, unlocked from the first launch, with
-  1 kid profile. No subscriptions, no ads.
-- More children on the same device? Extra kids profiles are optional
-  in-app purchases: $4.99 for a 2nd child, $2.49 for each child after,
-  up to 6. Bought by a grown-up behind the parental gate.
+FREE TO DOWNLOAD
+- The first unit is included. No subscriptions, no ads.
+- The full course, Prayer Books and extra child profiles are optional
+  one-time in-app purchases, bought by a grown-up behind the parental
+  gate. Extra profiles: $4.99 for a 2nd child, $2.49 for each child
+  after, up to 6.
 
 PRIVACY FIRST
 - No ads. No accounts. No data collection. Everything stays on the
@@ -100,13 +101,14 @@ login exists. Notes for review:
    audio stays on-device and is only exported as a file the adult
    explicitly shares. (If this build ships with the recorder disabled,
    no microphone permission is requested at all.)
-4. The app is paid up front. The ONLY in-app purchases are extra kids
-   profiles (non-consumable, bought in order: profile_slot_2, then
-   profile_slot_3..6). To see them: tap the player name / "+" on the
-   "Who is playing?" screen, or Grown-Ups (gate) -> Children ->
-   "Unlock profile 2". The child-facing screen shows no price; the buy
-   card and "Restore purchases" are only shown after the parental gate.
-   No subscriptions, no ads.
+4. The app is free to download, with the first unit included. Optional
+   one-time in-app purchases: the full course, Prayer Books, and extra
+   kids profiles (profile_slot_2, then profile_slot_3..6). To see
+   profile purchases: tap the player name / "+" on the "Who is playing?"
+   screen, or Grown-Ups (gate) -> Children -> "Unlock profile 2". The
+   child-facing screen shows no price; the buy card and "Restore
+   purchases" are only shown after the parental gate. No subscriptions,
+   no ads.
 ```
 
 ## Google Play (English)
@@ -188,8 +190,11 @@ graphics; reuse the English set for the small locales).
 2. Point the website's store buttons at the live listings
    (`VITE_APP_STORE_URL` / `VITE_PLAY_STORE_URL`, defaults in
    `website/src/config.js`).
-3. Create the five extra-profile products in App Store Connect (attach
-   them to the version) and Play Console (Active): `profile_slot_2` $4.99,
-   `profile_slot_3`..`profile_slot_6` $2.49 each. Keep the 1.2
-   `family_pack` removed from sale / inactive. The stores are the only
-   place eGeez or its add-ons are sold.
+3. Create the content and extra-profile products in App Store Connect
+   (attach them to the version) and Play Console (Active): `core_unlock`
+   $12.99, `prayer_book` $9.99, `bundle_core_prayer` $19.99,
+   `profile_slot_2` $4.99, `profile_slot_3`..`profile_slot_6` $2.49 each.
+   Keep the 1.2 `family_pack` removed from sale / inactive. The stores
+   are the only place eGeez or its add-ons are sold.
+4. Set the Support URL to `https://www.easygeez.com/support` after the
+   website is deployed (that path now shows the Help page).

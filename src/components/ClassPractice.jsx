@@ -225,6 +225,9 @@ export default function ClassPracticeCard({ teacherName = '', preset = null }) {
     try { await api(`/api/practice/classes/${sel}`, { token: auth.token, method: 'PATCH', body: { goalMin: g } }); refresh() } catch (x) { setErr(x.message) }
   }
   const cls = classes?.find((c) => c.code === sel)
+  // Store builds have no API: hide the live class card entirely so Teacher
+  // Mode never says the app is "not connected" to a server.
+  if (!base && !preset) return null
   return (
     <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }} data-testid="class-practice">
       <div className="flex items-center justify-between gap-2">
@@ -237,9 +240,7 @@ export default function ClassPracticeCard({ teacherName = '', preset = null }) {
           </button>
         )}
       </div>
-      {!base && !preset ? (
-        <p className="mt-2 text-sm font-semibold" style={{ color: 'var(--muted)' }}>{t('ptNoServer', 'The class view needs the eGeez server, which this build is not connected to. Share-links from Parents > Practice report still work.')}</p>
-      ) : !auth ? (
+      {!auth ? (
         <SignIn onIn={() => setAuth(loadAuth())} />
       ) : (
         <>

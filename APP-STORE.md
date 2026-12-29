@@ -274,7 +274,7 @@ Host something like this at a public URL and link it in both stores:
 > the device, and leave it only inside a file that adult explicitly chooses
 > to share. Optional features that would send data (anonymous usage counts,
 > Family & Friends leaderboards) are turned off in the published app.
-> Contact: promisechain.net@gmail.com.
+> Contact: easygeezapp@gmail.com.
 
 Adjust if you later enable analytics or Family & Friends in a build.
 

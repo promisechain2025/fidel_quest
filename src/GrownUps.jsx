@@ -41,6 +41,7 @@ import { getTheme, toggleTheme } from './platform/theme'
 import { PACKS, getActivePackId } from './platform/ethiopic'
 import { isNativePlatform } from './platform/native'
 import { reminderOn, setReminder, getReminderTime, setReminderTime, formatReminderTime, timeInputValue } from './platform/notify'
+import { micApproved, revokeMicApproval } from './platform/micApproval'
 import { reminderTexts } from './platform/firstRun'
 import { communityCode, setCommunityCode } from './platform/community'
 import { loadCrashes, clearCrashes } from './platform/crashLog'
@@ -54,7 +55,7 @@ import { echoStore, trainStore, marketStore, beatsStore } from './platform/gameS
 import { dueList } from './platform/roundProgress'
 import { dayStamp } from './platform/streak'
 import { formatDual } from './platform/ethioCalendar'
-import { Bell, Heart } from 'lucide-react'
+import { Bell, Heart, Mic } from 'lucide-react'
 import { packagesEnabled } from './platform/packagesFlag'
 import { GrownUpWebTrialCard } from './components/WebTrialPaywall'
 import { unlockCardShows } from './platform/unlockCard'
@@ -179,6 +180,30 @@ function ReminderCard() {
           style={{ background: 'var(--paper)', borderColor: 'var(--line)', color: 'var(--ink)', outlineColor: 'var(--sky)' }}
         />
       </label>
+    </section>
+  )
+}
+
+function MicApprovalCard() {
+  const [on, setOn] = useState(micApproved)
+  if (!on) return null
+  return (
+    <section className="rounded-3xl border-2 p-4" style={{ background: 'var(--card)', borderColor: 'var(--line)' }} data-testid="gp-mic-revoke">
+      <div className="flex items-center gap-3">
+        <Mic className="h-5 w-5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
+        <div>
+          <h2 className="text-sm font-black">{t('gpMicTitle', 'Microphone approval')}</h2>
+          <p className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>{t('gpMicBody', 'A grown-up allowed Voice Postcards to use the microphone on this device. You can take that approval back.')}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => { revokeMicApproval(); setOn(false) }}
+        className={`chunk mt-3 min-h-11 w-full rounded-2xl px-4 py-2 text-sm font-extrabold ${FOCUS}`}
+        style={{ background: 'var(--paper-2)', border: '2px solid var(--line)', boxShadow: '0 3px 0 var(--line)', '--chunk-depth': '3px', color: 'var(--ink)', outlineColor: 'var(--sky)' }}
+      >
+        {t('gpMicRevoke', 'Ask again next time')}
+      </button>
     </section>
   )
 }
@@ -795,6 +820,7 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
           <NicknameField />
 
           <ReminderCard />
+          <MicApprovalCard />
           <PlanCard />
 
           {/* Skip-ahead: shown while the journey is young enough that a
@@ -954,12 +980,12 @@ export default function GrownUps({ onBack, onPractice, onReplayLevel, onPlacemen
           </div>
 
           {/* In-app privacy-policy link (Apple 5.1.1(i)) + contact, in the
-              gated grown-ups area. eGeez collects no data; the policy says so. */}
+              gated grown-ups area. Matches the published kids-app policy. */}
           <p className="mt-2 text-center text-xs font-semibold" style={{ color: 'var(--muted)' }}>
             <a href={privacyUrl()} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center px-2 text-sm font-extrabold underline ${FOCUS}`} style={{ color: 'var(--sky)' }}>
               {t('gpPrivacy', 'Privacy policy')}
             </a>
-            <span className="block">{t('gpNoData', 'eGeez keeps everything on this device and collects no data.')}</span>
+            <span className="block">{t('gpNoData', 'Names, progress and settings stay on this device. A grown-up can delete them here or by deleting the app.')}</span>
           </p>
         </div>
       )}

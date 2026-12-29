@@ -1,8 +1,9 @@
 # Store review readiness — eGeez (Apple + Google Play)
 
 A guideline-by-guideline check for submitting **eGeez** (a children's, offline,
-no-ads, no-data Fidel learning app; Capacitor iOS + Android; **paid upfront
-$12.99 with 1 kid profile; extra kids profiles are the only in-app purchases** since 1.3.1). Cross-references the current **Apple App Store Review
+no-ads, no-data Fidel learning app; Capacitor iOS + Android; **free to
+download, first unit included; the full course, Prayer Books and extra kids
+profiles are optional one-time in-app purchases**). Cross-references the current **Apple App Store Review
 Guidelines** and **Google Play Families** policy against what's actually in the
 code. Pair this with the submission runbook in `APP-STORE.md` and the listing
 copy in `docs/store-listing.md`.
@@ -145,12 +146,13 @@ until you do.
 - [ ] **Unset** `VITE_ANALYTICS_URL`, `VITE_SOCIAL_URL`, `VITE_SHOP_URL`,
       `VITE_BUY_URL`, `VITE_ERROR_REPORT_URL` (provably no data / no external
       purchase link).
-- [ ] **Paid upfront + profile slots (v1.3.1):** do **not** set
+- [ ] **Free download + optional IAPs:** do **not** set
       `VITE_STORE_IAP` / `VITE_MONETIZE` (Xcode Cloud fails in
-      `ci_post_clone.sh` if either is). Remove any leftover RevenueCat keys
-      from the Xcode Cloud env; they are ignored, but nothing needs them.
-      Set the **$12.99** price in App Store Connect (Pricing and Availability)
-      and attach the five `profile_slot_*` IAPs to the version.
+      `ci_post_clone.sh` if either is). Also leave `VITE_API_URL`,
+      `VITE_ANALYTICS_URL`, `VITE_SOCIAL_URL`, `VITE_SHOP_URL`,
+      `VITE_REPCODE_API` and `VITE_QA_UNLOCK` unset. Set the app price to
+      **Free** and attach `core_unlock`, `prayer_book`,
+      `bundle_core_prayer` and the five `profile_slot_*` IAPs.
 - [ ] Mic: build with `VITE_FAMILY_VOICE_RECORD=false`, **or** ship the
       recorder and add the iOS `NSMicrophoneUsageDescription` + Android
       `RECORD_AUDIO` declaration.
@@ -162,7 +164,7 @@ until you do.
       **`VITE_PRIVACY_URL`** so the in-app link points at it, and paste the URL
       into both stores.
 - [ ] **Review Notes**: how to pass the parental gate (hold "Hold me" 2s, then
-      type the number shown in words, e.g. "forty-seven" -> 47, on the keypad and tap OK; the words default to Tigrinya/Amharic - tap "English" under them for English words), that the app is paid upfront and the only in-app purchases are extra kids
+      type the number shown in words, e.g. "forty-seven" -> 47, on the keypad and tap OK; the words default to Tigrinya/Amharic - tap "English" under them for English words), that the app is free to download and optional one-time in-app purchases are the full course, Prayer Books and extra kids
       profiles (Grown-Ups -> Children -> Unlock profile 2, behind the gate, Restore purchases next to it), and that dormant server
       features are disabled in this build. (Draft in `docs/store-listing.md`.)
 - [ ] Content rating (IARC) + age bands answered honestly on both stores.

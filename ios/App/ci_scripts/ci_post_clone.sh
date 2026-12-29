@@ -61,6 +61,15 @@ for v in VITE_STORE_IAP VITE_MONETIZE; do
     exit 1
   fi
 done
+# Store builds stay offline: no hub API, analytics, social, shop, rep-code
+# server, or QA unlock. Fail if a workflow still sets any of them.
+for v in VITE_API_URL VITE_ANALYTICS_URL VITE_SOCIAL_URL VITE_SHOP_URL VITE_REPCODE_API VITE_QA_UNLOCK; do
+  eval "_val=\${$v:-}"
+  if [ -n "$_val" ]; then
+    echo "ci_post_clone: ERROR $v is set; store builds must leave it unset or empty." >&2
+    exit 1
+  fi
+done
 if [ -n "${VITE_REVENUECAT_APPLE_KEY:-}${VITE_REVENUECAT_GOOGLE_KEY:-}" ]; then
   echo "ci_post_clone: WARNING RevenueCat keys are set but unused (purchases use StoreKit directly); remove them from the workflow." >&2
 fi

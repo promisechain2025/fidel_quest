@@ -125,7 +125,7 @@ import { isNativePlatform } from './platform/native'
 import { coreNodeOpen, coreScreenOpen } from './platform/packages'
 import CoreLockSheet from './components/CoreLockSheet'
 import { noteWebSession, isWebTrialLimited, screenBlockedByTrial } from './platform/webTrial'
-import { maybeRequestReview, noteCompletion } from './platform/reviewPrompt'
+import { noteCompletion } from './platform/reviewPrompt'
 import { planSetup, parkSetup, finishSetup, reminderTexts } from './platform/firstRun'
 import { reminderOn, setReminder, setReminderTime, getReminderTime, formatReminderTime, REMINDER_PRESETS } from './platform/notify'
 import WebTrialPaywall from './components/WebTrialPaywall'
@@ -1037,14 +1037,9 @@ export const isLevelUnlocked = (progress, index) =>
 
 export const FOCUS = 'focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2'
 
-/* Store-review asks happen BETWEEN activities: a short beat after the child
-   is back on the path, so the system card never covers a game or the
-   transition. All caps live in platform/reviewPrompt. */
-const REVIEW_ASK_DELAY_MS = 900
+/* Store-review asks stay in Grown-ups (the Rate eGeez button). The child's
+   path never raises the system review card. */
 export const WORDS_REVIEW_ACCURACY = 80
-function askReviewSoon(reason) {
-  setTimeout(() => { maybeRequestReview(reason) }, REVIEW_ASK_DELAY_MS)
-}
 
 /** Close a modal on the Escape key (a parent's quick out; also assistive tech). */
 function useEscapeKey(onClose) {
@@ -1308,7 +1303,6 @@ export default function FidelQuestApp() {
 
   const finishLevel = useCallback((levelId, result) => {
     // A Lesson Level replay passed with 2+ stars is a happy moment too.
-    if (result && result.passed !== false && (result.stars ?? 0) >= 2) askReviewSoon('complete')
     if (result) {
       setProgress((p) => {
         const next = mergeResult(p, levelId, result)
@@ -1326,8 +1320,7 @@ export default function FidelQuestApp() {
 
   // First Words / Twin Drill: a round finished with 80%+ first-try accuracy
   // (Continue only - not Replay, the child is still playing) may ask.
-  const finishWords = useCallback((r) => {
-    if ((r?.accuracy ?? 0) >= WORDS_REVIEW_ACCURACY) askReviewSoon('words')
+  const finishWords = useCallback(() => {
     goBack()
   }, [goBack])
 
@@ -1388,14 +1381,9 @@ export default function FidelQuestApp() {
     } else if (party?.reward) {
       setJustEarned(party.reward)
     }
-    // A finished node is a happy moment. The native app may ask for a store
-    // review once the child is back on the path; the website trial ignores
-    // this. A finished CHAPTER waits: its party is on screen now, so the ask
-    // comes when that party is closed (never over it).
-    if ((stars ?? 0) > 0) {
-      if (party?.chapter) noteCompletion()
-      else askReviewSoon('complete')
-    }
+    // Count a finished node for Grown-ups stats; the store review card is
+    // only offered from the Rate eGeez button, never on the child's path.
+    if ((stars ?? 0) > 0) noteCompletion()
     goBack()
   }, [goBack])
 
@@ -2045,7 +2033,7 @@ export default function FidelQuestApp() {
               rewardName={celebration.rewardName}
               worn={wornLayers(journey.collection)}
               forms={progressStats(journey).forms}
-              onClose={() => { setCelebration(null); askReviewSoon('chapter') }}
+              onClose={() => { setCelebration(null) }}
               onPostcard={() => { setCelebration(null); setScreen({ name: 'postcard' }) }}
             />
           )}
@@ -4691,6 +4679,7 @@ function AssignmentDone({ assignment, total, accuracy, missed = [], onHome }) {
   // Remember the name across assignments - typed once, kept locally.
   const [name, setName] = useState(() => loadFromStorage('fq.student.v1', '') || loadFromStorage('fq.nickname', ''))
   const [copied, setCopied] = useState(false)
+  const { requestShare, gate } = useShareGate()
   const score = Math.max(0, Math.min(total, Math.round((accuracy * total) / 100)))
   const clean = sanitizeName(name)
   const send = async () => {
@@ -4748,7 +4737,7 @@ function AssignmentDone({ assignment, total, accuracy, missed = [], onHome }) {
         style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink)', outlineColor: 'var(--sky)' }}
       />
       <div className="mt-4 flex w-full max-w-sm flex-col gap-3">
-        <Chunky tone="go" className="w-full py-4 text-base uppercase" onClick={send} disabled={!clean}>
+        <Chunky tone="go" className="w-full py-4 text-base uppercase" onClick={() => requestShare(send)} disabled={!clean}>
           <span className="flex items-center justify-center gap-2">
             <Send className="h-5 w-5" aria-hidden="true" />
             {copied ? t('linkCopied', 'Link copied!') : t('asSend', 'Send result to teacher')}
@@ -4758,6 +4747,7 @@ function AssignmentDone({ assignment, total, accuracy, missed = [], onHome }) {
           {t('goHome', 'Home')}
         </Chunky>
       </div>
+      {gate}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { Check, Ban, ShieldCheck, UserPlus } from 'lucide-react'
 import { Card, CtaButton, Faq, Picture, Reveal, Section, StoreButtons } from '../components.jsx'
 import PricingFree from './PricingFree.jsx'
-import { FREE_PRICING, APP_PRICE, APP_URL, WEB_TRIAL_SESSIONS, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL, CONTACT_EMAIL } from '../config.js'
+import { FREE_PRICING, APP_PRICE, APP_URL, WEB_TRIAL_SESSIONS, SECOND_PROFILE_PRICE, EXTRA_PROFILE_PRICE, APP_STORE_URL, PLAY_STORE_URL } from '../config.js'
 import Seo from '../Seo.jsx'
 import { t } from '../i18n.js'
 

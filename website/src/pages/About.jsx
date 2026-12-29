@@ -25,8 +25,7 @@ export default function About() {
           <Card>
             <h3 className="text-lg font-black">{t('abFounderH', 'The founder')}</h3>
             <p className="mt-2 leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {/* [CONFIRM] founder name, parish, and years of teaching */}
-              {t('abFounderB', 'eGeez was started by a teacher in the Orthodox Tewahedo Church who has taught the fidel, Ge’ez reading and the prayers to many deacons. The reading marks, the prayer book and the recordings in the app come from that classroom, in his own voice.')}
+              {t('abFounderB', 'eGeez was started by Yosief Weldegebriel, a teacher in the Orthodox Tewahedo Church who has taught the fidel, Ge’ez reading and the prayers to many deacons. The reading marks, the prayer book and the recordings in the app come from that classroom, in his own voice.')}
             </p>
           </Card>
           <Card>
@@ -46,7 +45,6 @@ export default function About() {
       <Section mark="ደ" eyebrow={t('abCoE', 'Who we are')} title={t('abCoT', 'The company and how to reach us')}>
         <Card>
           <p className="leading-relaxed">
-            {/* [CONFIRM] legal name, entity type and state */}
             {t('abCoB', `eGeez is made by ${COMPANY_NAME}. Parishes, Sunday schools, teachers and supporters can write to us any time.`)}
           </p>
           <p className="mt-3 text-sm font-bold"><a className="inline-flex min-h-[44px] items-center break-all underline" href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--accent-text)' }}>{CONTACT_EMAIL}</a></p>

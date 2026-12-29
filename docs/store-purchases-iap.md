@@ -1,13 +1,13 @@
 # Store purchases (in-app): owner setup runbook (1.3.1+)
 
-eGeez is **paid upfront**: $12.99 at download on the App Store and Google
-Play. That price includes every learning path, every Bible book and **one**
-kid profile. The **only** in-app purchases are extra kids profiles, one per
-child, bought in order, up to 6 children:
+eGeez is **free to download**, with the first unit included. Optional
+one-time in-app purchases: full course `core_unlock` $12.99, Prayer Books
+`prayer_book` $9.99, bundle `bundle_core_prayer` $19.99, and extra kids
+profiles, one per child, bought in order, up to 6 children:
 
 | Child | Product ID (identical on both stores) | Type | Price (USD tier) | Reference / display name |
 | --- | --- | --- | --- | --- |
-| 1st | (included in the $12.99 app) | - | - | - |
+| 1st | (included with the free download) | - | - | - |
 | 2nd | `profile_slot_2` | Non-consumable / one-time product | **$4.99** | Kid profile 2 |
 | 3rd | `profile_slot_3` | Non-consumable / one-time product | **$2.49** | Kid profile 3 |
 | 4th | `profile_slot_4` | Non-consumable / one-time product | **$2.49** | Kid profile 4 |
