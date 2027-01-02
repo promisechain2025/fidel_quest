@@ -36,7 +36,7 @@ describe('prayer book data', () => {
     expect(BOOK.units[254]).toMatchObject({ w: ['ትንሣኤ', 'ምውታን'], m: 'tetay', li: 3 })
     expect(BOOK.units[273]).toMatchObject({ w: ['ሰማያዊ'], m: 'wedaqi', li: 3 })
     expect(BOOK.units[325]).toMatchObject({ w: ['ለመንፈስ', 'ቅዱስ'], m: 'tetay' })
-    expect(BOOK.units[418]).toMatchObject({ w: ['ወላዲተ', 'ኣምላክ'], m: 'tetay', li: 2, p: '።' })
+    expect(BOOK.units[418]).toMatchObject({ w: ['ወላዲተ', 'አምላክ'], m: 'tetay', li: 2, p: '።' })
     expect(BOOK.units.some((u) => u.w.length === 1 && u.w[0] === 'ወላዲተ')).toBe(false)
     expect(BOOK.units[47]).toMatchObject({ w: ['ይትቀነይ'], m: 'seyaf' })
     expect(BOOK.units[79]).toMatchObject({ w: ['በከመ', 'በሰማይ'], m: 'tetay' })
@@ -142,7 +142,7 @@ describe('owner spelling follow-up', () => {
     expect(MON.units[86].w).toEqual(['ከመ', 'ይሕየው'])
     const all = books.flatMap((b) => b.units.flatMap((u) => u.w))
     for (const bad of ['ዉስተ', 'ዉስቴታ', 'ዉላጤ', 'ትዉልድ', 'ትዉልደ', 'ዉሉደ', 'ዉእ', 'ዕበዮ', 'ኢትአብአነ', 'የሕየው', 'ትንሣኤሙታን']) {
-      expect(all.filter((w) => w.includes(bad))).toEqual([])
+      expect(all.filter((w) => w !== 'አዕበዮሙ' && w.includes(bad))).toEqual([])
     }
     for (const b of books) for (const u of b.units) {
       if (u.w[u.w.length - 1] === 'እግዚአብሔር' || u.w[u.w.length - 1] === 'ዘእግዚአብሔር') expect(u.m).toBe('tetay')
@@ -151,6 +151,16 @@ describe('owner spelling follow-up', () => {
     expect(all.some((w) => w.includes('ውስተ') || w.includes('ውስቴ'))).toBe(true)
     expect(all).toContain('ውላጤ')
     expect(all).toContain('ወኢውላጤ')
+  })
+})
+
+describe('spelling check of 2 Jan 2027', () => {
+  it('no corrected slip comes back in ጸሎት ዘዘወትር or ውዳሴ ማርያም, and ዘርአ is never ዘርዐ', () => {
+    const words = [BOOK, TUE, WED, THU, FRI, SAT, SUN].flatMap((b) => b.units.flatMap((u) => u.w))
+    for (const bad of ['ለአሕዱ', 'ለእግዘትነ', 'ላእለ', 'ማኀደረ', 'ርኩስ', 'ሰብሐት', 'ስምእየ', 'ስነ', 'በኅሊናኪ', 'በአንቲአሁ', 'ተማህፀነ', 'ተጽሕፋ', 'ተፈሥኢ', 'ኃጠአተነ', 'ኃጢአትነ', 'ኃጢኣት', 'ኅሊናት', 'ኆኀተ', 'ነብስየ', 'አምኔኪ', 'አምድኅረ', 'አሰርቱ', 'አብርሃ', 'አዕበዩሙ', 'ኣምላክ', 'እግዚአነ', 'ወለመሃይመናን', 'ወለነበያትኒ', 'ወመድኃንየ', 'ወሱራፈል', 'ወተሰገወ', 'ወትትኃሠይ', 'ወኃደረ', 'ወእትመኃጸን', 'ወክመ', 'ወይሰባሕ', 'ውጸልዪ', 'ዘሠረጸ', 'ዘርዐ', 'ዘኢይትዓወቅ', 'ዘይመሰል', 'ዚኣነ', 'ዚኣከ', 'ያንቅሀነ', 'ያጽንአነ', 'ፍስሓ']) expect(words).not.toContain(bad)
+    expect(BOOK.units[197]).toMatchObject({ w: ['እምቅድስት'], li: 4 })
+    expect(FRI.units[199]).toMatchObject({ w: ['ወኢምንትኒ'] })
+    expect(THU.units.flatMap((u) => u.w)).not.toContain('ርእዮ') // ረቡዕ keeps its ንዑ ርእዮ
   })
 })
 
@@ -288,7 +298,7 @@ describe('round 3: ረቡዕ and ሐሙስ corrections (Yosief)', () => {
     expect(U[129]).toMatchObject({ w: ['ወኃይለ', 'ልዑል'], m: 'tetay' })
     expect(U[202]).toMatchObject({ w: ['እምኅፅነ', 'አቡሁ'] })
     expect(U[342]).toMatchObject({ w: ['ንስግድ'], m: 'seyaf' })
-    expect(U[354]).toMatchObject({ w: ['ኆኀተ', 'ምሥራቅ'], m: 'tetay', a: 'reader/wudase-wed/354.mp3' })
+    expect(U[354]).toMatchObject({ w: ['ኆኅተ', 'ምሥራቅ'], m: 'tetay', a: 'reader/wudase-wed/354.mp3' })
     expect(U[412]).toMatchObject({ w: ['ወመፍቀሬ', 'ሰብእ'] })
     expect(U[413].w).toEqual(['አድኃነ'])
     for (const w of ['አሕዛብ', 'ነውር', 'ትጉሃን', 'እምሱራፌል', 'ኢየሩሳሌም']) {
