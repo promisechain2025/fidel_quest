@@ -4,7 +4,7 @@
    Plan: /workspace/egeez-free-iap-plan.md (approved 2026-10-18), §1-§2.
 
      core    core_unlock          letters, lessons, games, School Path, reader
-     prayer  prayer_book          ጸሎት ዘዘወትር + ውዳሴ ማርያም (all 7 days)
+     prayer  prayer_book          ጸሎት ዘዘወትር + ውዳሴ ማርያም (all 7 days) + አንቀጸ ብርሃን + መልክዐ ማርያም + መልክዐ ኢየሱስ
      bundle  bundle_core_prayer   both of the above
      slots   profile_slot_2..6    unchanged (profileSlots.js)
 

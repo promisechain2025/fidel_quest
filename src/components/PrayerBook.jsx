@@ -19,6 +19,9 @@ import WUDASE_THU from '../data/wudaseThursdayMarks.json'
 import WUDASE_FRI from '../data/wudaseFridayMarks.json'
 import WUDASE_SAT from '../data/wudaseSaturdayMarks.json'
 import WUDASE_SUN from '../data/wudaseSundayMarks.json'
+import ANQETSE_BIRHAN from '../data/anqetseBirhanMarks.json'
+import MELKEA_MARYAM from '../data/melkeaMaryamMarks.json'
+import MELKEA_IYESUS from '../data/melkeaIyesusMarks.json'
 import { noteDone, noteFinished } from '../platform/appProgress'
 import { paginate, pageOfUnit, nextRecorded, glowLetter, geezNumeral, loadResume, saveResume, markNames, splitTitle, nextBookId, refrainCrossUnits } from '../platform/prayerBook'
 import { ManuscriptCross } from './Manuscript'
@@ -31,7 +34,10 @@ const SIZES = [0.82, 0.9, 1, 1.16, 1.32]
 const FIT_STEPS = [1, 0.94, 0.88, 0.82]
 const SIZE_KEY = 'fq.prayer.size'
 
-const BOOKS = [TSELOT, WUDASE_MON, WUDASE_TUE, WUDASE_WED, WUDASE_THU, WUDASE_FRI, WUDASE_SAT, WUDASE_SUN]
+// The daily round: Next runs from one book to the next and ends on Sunday.
+const DAILY = [TSELOT, WUDASE_MON, WUDASE_TUE, WUDASE_WED, WUDASE_THU, WUDASE_FRI, WUDASE_SAT, WUDASE_SUN]
+// The other prayers stand on their own, so Next ends with each of them.
+const BOOKS = [...DAILY, ANQETSE_BIRHAN, MELKEA_MARYAM, MELKEA_IYESUS]
 const BOOK_KEY = 'fq.prayer.book'
 // Playback speed (pitch preserved). 0.5 is for practice; never faster than 1.25.
 export const SPEEDS = [0.5, 0.75, 1, 1.25]
@@ -477,8 +483,10 @@ function BookView({ book: BOOK, onBack, pack, onPick, onLocked }) {
   }
   const canBack = pageSafe > 0
   // On a book's last page, Next carries on to the following book (Mon -> Tue -> ... -> Sun; Sunday is the end).
-  const followId = nextBookId(BOOKS.map((b) => b.id), BOOK.id)
+  const followId = nextBookId(DAILY.map((b) => b.id), BOOK.id)
   const atEnd = pageSafe >= pages.length - 1
+  // A text-only book has no reading marks yet, so it offers no eye and no legend.
+  const hasMarks = UNITS.some((u) => u.m)
   const canNext = !atEnd || !!followId
   const followLocked = atEnd && !!followId && !prayerBookOpen(followId)
   const onNextTap = () => {
@@ -543,7 +551,7 @@ function BookView({ book: BOOK, onBack, pack, onPick, onLocked }) {
       <header className="pb-top">
         <div className="pb-top-side">
           <button type="button" className="pb-icon" onClick={onBack} aria-label="ተመለስ"><ChevronLeft size={24} /></button>
-          {showAll && (
+          {hasMarks && showAll && (
             <button type="button" className={`pb-icon pb-legend-btn${legendOpen ? ' pb-on' : ''}`} onClick={() => setLegendOpen((v) => !v)} aria-label="የምልክቶች መፍቻ" aria-expanded={legendOpen} data-testid="legend-toggle">
               <MarkShape type="tenesh" size={22} />
             </button>
@@ -567,9 +575,11 @@ function BookView({ book: BOOK, onBack, pack, onPick, onLocked }) {
             <Target size={24} />
             {practice && <span className="pb-practice-dot" aria-hidden="true" />}
           </button>
-          <button type="button" className={`pb-icon${showAll ? ' pb-on' : ''}`} onClick={() => setShowAll((x) => !x)} aria-label="ምልክቶች" aria-pressed={showAll} data-testid="marks-toggle">
-            {showAll ? <Eye size={24} /> : <EyeOff size={24} />}
-          </button>
+          {hasMarks && (
+            <button type="button" className={`pb-icon${showAll ? ' pb-on' : ''}`} onClick={() => setShowAll((x) => !x)} aria-label="ምልክቶች" aria-pressed={showAll} data-testid="marks-toggle">
+              {showAll ? <Eye size={24} /> : <EyeOff size={24} />}
+            </button>
+          )}
         </div>
       </header>
 
@@ -584,7 +594,7 @@ function BookView({ book: BOOK, onBack, pack, onPick, onLocked }) {
         </div>
       )}
 
-      {showAll && legendOpen && (
+      {hasMarks && showAll && legendOpen && (
         <div className="pb-legend geez-book" role="button" tabIndex={0} aria-label="ዝጋ" data-testid="legend" onClick={() => setLegendOpen(false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') setLegendOpen(false) }}>
           {['tenesh', 'seyaf', 'tetay', 'wedaqi', 'tie', 'tebqo'].map((k) => (
             <span key={k} className="pb-chip"><MarkShape type={k} size={k === 'tie' ? 26 : 20} />{NAMES[k]}</span>

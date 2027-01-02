@@ -50,3 +50,8 @@
 - እሁድ has no recording yet.
 - Practice mode: on a page whose prayer has no clip, play stays inside that prayer, so it plays nothing instead of jumping to the next prayer (`startUnitForPage`).
 - The fold is a hinge fold, not a true paper curl.
+
+## አንቀጸ ብርሃን, መልክዐ ማርያም, መልክዐ ኢየሱስ (text only)
+- The whole text of each prayer, built by `scripts/build-prayer-texts.mjs` from `scripts/prayer-texts/`. The source file is never edited. Typing slips are listed in `corrections.json` and applied only when the owner approves them (`docs/prayer-text-doubts-2027-01-02.md`).
+- No reading marks and no recording yet, so these books show no eye, no legend and no player. Marks are never guessed.
+- They come after the seven days on the shelf and belong to the Prayer Books package. Next still ends on Sunday, and at the end of each of these.

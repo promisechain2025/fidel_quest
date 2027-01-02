@@ -37,6 +37,7 @@ export const PRAYER_IDS = Object.freeze([
   'tselot-zezewetir',
   'wudase-monday', 'wudase-tuesday', 'wudase-wednesday', 'wudase-thursday',
   'wudase-friday', 'wudase-saturday', 'wudase-sunday',
+  'anqetse-birhan', 'melkea-maryam', 'melkea-iyesus',
 ])
 
 /** Level caps that are a property of the game, not of the pack.
