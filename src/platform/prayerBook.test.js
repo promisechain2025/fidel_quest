@@ -159,6 +159,7 @@ describe('spelling check of 2 Jan 2027', () => {
     const words = [BOOK, TUE, WED, THU, FRI, SAT, SUN].flatMap((b) => b.units.flatMap((u) => u.w))
     for (const bad of ['ለአሕዱ', 'ለእግዘትነ', 'ላእለ', 'ማኀደረ', 'ርኩስ', 'ሰብሐት', 'ስምእየ', 'ስነ', 'በኅሊናኪ', 'በአንቲአሁ', 'ተማህፀነ', 'ተጽሕፋ', 'ተፈሥኢ', 'ኃጠአተነ', 'ኃጢአትነ', 'ኃጢኣት', 'ኅሊናት', 'ኆኀተ', 'ነብስየ', 'አምኔኪ', 'አምድኅረ', 'አሰርቱ', 'አብርሃ', 'አዕበዩሙ', 'ኣምላክ', 'እግዚአነ', 'ወለመሃይመናን', 'ወለነበያትኒ', 'ወመድኃንየ', 'ወሱራፈል', 'ወተሰገወ', 'ወትትኃሠይ', 'ወኃደረ', 'ወእትመኃጸን', 'ወክመ', 'ወይሰባሕ', 'ውጸልዪ', 'ዘሠረጸ', 'ዘርዐ', 'ዘኢይትዓወቅ', 'ዘይመሰል', 'ዚኣነ', 'ዚኣከ', 'ያንቅሀነ', 'ያጽንአነ', 'ፍስሓ']) expect(words).not.toContain(bad)
     expect(BOOK.units[197]).toMatchObject({ w: ['እምቅድስት'], li: 4 })
+    expect(BOOK.units[214]).toMatchObject({ w: ['መጻሕፍት'], li: 3 })
     expect(FRI.units[199]).toMatchObject({ w: ['ወኢምንትኒ'] })
     for (const b of [WED, THU]) expect(b.units.flatMap((u) => u.w)).not.toContain('ርእዮ') // ንዑ ርእዩ, ርእየ ትሕትናነ
   })

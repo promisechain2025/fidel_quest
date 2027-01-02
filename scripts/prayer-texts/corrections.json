@@ -69,7 +69,9 @@
   {"par": 12, "from": "ተሠግዎቱ", "to": "ተሠግዋቱ", "sure": true, "ok": true},
   {"par": 12, "from": "ሰአሊት", "to": "ሰአሊተ", "sure": false, "ok": false},
   {"par": 12, "from": "ወመድኃኔነ", "to": "ወመድኃኒነ", "sure": true, "ok": true},
-  {"par": 12, "from": "እግዚአ ኪሉ", "to": "እግዚአ ኲሉ", "sure": true, "ok": true}
+  {"par": 12, "from": "እግዚአ ኪሉ", "to": "እግዚአ ኲሉ", "sure": true, "ok": true},
+  {"par": 6, "from": "አዕንቲሆሙ", "to": "አዕይንቲሆሙ", "sure": true, "ok": true},
+  {"par": 6, "from": "ፆዱኪ", "to": "ዖዱኪ", "sure": true, "ok": true}
  ],
  "melkea-maryam": [
   {"par": 3, "from": "ስብሓት", "to": "ስብሐት", "sure": true, "ok": true},
